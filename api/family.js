@@ -5,96 +5,237 @@ const connectionString =
   process.env.POSTGRES_URL ||
   process.env.POSTGRES_URL_NON_POOLING;
 
-function getKstDateKey(date = new Date()) {
+const SCHEMA_VERSION = 2;
+const CLOCK_LOCATIONS = ['집', '회사/작업', '학교/학원', '운동/수영', '이동 중', '외출 중'];
+
+function getKstDateInfo(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Seoul',
     year: 'numeric',
     month: '2-digit',
-    day: '2-digit'
+    day: '2-digit',
+    weekday: 'short'
   }).formatToParts(date);
   const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
-  return `${map.year}-${map.month}-${map.day}`;
-}
-
-const defaultRewards = [
-  { id: 'r1', title: '게임 30분', cost: 5 },
-  { id: 'r2', title: '간식 고르기', cost: 3 },
-  { id: 'r3', title: '늦게 자기', cost: 8 }
-];
-
-function createDefaultState(todayKey = getKstDateKey()) {
   return {
-    lastResetDate: todayKey,
-    family: [
-      { id: 'dad', name: '명호 (아빠)', emoji: '👨', status: '외출 중', eta: '18:30', memo: '운동 후 귀가 예정' },
-      { id: 'mom', name: '현정 (엄마)', emoji: '👩', status: '집', eta: '-', memo: '작업 중' },
-      { id: 'suin', name: '수인', emoji: '👦', status: '학교/학원', eta: '17:00', memo: '수영 수업 후' },
-      { id: 'eunsu', name: '은수', emoji: '👧', status: '유치원/집', eta: '16:00', memo: '' }
-    ],
-    activeKid: 'suin',
-    kids: {
-      suin: {
-        name: '수인',
-        stars: 12,
-        habits: [
-          { id: 's1', title: '양치질 꼼꼼히 하기', done: false },
-          { id: 's2', title: '구몬 숙제 끝내기', done: false },
-          { id: 's3', title: '책 20분 읽기', done: false },
-          { id: 's4', title: '스스로 가방 정리', done: false }
-        ]
-      },
-      eunsu: {
-        name: '은수',
-        stars: 9,
-        habits: [
-          { id: 'e1', title: '장난감 스스로 정리', done: false },
-          { id: 'e2', title: '양치질 잘 하기', done: false },
-          { id: 'e3', title: '밥 골고루 먹기', done: false }
-        ]
-      }
-    },
-    rewards: defaultRewards.map(item => ({ ...item })),
-    rewardLogs: []
+    dateKey: `${map.year}-${map.month}-${map.day}`,
+    weekday: map.weekday,
+    isSunday: map.weekday === 'Sun'
   };
 }
 
-function applyDailyReset(rawState, updatedAt, todayKey) {
-  const state = rawState && typeof rawState === 'object'
-    ? JSON.parse(JSON.stringify(rawState))
-    : createDefaultState(todayKey);
+function getPreviousRoutineDateKey(dateKey) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d - 1, 12, 0, 0));
+  if (dt.getUTCDay() === 0) {
+    dt.setUTCDate(dt.getUTCDate() - 1);
+  }
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+function isStreakStillAlive(lastCompletedDate, todayKey) {
+  if (typeof lastCompletedDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(lastCompletedDate)) {
+    return false;
+  }
+  if (lastCompletedDate === todayKey) return true;
+  return lastCompletedDate === getPreviousRoutineDateKey(todayKey);
+}
+
+function mapLegacyLocation(rawLocation, rawStatus) {
+  const candidate = String(rawLocation || rawStatus || '').trim();
+  if (CLOCK_LOCATIONS.includes(candidate)) return candidate;
+  if (candidate.includes('집') || candidate.includes('도착')) return '집';
+  if (candidate.includes('회사') || candidate.includes('작업') || candidate.includes('근무')) return '회사/작업';
+  if (candidate.includes('학교') || candidate.includes('학원') || candidate.includes('유치원')) return '학교/학원';
+  if (candidate.includes('운동') || candidate.includes('수영')) return '운동/수영';
+  if (candidate.includes('이동') || candidate.includes('귀가')) return '이동 중';
+  return '외출 중';
+}
+
+function createDefaultFamily() {
+  return [
+    { id: 'dad', name: '명호 (아빠)', shortName: '명호', initial: '명', emoji: '👨', color: '#2563eb', location: '회사/작업', eta: '18:30', memo: '' },
+    { id: 'mom', name: '현정 (엄마)', shortName: '현정', initial: '현', emoji: '👩', color: '#e11d48', location: '집', eta: '', memo: '' },
+    { id: 'suin', name: '수인', shortName: '수인', initial: '수', emoji: '👦', color: '#059669', location: '학교/학원', eta: '17:00', memo: '' },
+    { id: 'eunsu', name: '은수', shortName: '은수', initial: '은', emoji: '👧', color: '#d97706', location: '집', eta: '16:00', memo: '' }
+  ];
+}
+
+function createDefaultKids() {
+  return {
+    suin: {
+      name: '수인',
+      streak: 0,
+      lastCompletedDate: null,
+      prevCompletedDate: null,
+      habits: [
+        { id: 's1', title: '구몬한자 5장', done: false },
+        { id: 's2', title: '영단어 DAY 1', done: false },
+        { id: 's3', title: '수학문제집 1장', done: false },
+        { id: 's4', title: '책 읽기', done: false }
+      ]
+    },
+    eunsu: {
+      name: '은수',
+      streak: 0,
+      lastCompletedDate: null,
+      prevCompletedDate: null,
+      habits: [
+        { id: 'e1', title: '책 읽기', done: false }
+      ]
+    }
+  };
+}
+
+function createDefaultState(todayKey = getKstDateInfo().dateKey) {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    lastResetDate: todayKey,
+    family: createDefaultFamily(),
+    activeKid: 'suin',
+    kids: createDefaultKids()
+  };
+}
+
+function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey) {
+  if (!rawState || typeof rawState !== 'object') {
+    return { state: createDefaultState(todayKey), changed: true };
+  }
+
+  const state = JSON.parse(JSON.stringify(rawState));
   let changed = false;
 
-  if (!Array.isArray(state.rewards)) {
-    state.rewards = defaultRewards.map(item => ({ ...item }));
+  const isLegacySchema = Number(state.schemaVersion) !== SCHEMA_VERSION;
+
+  // Remove deprecated star/reward fields
+  if ('rewards' in state) {
+    delete state.rewards;
     changed = true;
   }
-  if (!Array.isArray(state.rewardLogs)) {
-    state.rewardLogs = [];
+  if ('rewardLogs' in state) {
+    delete state.rewardLogs;
     changed = true;
   }
 
+  // Normalize family members for Weasley clock 6 locations
+  const defaultFamily = createDefaultFamily();
+  const existingById = new Map(
+    Array.isArray(state.family) ? state.family.map(m => [m.id, m]) : []
+  );
+  const normalizedFamily = defaultFamily.map(def => {
+    const prev = existingById.get(def.id);
+    if (!prev) {
+      changed = true;
+      return { ...def };
+    }
+    const location = mapLegacyLocation(prev.location, prev.status);
+    const eta = typeof prev.eta === 'string' && prev.eta !== '-' ? prev.eta : '';
+    const memo = typeof prev.memo === 'string' ? prev.memo : '';
+    if (
+      prev.location !== location ||
+      prev.color !== def.color ||
+      prev.shortName !== def.shortName ||
+      prev.initial !== def.initial ||
+      'status' in prev
+    ) {
+      changed = true;
+    }
+    return {
+      id: def.id,
+      name: prev.name || def.name,
+      shortName: def.shortName,
+      initial: def.initial,
+      emoji: prev.emoji || def.emoji,
+      color: def.color,
+      location,
+      eta,
+      memo
+    };
+  });
+  state.family = normalizedFamily;
+
+  // Normalize kids & migrate v1 defaults cleanly to v2 Mon-Sat routines
+  const defaultKids = createDefaultKids();
+  if (isLegacySchema || !state.kids || typeof state.kids !== 'object') {
+    state.kids = defaultKids;
+    changed = true;
+  } else {
+    for (const [kidKey, defKid] of Object.entries(defaultKids)) {
+      const existingKid = state.kids[kidKey];
+      if (!existingKid || typeof existingKid !== 'object') {
+        state.kids[kidKey] = defKid;
+        changed = true;
+        continue;
+      }
+      if ('stars' in existingKid) {
+        delete existingKid.stars;
+        changed = true;
+      }
+      if (!Array.isArray(existingKid.habits)) {
+        existingKid.habits = defKid.habits;
+        changed = true;
+      }
+      if (typeof existingKid.streak !== 'number' || !Number.isFinite(existingKid.streak) || existingKid.streak < 0) {
+        existingKid.streak = 0;
+        changed = true;
+      }
+      if (existingKid.lastCompletedDate === undefined) {
+        existingKid.lastCompletedDate = null;
+        changed = true;
+      }
+      if (existingKid.prevCompletedDate === undefined) {
+        existingKid.prevCompletedDate = null;
+        changed = true;
+      }
+    }
+  }
+
+  if (!state.activeKid || !state.kids[state.activeKid]) {
+    state.activeKid = 'suin';
+    changed = true;
+  }
+
+  if (isLegacySchema) {
+    state.schemaVersion = SCHEMA_VERSION;
+    changed = true;
+  }
+
+  // Daily KST reset for habit done states & streak liveness check (Sunday skipped)
   const effectiveLastDate =
     typeof state.lastResetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(state.lastResetDate)
       ? state.lastResetDate
-      : (updatedAt ? getKstDateKey(new Date(updatedAt)) : todayKey);
+      : (updatedAt ? getKstDateInfo(new Date(updatedAt)).dateKey : todayKey);
 
   if (effectiveLastDate < todayKey) {
-    if (state.kids && typeof state.kids === 'object') {
-      Object.values(state.kids).forEach(kid => {
-        if (kid && Array.isArray(kid.habits)) {
-          kid.habits.forEach(habit => {
-            if (habit && habit.done) {
-              habit.done = false;
-            }
-          });
-        }
-      });
-    }
+    Object.values(state.kids).forEach(kid => {
+      if (kid && Array.isArray(kid.habits)) {
+        kid.habits.forEach(habit => {
+          if (habit && habit.done) {
+            habit.done = false;
+          }
+        });
+      }
+      kid.prevCompletedDate = null;
+      if (!isStreakStillAlive(kid.lastCompletedDate, todayKey)) {
+        kid.streak = 0;
+      }
+    });
     state.lastResetDate = todayKey;
     changed = true;
-  } else if (state.lastResetDate !== effectiveLastDate) {
-    state.lastResetDate = effectiveLastDate;
-    changed = true;
+  } else {
+    if (state.lastResetDate !== effectiveLastDate) {
+      state.lastResetDate = effectiveLastDate;
+      changed = true;
+    }
+    Object.values(state.kids).forEach(kid => {
+      if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey)) {
+        kid.streak = 0;
+        changed = true;
+      }
+    });
   }
 
   return { state, changed };
@@ -108,7 +249,6 @@ export default async function handler(req, res) {
   const sql = neon(connectionString);
 
   try {
-    // 테이블이 없으면 자동 생성
     await sql`
       CREATE TABLE IF NOT EXISTS family_dashboard_state (
         id TEXT PRIMARY KEY,
@@ -117,8 +257,9 @@ export default async function handler(req, res) {
       );
     `;
 
+    const todayKey = getKstDateInfo().dateKey;
+
     if (req.method === 'GET') {
-      const todayKey = getKstDateKey();
       const rows = await sql`SELECT data, updated_at FROM family_dashboard_state WHERE id = 'main'`;
       if (rows.length === 0) {
         const initialState = createDefaultState(todayKey);
@@ -130,7 +271,7 @@ export default async function handler(req, res) {
         return res.status(200).json(initialState);
       }
 
-      const { state, changed } = applyDailyReset(rows[0].data, rows[0].updated_at, todayKey);
+      const { state, changed } = sanitizeAndApplyDailyReset(rows[0].data, rows[0].updated_at, todayKey);
       if (changed) {
         await sql`
           UPDATE family_dashboard_state
@@ -142,16 +283,14 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const nextState = req.body;
-      if (!nextState || typeof nextState !== 'object') {
+      const incoming = req.body;
+      if (!incoming || typeof incoming !== 'object') {
         return res.status(400).json({ error: '잘못된 요청 데이터입니다.' });
       }
-      if (!nextState.lastResetDate) {
-        nextState.lastResetDate = getKstDateKey();
-      }
+      const { state: cleanState } = sanitizeAndApplyDailyReset(incoming, null, todayKey);
       await sql`
         INSERT INTO family_dashboard_state (id, data, updated_at)
-        VALUES ('main', ${JSON.stringify(nextState)}::jsonb, NOW())
+        VALUES ('main', ${JSON.stringify(cleanState)}::jsonb, NOW())
         ON CONFLICT (id) DO UPDATE
         SET data = EXCLUDED.data, updated_at = NOW()
       `;
