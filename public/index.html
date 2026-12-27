@@ -72,43 +72,61 @@
   </style>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden bg-amber-50/70 text-slate-800">
-  <!-- 상단 고정 헤더 (컴팩트 한 줄: 시계·날짜 / 학의동 현재 기온 / 동기화 상태) -->
-  <header class="shrink-0 bg-white border-b border-amber-100 shadow-xs z-20 px-3 sm:px-5 tablet:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-      <span id="live-clock" class="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-xl bg-amber-100/90 text-amber-900 font-extrabold text-sm sm:text-lg tablet:text-xl tabular-nums shrink-0 whitespace-nowrap">--:--</span>
+  <!-- 상단 고정 헤더 (시계·날짜 / 현재 사용자 전환 / 학의동 기온 / 동기화 상태) -->
+  <header class="shrink-0 bg-white border-b border-amber-100 shadow-xs z-20 px-2.5 sm:px-5 tablet:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
+    <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
+      <span id="live-clock" class="inline-flex items-center px-2 sm:px-3 py-1 rounded-xl bg-amber-100/90 text-amber-900 font-extrabold text-sm sm:text-lg tablet:text-xl tabular-nums shrink-0 whitespace-nowrap">--:--</span>
       <p id="today-date" class="text-xs sm:text-base tablet:text-lg font-bold text-slate-700 truncate"></p>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- 현재 사용자 선택/전환 버튼 -->
+      <button
+        type="button"
+        id="current-user-btn"
+        onclick="openUserPicker()"
+        title="현재 사용자 변경"
+        class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 text-slate-800 text-xs sm:text-sm tablet:text-base font-extrabold transition active:scale-95 whitespace-nowrap"
+      >
+        <span id="current-user-emoji">📺</span>
+        <span id="current-user-name">공용</span>
+        <span class="text-[10px] text-slate-400">▾</span>
+      </button>
+
+      <!-- 학의동 현재 기온 배지 -->
       <button
         type="button"
         id="header-weather-pill"
         onclick="switchTab('calendar')"
         title="일정/날씨 탭으로 이동"
-        class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-slate-700 text-xs sm:text-sm tablet:text-base font-bold transition active:scale-95 whitespace-nowrap"
+        class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-slate-700 text-xs sm:text-sm tablet:text-base font-bold transition active:scale-95 whitespace-nowrap"
       >
         <span id="header-weather-icon">🌤️</span>
         <span class="hidden sm:inline text-slate-500 font-semibold">학의동</span>
         <span id="header-weather-temp" class="tabular-nums">--°</span>
       </button>
 
-      <span id="sync-badge" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs tablet:text-sm font-bold bg-amber-100 text-amber-800 whitespace-nowrap">
-        연결 중...
+      <!-- 동기화 상태 배지 -->
+      <span id="sync-badge" class="inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs tablet:text-sm font-bold bg-amber-100 text-amber-800 whitespace-nowrap">
+        ☁️
       </span>
     </div>
   </header>
 
-  <!-- 중앙 풀스크린 메인 영역 (선택된 탭 하나만 꽉 차게 표시, 넘칠 때만 내부 스크롤) -->
+  <!-- 알림 토스트 (권한 안내 등) -->
+  <div id="app-toast" class="hidden fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-40 bg-slate-800/95 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap max-w-[92vw] truncate"></div>
+
+  <!-- 중앙 풀스크린 메인 영역 -->
   <main id="app-main" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scroll">
     <div class="w-full max-w-[1600px] mx-auto min-h-full px-3 sm:px-5 tablet:px-6 py-3.5 sm:py-5 tablet:py-6 flex flex-col">
 
-      <!-- 탭 1: 🏠 위치 (가족 위치 시계 + 4인 컴팩트 요약 카드) -->
+      <!-- 탭 1: 🏠 위치 (가족 위치 시계 + 내 위치 빠른 변경 + 4인 요약 카드) -->
       <section id="tab-location" class="tab-panel flex-1 flex flex-col justify-center">
         <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 flex-1 flex flex-col justify-center">
           <div class="grid grid-cols-1 tablet:grid-cols-12 gap-5 tablet:gap-8 items-center">
             <!-- 좌측(모바일 상단): 대형 가족 위치 시계 SVG -->
             <div class="tablet:col-span-6 flex flex-col items-center justify-center">
-              <div class="w-full max-w-[300px] sm:max-w-[360px] tablet:max-w-[min(64vh,480px)] aspect-square">
+              <div class="w-full max-w-[295px] sm:max-w-[360px] tablet:max-w-[min(64vh,480px)] aspect-square">
                 <svg
                   id="family-clock-svg"
                   viewBox="0 0 400 400"
@@ -134,13 +152,11 @@
                     </radialGradient>
                   </defs>
 
-                  <!-- 외곽 황동 베젤 & 시계판 -->
                   <circle cx="200" cy="200" r="194" fill="url(#brass-bezel)" />
                   <circle cx="200" cy="200" r="181" fill="url(#parchment-face)" stroke="#92601d" stroke-width="2" />
                   <circle cx="200" cy="200" r="172" fill="none" stroke="#d9b26a" stroke-width="1" stroke-dasharray="3 4" />
                   <circle cx="200" cy="200" r="102" fill="none" stroke="#e5c88c" stroke-width="1" opacity="0.7" />
 
-                  <!-- 6개 구역 구분선 (30°, 90°, 150°, 210°, 270°, 330°) -->
                   <g stroke="#d9b26a" stroke-width="1.2" opacity="0.65">
                     <line x1="200" y1="200" x2="290" y2="44.1" />
                     <line x1="200" y1="200" x2="380" y2="200" />
@@ -150,7 +166,6 @@
                     <line x1="200" y1="200" x2="110" y2="44.1" />
                   </g>
 
-                  <!-- 6개 구역 눈금 점 -->
                   <g fill="#a16207">
                     <circle cx="200" cy="26" r="3.8" />
                     <circle cx="350.7" cy="113" r="3.8" />
@@ -160,7 +175,6 @@
                     <circle cx="49.3" cy="113" r="3.8" />
                   </g>
 
-                  <!-- 6개 구역 라벨 -->
                   <g text-anchor="middle" font-weight="800" fill="#452908">
                     <g transform="translate(200, 56)">
                       <text y="-2" font-size="19">🏡</text>
@@ -188,22 +202,20 @@
                     </g>
                   </g>
 
-                  <!-- 4명의 시계 바늘 (로컬 (0,0) 축 회전) -->
                   <g id="clock-hands-layer" transform="translate(200, 200)"></g>
 
-                  <!-- 중앙 장식 축 -->
                   <circle cx="200" cy="200" r="14" fill="url(#center-cap)" stroke="#fef3c7" stroke-width="2" />
                   <circle cx="200" cy="200" r="4.5" fill="#fef3c7" />
                 </svg>
               </div>
             </div>
 
-            <!-- 우측(모바일 하단): 제목 + 4명 2x2 요약 카드 -->
-            <div class="tablet:col-span-6 space-y-4 min-w-0">
+            <!-- 우측(모바일 하단): 제목 + 내 빠른 위치 변경 + 4명 2x2 요약 카드 -->
+            <div class="tablet:col-span-6 space-y-3.5 sm:space-y-4 min-w-0">
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2 truncate">🧭 가족 위치 시계</h2>
-                  <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-1">카드를 눌러 현재 위치·귀가 시간·메모를 변경하세요</p>
+                  <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-0.5">카드를 눌러 위치·귀가 시간·메모를 변경하세요</p>
                 </div>
                 <button
                   type="button"
@@ -214,13 +226,16 @@
                 </button>
               </div>
 
-              <div id="family-grid" class="grid grid-cols-2 gap-3 sm:gap-4"></div>
+              <!-- 현재 사용자 본인 빠른 위치 변경 바 (명호/현정/수인/은수 선택 시 표시) -->
+              <div id="my-quick-location-bar" class="hidden rounded-2xl bg-amber-50/80 border border-amber-200 p-3 space-y-2"></div>
+
+              <div id="family-grid" class="grid grid-cols-2 gap-2.5 sm:gap-3.5"></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 탭 2: ✅ 할 일 (수인·은수 체크 전용 — 추가/삭제 완전 숨김) -->
+      <!-- 탭 2: ✅ 할 일 (수인·은수 체크 전용 — 개인화 강조 및 권한 분리) -->
       <section id="tab-routine" class="tab-panel hidden flex-1 flex flex-col space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1 shrink-0">
           <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2">✅ 수인·은수 매일 할 일</h2>
@@ -230,7 +245,69 @@
         <div id="kids-routine-grid" class="flex-1 grid grid-cols-1 tablet:grid-cols-2 gap-4 sm:gap-5 tablet:gap-6 items-stretch"></div>
       </section>
 
-      <!-- 탭 3: 📅 일정/날씨 (좌: 학의동 현재+7일 날씨 / 우: 구글 캘린더 7일 일정) -->
+      <!-- 탭 3: 💬 채팅 (우리 가족 실시간 채팅방) -->
+      <section id="tab-chat" class="tab-panel hidden flex-1 flex flex-col min-h-0">
+        <div class="bg-white rounded-3xl shadow-sm border border-amber-100 flex-1 flex flex-col overflow-hidden min-h-[420px] max-h-[calc(100dvh-165px)] sm:max-h-[calc(100dvh-180px)]">
+          <!-- 채팅 헤더 -->
+          <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-amber-50/40">
+            <div class="min-w-0">
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2 truncate">💬 우리 가족 채팅방</h2>
+              <p id="chat-sender-hint" class="text-xs sm:text-sm text-slate-500 truncate mt-0.5">현재 사용자로 메시지를 보냅니다</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onclick="openUserPicker()"
+                class="text-xs sm:text-sm bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap active:scale-95"
+              >
+                👤 전환
+              </button>
+              <button
+                type="button"
+                onclick="loadChat(true)"
+                class="text-xs sm:text-sm bg-amber-100/80 hover:bg-amber-200/80 text-amber-900 px-3 py-1.5 rounded-full font-bold transition whitespace-nowrap active:scale-95"
+              >
+                🔄
+              </button>
+            </div>
+          </div>
+
+          <!-- 메시지 목록 -->
+          <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-3.5 sm:px-5 py-4 space-y-3 bg-slate-50/50">
+            <div class="text-center text-sm text-slate-400 py-10">대화를 불러오는 중...</div>
+          </div>
+
+          <!-- 빠른 한 번 탭 메시지 칩 -->
+          <div class="shrink-0 px-3.5 sm:px-5 pt-2.5 pb-1.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto thin-scroll">
+            <button type="button" onclick="sendQuickChat('🏡 집에 도착했어요!')" class="text-xs sm:text-sm bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">🏡 집에 도착했어요!</button>
+            <button type="button" onclick="sendQuickChat('🚗 지금 출발해요!')" class="text-xs sm:text-sm bg-slate-100 hover:bg-amber-100 text-slate-700 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">🚗 지금 출발해요!</button>
+            <button type="button" onclick="sendQuickChat('✅ 오늘 할 일 다 했어요!')" class="text-xs sm:text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">✅ 할 일 다 했어요!</button>
+            <button type="button" onclick="sendQuickChat('🍚 배고파요~ 저녁 뭐 먹어요?')" class="text-xs sm:text-sm bg-slate-100 hover:bg-amber-100 text-slate-700 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">🍚 배고파요~</button>
+            <button type="button" onclick="sendQuickChat('❤️ 사랑해요!')" class="text-xs sm:text-sm bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">❤️ 사랑해요!</button>
+          </div>
+
+          <!-- 메시지 입력창 -->
+          <form id="chat-form" class="shrink-0 px-3.5 sm:px-5 py-3 bg-white flex items-center gap-2 min-w-0">
+            <input
+              id="chat-input"
+              type="text"
+              maxlength="500"
+              autocomplete="off"
+              placeholder="가족에게 메시지 보내기..."
+              class="flex-1 min-w-0 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-amber-300"
+            />
+            <button
+              type="submit"
+              id="chat-send-btn"
+              class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm sm:text-base font-extrabold px-5 py-3 rounded-2xl shadow-sm transition shrink-0 whitespace-nowrap"
+            >
+              전송
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 탭 4: 📅 일정/날씨 (좌: 학의동 현재+7일 날씨 / 우: 구글 캘린더 7일 일정) -->
       <section id="tab-calendar" class="tab-panel hidden flex-1 grid grid-cols-1 tablet:grid-cols-12 gap-4 sm:gap-5 tablet:gap-6 items-start">
         <!-- 좌측(5/12): 학의동 현재 날씨 + 7일 주간 예보 -->
         <div class="tablet:col-span-5 tablet:sticky tablet:top-0 bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 flex flex-col space-y-3.5 min-w-0">
@@ -248,7 +325,6 @@
             </button>
           </div>
 
-          <!-- 현재 날씨 히어로 -->
           <div class="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-50 via-amber-50/70 to-amber-50 border border-sky-100 rounded-2xl p-3.5 sm:p-4">
             <div class="flex items-center gap-3 min-w-0">
               <span id="weather-icon" class="text-4xl sm:text-5xl leading-none shrink-0">🌤️</span>
@@ -260,7 +336,6 @@
             <span id="weather-temp" class="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-tight tabular-nums shrink-0">--°</span>
           </div>
 
-          <!-- 7일 주간 예보 리스트 -->
           <div id="weather-weekly" class="flex flex-col gap-2">
             <div class="text-sm text-slate-400 py-4 text-center">주간 예보 불러오는 중...</div>
           </div>
@@ -284,7 +359,7 @@
 
           <div id="calendar-filters" class="flex flex-wrap gap-2 shrink-0"></div>
 
-          <div id="calendar-content" class="flex-1 space-y-3.5 tablet:overflow-y-auto thin-scroll tablet:pr-1">
+          <div id="calendar-content" class="flex-1 space-y-3.5">
             <div class="text-center text-sm sm:text-base text-slate-400 py-8">일정을 불러오는 중...</div>
           </div>
 
@@ -292,16 +367,23 @@
         </div>
       </section>
 
-      <!-- 탭 4: ⚙️ 설정 (할 일 추가/삭제, 스트릭 초기화, 가족 메모/시간 편집, Gemini 도우미) -->
+      <!-- 탭 5: ⚙️ 설정 (태블릿 기기 옵션 + 부모 전용 관리 영역) -->
       <section id="tab-settings" class="tab-panel hidden flex-1 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <div>
             <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2">⚙️ 대시보드 설정 및 관리</h2>
-            <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-0.5">수인·은수 할 일 편집, 연속 달성 초기화, 가족 기본 정보를 관리할 수 있어요</p>
+            <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-0.5">현재 기기 설정 및 부모님 전용 관리 메뉴입니다</p>
           </div>
+          <button
+            type="button"
+            onclick="openUserPicker()"
+            class="text-xs sm:text-sm bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 px-3.5 py-2 rounded-full font-bold transition whitespace-nowrap active:scale-95"
+          >
+            👤 사용자 전환
+          </button>
         </div>
 
-        <!-- 0. 태블릿 앱 설치(전체 화면) & 자동 새로고침 상태 -->
+        <!-- 0. 태블릿 앱 설치(전체 화면) & 자동 새로고침 상태 (공용 태블릿 포함 누구나 사용 가능) -->
         <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -339,29 +421,48 @@
             </button>
             <button
               type="button"
-              onclick="refreshAllNow()"
+              onclick="refreshAllNow(true)"
               class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
             >
               🔄 지금 전체 새로고침
             </button>
           </div>
           <p class="text-[11px] sm:text-xs text-slate-400">
-            자동 갱신 주기: 가족 위치·할 일 1분 · 캘린더 10분 · 학의동 날씨 20분 · 매일 새벽 4시(KST) 앱 자동 리로드
+            자동 갱신 주기: 가족 위치·할 일 1분 · 채팅 8초(대화 중)/30초 · 캘린더 10분 · 날씨 20분 · 새벽 4시(KST) 자동 리로드
           </p>
         </div>
 
-        <!-- 1. 수인·은수 할 일 및 스트릭 관리 -->
-        <div id="settings-kids-grid" class="grid grid-cols-1 tablet:grid-cols-2 gap-4 sm:gap-5 items-start"></div>
+        <!-- 부모님 전용 잠금 안내 (수인/은수/공용 태블릿일 때 표시) -->
+        <div id="settings-parent-lock" class="hidden bg-amber-50/90 border border-amber-200 rounded-3xl p-5 sm:p-6 text-center space-y-3">
+          <p class="text-3xl">🔒</p>
+          <div class="space-y-1">
+            <h3 class="text-base sm:text-lg font-extrabold text-amber-900">부모님 전용 관리 영역이에요</h3>
+            <p class="text-xs sm:text-sm text-amber-800/80">
+              할 일 추가·삭제, 연속 달성 초기화, 전체 가족 정보 수정은 <strong>명호(아빠)</strong> 또는 <strong>현정(엄마)</strong> 사용자로 전환하면 이용할 수 있어요.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="openUserPicker()"
+            class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-extrabold px-5 py-2.5 rounded-2xl shadow-sm transition"
+          >
+            👤 부모님 계정으로 전환하기
+          </button>
+        </div>
 
-        <!-- 2. 가족 위치·귀가 시간·메모 빠른 일괄 편집 -->
-        <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 space-y-4">
-          <div class="flex items-center justify-between gap-2">
+        <!-- 부모님 전용 관리 패널 (명호/현정일 때만 표시) -->
+        <div id="settings-parent-content" class="space-y-5">
+          <!-- 1. 수인·은수 할 일 및 스트릭 관리 -->
+          <div id="settings-kids-grid" class="grid grid-cols-1 tablet:grid-cols-2 gap-4 sm:gap-5 items-start"></div>
+
+          <!-- 2. 가족 위치·귀가 시간·메모 빠른 일괄 편집 -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 space-y-4">
             <div>
               <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">👨‍👩‍👧‍👦 가족 귀가 시간 · 기본 메모 관리</h3>
               <p class="text-xs sm:text-sm text-slate-500 mt-0.5">시간이나 메모를 바꾸면 즉시 서버에 저장됩니다</p>
             </div>
+            <div id="settings-family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
           </div>
-          <div id="settings-family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
         </div>
 
         <!-- 3. Gemini AI 가족 도우미 -->
@@ -401,12 +502,12 @@
     </div>
   </main>
 
-  <!-- 하단 고정 네비게이션 바 (4개 대형 터치 탭) -->
+  <!-- 하단 고정 네비게이션 바 (5개 대형 터치 탭) -->
   <nav
     aria-label="주요 메뉴"
     class="shrink-0 bg-white border-t border-amber-100 shadow-[0_-2px_12px_rgba(15,23,42,0.05)] z-20 pb-[env(safe-area-inset-bottom)]"
   >
-    <div class="max-w-4xl mx-auto grid grid-cols-4 px-2 sm:px-4 h-[68px] sm:h-[76px] gap-1 sm:gap-2 items-center">
+    <div class="max-w-4xl mx-auto grid grid-cols-5 px-1.5 sm:px-4 h-[68px] sm:h-[76px] gap-1 sm:gap-2 items-center">
       <button
         type="button"
         data-tab="location"
@@ -414,7 +515,7 @@
         class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 h-[56px] sm:h-[62px] rounded-2xl transition active:scale-95"
       >
         <span class="text-xl sm:text-2xl leading-none">🏠</span>
-        <span class="text-xs sm:text-sm font-extrabold whitespace-nowrap">위치</span>
+        <span class="text-[11px] sm:text-sm font-extrabold whitespace-nowrap">위치</span>
       </button>
       <button
         type="button"
@@ -423,7 +524,17 @@
         class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 h-[56px] sm:h-[62px] rounded-2xl transition active:scale-95"
       >
         <span class="text-xl sm:text-2xl leading-none">✅</span>
-        <span class="text-xs sm:text-sm font-extrabold whitespace-nowrap">할 일</span>
+        <span class="text-[11px] sm:text-sm font-extrabold whitespace-nowrap">할 일</span>
+      </button>
+      <button
+        type="button"
+        data-tab="chat"
+        onclick="switchTab('chat')"
+        class="nav-tab-btn relative flex flex-col items-center justify-center gap-0.5 h-[56px] sm:h-[62px] rounded-2xl transition active:scale-95"
+      >
+        <span class="text-xl sm:text-2xl leading-none">💬</span>
+        <span class="text-[11px] sm:text-sm font-extrabold whitespace-nowrap">채팅</span>
+        <span id="chat-unread-badge" class="hidden absolute top-1.5 right-3 sm:right-8 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center shadow-xs">0</span>
       </button>
       <button
         type="button"
@@ -432,7 +543,7 @@
         class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 h-[56px] sm:h-[62px] rounded-2xl transition active:scale-95"
       >
         <span class="text-xl sm:text-2xl leading-none">📅</span>
-        <span class="text-xs sm:text-sm font-extrabold whitespace-nowrap">일정/날씨</span>
+        <span class="text-[11px] sm:text-sm font-extrabold whitespace-nowrap"><span class="sm:hidden">일정</span><span class="hidden sm:inline">일정/날씨</span></span>
       </button>
       <button
         type="button"
@@ -441,10 +552,38 @@
         class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 h-[56px] sm:h-[62px] rounded-2xl transition active:scale-95"
       >
         <span class="text-xl sm:text-2xl leading-none">⚙️</span>
-        <span class="text-xs sm:text-sm font-extrabold whitespace-nowrap">설정</span>
+        <span class="text-[11px] sm:text-sm font-extrabold whitespace-nowrap">설정</span>
       </button>
     </div>
   </nav>
+
+  <!-- 사용자 선택/전환 팝업 (기기별 localStorage 저장) -->
+  <div
+    id="user-picker-modal"
+    class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4"
+    onclick="if (event.target === this) closeUserPicker();"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="user-picker-title"
+  >
+    <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-xl border border-amber-100 space-y-4 max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="user-picker-title" class="text-lg sm:text-xl font-extrabold text-slate-800">👋 누가 사용 중인가요?</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">이 기기의 사용자를 선택해 두면 다음에 바로 적용돼요</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeUserPicker()"
+          aria-label="닫기"
+          class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold flex items-center justify-center shrink-0 transition"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="user-picker-list" class="space-y-2.5"></div>
+    </div>
+  </div>
 
   <!-- 가족 위치·귀가 시간·메모 수정 팝업 (모달) -->
   <div
@@ -461,7 +600,7 @@
           <span id="modal-member-emoji" class="text-3xl shrink-0">👨</span>
           <div class="min-w-0">
             <h3 id="modal-member-title" class="text-lg sm:text-xl font-extrabold text-slate-800 truncate">명호 (아빠)</h3>
-            <p class="text-xs sm:text-sm text-slate-400">현재 위치와 귀가 예정 정보를 변경하세요</p>
+            <p id="modal-member-updated" class="text-xs sm:text-sm text-slate-400 truncate">현재 위치와 귀가 예정 정보를 변경하세요</p>
           </div>
         </div>
         <button
@@ -529,6 +668,18 @@
 
   <script>
     const SCHEMA_VERSION = 2;
+    const USER_STORAGE_KEY = 'family_dashboard_current_user';
+    const CHAT_SEEN_STORAGE_KEY = 'family_dashboard_last_seen_chat_id';
+
+    const USER_PROFILES = {
+      dad: { id: 'dad', name: '명호', fullName: '명호 (아빠)', emoji: '👨', color: '#2563eb', role: 'parent', desc: '부모님 · 모든 설정 및 편집 가능' },
+      mom: { id: 'mom', name: '현정', fullName: '현정 (엄마)', emoji: '👩', color: '#e11d48', role: 'parent', desc: '부모님 · 모든 설정 및 편집 가능' },
+      suin: { id: 'suin', name: '수인', fullName: '수인', emoji: '👦', color: '#059669', role: 'kid', desc: '내 위치 변경 · 내 할 일 체크' },
+      eunsu: { id: 'eunsu', name: '은수', fullName: '은수', emoji: '👧', color: '#d97706', role: 'kid', desc: '내 위치 변경 · 내 할 일 체크' },
+      tablet: { id: 'tablet', name: '공용', fullName: '공용 (태블릿)', emoji: '📺', color: '#64748b', role: 'shared', desc: '거실 태블릿 공용 · 전체 보기/체크' }
+    };
+    const USER_PROFILE_ORDER = ['dad', 'mom', 'suin', 'eunsu', 'tablet'];
+
     const CLOCK_LOCATIONS = [
       { key: '집', emoji: '🏡', angle: 0 },
       { key: '회사/작업', emoji: '💼', angle: 60 },
@@ -557,8 +708,119 @@
       CAL_URL_EUNSU: '은수'
     };
 
-    const VALID_TABS = ['location', 'routine', 'calendar', 'settings'];
+    const VALID_TABS = ['location', 'routine', 'chat', 'calendar', 'settings'];
 
+    // === 현재 사용자 상태 (localStorage 기기별 저장) ===
+    function loadSavedUserId() {
+      try {
+        const saved = localStorage.getItem(USER_STORAGE_KEY);
+        if (saved && saved in USER_PROFILES) return saved;
+      } catch {}
+      return null;
+    }
+
+    let hasPickedUser = Boolean(loadSavedUserId());
+    let currentUserId = loadSavedUserId() || 'tablet';
+
+    function getCurrentUser() {
+      return USER_PROFILES[currentUserId] || USER_PROFILES.tablet;
+    }
+
+    function isParentUser() {
+      return getCurrentUser().role === 'parent';
+    }
+
+    function canEditFamilyMember(memberId) {
+      if (isParentUser() || currentUserId === 'tablet') return true;
+      return currentUserId === memberId;
+    }
+
+    function canToggleKidRoutine(kidKey) {
+      if (isParentUser() || currentUserId === 'tablet') return true;
+      return currentUserId === kidKey;
+    }
+
+    function getActorDisplayName() {
+      return getCurrentUser().name;
+    }
+
+    function applyUserCalendarDefault() {
+      if (currentUserId === 'suin' || currentUserId === 'eunsu') {
+        calendarState.filter = currentUserId;
+      } else {
+        calendarState.filter = 'all';
+      }
+    }
+
+    function selectCurrentUser(userId) {
+      if (!(userId in USER_PROFILES)) return;
+      currentUserId = userId;
+      hasPickedUser = true;
+      try {
+        localStorage.setItem(USER_STORAGE_KEY, userId);
+      } catch {}
+      applyUserCalendarDefault();
+      closeUserPicker();
+      render();
+      renderCalendar();
+      renderChat();
+      const user = getCurrentUser();
+      showToast(user.emoji + ' ' + user.fullName + ' 모드로 전환했어요');
+    }
+
+    function openUserPicker() {
+      const list = document.getElementById('user-picker-list');
+      list.innerHTML = USER_PROFILE_ORDER.map(uid => {
+        const u = USER_PROFILES[uid];
+        const active = uid === currentUserId;
+        const safeUid = escapeJsArg(uid);
+        return '<button type="button" onclick="selectCurrentUser(\'' + safeUid + '\')" '
+          + 'class="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 text-left transition active:scale-[0.98] '
+          + (active ? 'bg-amber-50 border-amber-400 shadow-xs' : 'bg-slate-50/80 border-slate-200 hover:bg-amber-50/50') + '">'
+          + '<div class="flex items-center gap-3 min-w-0">'
+          + '<span class="w-11 h-11 rounded-full bg-white border-2 flex items-center justify-center text-2xl shrink-0" style="border-color:' + u.color + ';">' + u.emoji + '</span>'
+          + '<div class="min-w-0">'
+          + '<p class="text-base font-extrabold text-slate-800">' + escapeHtml(u.fullName) + '</p>'
+          + '<p class="text-xs text-slate-500 mt-0.5">' + escapeHtml(u.desc) + '</p>'
+          + '</div></div>'
+          + (active ? '<span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-500 text-white shrink-0">사용 중</span>' : '<span class="text-xs font-bold text-slate-400 shrink-0">선택</span>')
+          + '</button>';
+      }).join('');
+      document.getElementById('user-picker-modal').classList.remove('hidden');
+    }
+
+    function closeUserPicker() {
+      document.getElementById('user-picker-modal').classList.add('hidden');
+    }
+
+    function renderCurrentUserHeader() {
+      const u = getCurrentUser();
+      const btn = document.getElementById('current-user-btn');
+      const emojiEl = document.getElementById('current-user-emoji');
+      const nameEl = document.getElementById('current-user-name');
+      if (emojiEl) emojiEl.textContent = u.emoji;
+      if (nameEl) nameEl.textContent = u.name;
+      if (btn) btn.style.borderColor = u.color;
+
+      const chatHint = document.getElementById('chat-sender-hint');
+      if (chatHint) {
+        chatHint.textContent = u.emoji + ' ' + u.fullName + ' 이름으로 대화 중';
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('app-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2800);
+    }
+
+    // === KST 날짜 & 스트릭 헬퍼 ===
     function getKstDateInfo(date = new Date()) {
       const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: 'Asia/Seoul',
@@ -573,6 +835,27 @@
         weekday: map.weekday,
         isSunday: map.weekday === 'Sun'
       };
+    }
+
+    function formatKstShortTimestamp(isoString) {
+      if (!isoString) return '';
+      const dt = new Date(isoString);
+      if (Number.isNaN(dt.getTime())) return '';
+      const todayKey = getKstDateInfo().dateKey;
+      const msgKey = getKstDateInfo(dt).dateKey;
+      const timeStr = dt.toLocaleTimeString('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      if (msgKey === todayKey) return timeStr;
+      const dateStr = dt.toLocaleDateString('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        month: 'numeric',
+        day: 'numeric'
+      });
+      return dateStr + ' ' + timeStr;
     }
 
     function getPreviousRoutineDateKey(dateKey) {
@@ -608,10 +891,10 @@
 
     function createDefaultFamily() {
       return [
-        { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', location: '회사/작업', eta: '18:30', memo: '' },
-        { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', location: '집', eta: '', memo: '' },
-        { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', location: '학교/학원', eta: '17:00', memo: '' },
-        { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', location: '집', eta: '16:00', memo: '' }
+        { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '' },
+        { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '' },
+        { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '' },
+        { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '' }
       ];
     }
 
@@ -672,7 +955,9 @@
           color: def.color,
           location: mapLegacyLocation(prev.location, prev.status),
           eta: typeof prev.eta === 'string' && prev.eta !== '-' ? prev.eta : '',
-          memo: typeof prev.memo === 'string' ? prev.memo : ''
+          memo: typeof prev.memo === 'string' ? prev.memo : '',
+          updatedBy: typeof prev.updatedBy === 'string' ? prev.updatedBy : '',
+          updatedAt: typeof prev.updatedAt === 'string' ? prev.updatedAt : ''
         };
       });
 
@@ -714,7 +999,7 @@
 
     let calendarState = {
       loading: true,
-      filter: 'all',
+      filter: (currentUserId === 'suin' || currentUserId === 'eunsu') ? currentUserId : 'all',
       events: [],
       configured: [],
       missingEnvVars: [],
@@ -722,6 +1007,15 @@
       errors: [],
       fetchFailed: false
     };
+
+    let chatState = {
+      loading: true,
+      sending: false,
+      messages: [],
+      fetchFailed: false,
+      lastSeenId: Number((() => { try { return localStorage.getItem(CHAT_SEEN_STORAGE_KEY) || 0; } catch { return 0; } })()) || 0
+    };
+
     const clockAngles = {};
     let midnightTimerId = null;
 
@@ -763,6 +1057,11 @@
       renderTabs();
       const mainEl = document.getElementById('app-main');
       if (mainEl) mainEl.scrollTop = 0;
+
+      if (tabKey === 'chat') {
+        markChatAsSeen();
+        loadChat(true);
+      }
     }
 
     function renderTabs() {
@@ -775,7 +1074,9 @@
 
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
         const isCurrent = btn.getAttribute('data-tab') === activeTab;
-        btn.className = 'nav-tab-btn flex flex-col items-center justify-center gap-0.5 h-[56px] sm:h-[62px] rounded-2xl transition active:scale-95 '
+        const tab = btn.getAttribute('data-tab');
+        btn.className = 'nav-tab-btn ' + (tab === 'chat' ? 'relative ' : '')
+          + 'flex flex-col items-center justify-center gap-0.5 h-[56px] sm:h-[62px] rounded-2xl transition active:scale-95 '
           + (isCurrent
             ? 'bg-amber-100/90 text-amber-900 shadow-xs'
             : 'text-slate-500 hover:bg-slate-50');
@@ -786,8 +1087,9 @@
     function setSyncBadge(text, ok) {
       const el = document.getElementById('sync-badge');
       if (!el) return;
-      el.textContent = text;
-      el.className = 'inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs tablet:text-sm font-bold whitespace-nowrap '
+      const compact = text.includes('연동') ? '<span class="sm:hidden">☁️</span><span class="hidden sm:inline">' + escapeHtml(text) + '</span>' : escapeHtml(text);
+      el.innerHTML = compact;
+      el.className = 'inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs tablet:text-sm font-bold whitespace-nowrap '
         + (ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700');
     }
 
@@ -869,7 +1171,7 @@
 
     async function save() {
       render();
-      setSyncBadge('저장 중...', true);
+      setSyncBadge('저장 중', true);
       try {
         const res = await fetch('/api/family', {
           method: 'POST',
@@ -887,13 +1189,12 @@
       const now = new Date();
       const dateEl = document.getElementById('today-date');
       if (dateEl) {
-        const fullDate = now.toLocaleDateString('ko-KR', {
+        dateEl.textContent = now.toLocaleDateString('ko-KR', {
           timeZone: 'Asia/Seoul',
           month: 'long',
           day: 'numeric',
           weekday: 'short'
         });
-        dateEl.textContent = fullDate;
       }
       const clockEl = document.getElementById('live-clock');
       if (clockEl) {
@@ -906,7 +1207,12 @@
       }
     }
 
-    // === 탭 1: 가족 위치 시계 SVG & 요약 카드 + 모달 ===
+    function stampMemberUpdate(member) {
+      member.updatedBy = getActorDisplayName();
+      member.updatedAt = new Date().toISOString();
+    }
+
+    // === 탭 1: 가족 위치 시계 SVG + 내 빠른 위치 변경 + 요약 카드 + 모달 ===
     function initClockHandsOnce() {
       const layer = document.getElementById('clock-hands-layer');
       if (!layer || layer.children.length > 0) return;
@@ -1007,34 +1313,89 @@
       });
     }
 
+    function quickChangeMyLocation(locKey) {
+      if (!CLOCK_LOCATION_KEYS.includes(locKey)) return;
+      const me = state.family.find(m => m.id === currentUserId);
+      if (!me) return;
+      me.location = locKey;
+      stampMemberUpdate(me);
+      save();
+      showToast(me.emoji + ' 내 위치를 "' + locKey + '"(으)로 바꿨어요');
+    }
+
+    function renderMyQuickLocationBar() {
+      const bar = document.getElementById('my-quick-location-bar');
+      if (!bar) return;
+      const me = state.family.find(m => m.id === currentUserId);
+      if (!me) {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      const btns = CLOCK_LOCATIONS.map(loc => {
+        const active = me.location === loc.key;
+        const safeLoc = escapeJsArg(loc.key);
+        const styleAttr = active
+          ? 'style="background-color:' + escapeHtml(me.color) + ';border-color:' + escapeHtml(me.color) + ';"'
+          : '';
+        return '<button type="button" onclick="quickChangeMyLocation(\'' + safeLoc + '\')" ' + styleAttr
+          + ' class="min-h-[36px] text-xs sm:text-sm py-1.5 px-2 rounded-xl border font-bold transition active:scale-95 whitespace-nowrap '
+          + (active ? 'text-white shadow-xs' : 'bg-white border-amber-200/90 text-slate-700 hover:bg-amber-100/70')
+          + '">' + loc.emoji + ' ' + escapeHtml(loc.key) + '</button>';
+      }).join('');
+
+      bar.innerHTML = '<div class="flex items-center justify-between gap-2">'
+        + '<span class="text-xs sm:text-sm font-extrabold text-amber-900">' + escapeHtml(me.emoji) + ' ' + escapeHtml(me.shortName) + '님 위치 빠른 변경</span>'
+        + '<button type="button" onclick="openMemberModal(\'' + escapeJsArg(me.id) + '\')" class="text-[11px] sm:text-xs font-bold text-amber-700 hover:underline whitespace-nowrap">시간·메모 수정 →</button>'
+        + '</div>'
+        + '<div class="grid grid-cols-3 gap-1.5">' + btns + '</div>';
+    }
+
     function renderFamilyCards() {
+      renderMyQuickLocationBar();
       const grid = document.getElementById('family-grid');
       grid.innerHTML = state.family.map(m => {
         const timeVal = normalizeTime(m.eta);
         const safeId = escapeJsArg(m.id);
         const locObj = CLOCK_LOCATIONS.find(l => l.key === m.location) || CLOCK_LOCATIONS[5];
         const isHome = m.location === '집';
+        const isMe = m.id === currentUserId;
+        const editable = canEditFamilyMember(m.id);
 
         const subParts = [];
         if (timeVal) subParts.push('⏰ ' + escapeHtml(timeVal));
         if (m.memo) subParts.push(escapeHtml(m.memo));
-        const subText = subParts.length > 0 ? subParts.join(' · ') : '눌러서 위치·시간 설정';
+        const subText = subParts.length > 0 ? subParts.join(' · ') : (editable ? '눌러서 위치·시간 설정' : '메모 없음');
+
+        const updatedTime = formatKstShortTimestamp(m.updatedAt);
+        const auditText = m.updatedBy
+          ? ('수정: ' + escapeHtml(m.updatedBy) + (updatedTime ? ' · ' + escapeHtml(updatedTime) : ''))
+          : '';
+
+        const cardRing = isMe
+          ? 'ring-2 ring-offset-1 shadow-sm bg-amber-50/70 border-amber-300'
+          : (isHome ? 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50' : 'bg-slate-50/90 border-slate-200 hover:bg-amber-50/50');
+        const ringColorStyle = isMe ? '--tw-ring-color:' + escapeHtml(m.color) + ';' : '';
 
         return '<button type="button" onclick="openMemberModal(\'' + safeId + '\')" '
-          + 'class="text-left min-w-0 rounded-2xl p-3.5 sm:p-4 tablet:p-5 border transition active:scale-[0.98] hover:shadow-md '
-          + (isHome ? 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50' : 'bg-slate-50/90 border-slate-200 hover:bg-amber-50/50')
-          + ' space-y-2.5" style="border-top: 4px solid ' + escapeHtml(m.color) + ';">'
+          + 'class="text-left min-w-0 rounded-2xl p-3 sm:p-4 border transition '
+          + (editable ? 'active:scale-[0.98] hover:shadow-md' : 'opacity-90') + ' '
+          + cardRing + ' space-y-1.5" style="border-top: 4px solid ' + escapeHtml(m.color) + ';' + ringColorStyle + '">'
           + '<div class="flex flex-col items-start xl:flex-row xl:items-center xl:justify-between gap-1.5 min-w-0">'
-          + '<div class="flex items-center gap-2 min-w-0">'
-          + '<span class="text-2xl sm:text-3xl leading-none shrink-0">' + escapeHtml(m.emoji) + '</span>'
-          + '<span class="font-extrabold text-base sm:text-lg tablet:text-xl text-slate-800 whitespace-nowrap">' + escapeHtml(m.shortName) + '</span>'
+          + '<div class="flex items-center gap-1.5 min-w-0">'
+          + '<span class="text-2xl leading-none shrink-0">' + escapeHtml(m.emoji) + '</span>'
+          + '<span class="font-extrabold text-base sm:text-lg text-slate-800 whitespace-nowrap">' + escapeHtml(m.shortName) + '</span>'
+          + (isMe ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md text-white shrink-0" style="background-color:' + escapeHtml(m.color) + ';">나</span>' : '')
+          + (!editable ? '<span class="text-[11px] text-slate-400 shrink-0" title="읽기 전용">🔒</span>' : '')
           + '</div>'
-          + '<span class="text-xs sm:text-sm font-bold px-2.5 py-1 rounded-full text-white shrink-0 whitespace-nowrap" style="background-color:' + escapeHtml(m.color) + ';">'
+          + '<span class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full text-white shrink-0 whitespace-nowrap" style="background-color:' + escapeHtml(m.color) + ';">'
           + locObj.emoji + ' ' + escapeHtml(m.location)
           + '</span></div>'
-          + '<p class="text-xs sm:text-sm tablet:text-base ' + (subParts.length ? 'text-slate-600 font-semibold' : 'text-slate-400') + ' truncate">'
-          + subText
-          + '</p></button>';
+          + '<p class="text-xs sm:text-sm ' + (subParts.length ? 'text-slate-600 font-semibold' : 'text-slate-400') + ' truncate">' + subText + '</p>'
+          + (auditText ? '<p class="text-[10px] sm:text-[11px] text-slate-400 truncate">' + auditText + '</p>' : '')
+          + '</button>';
       }).join('');
     }
 
@@ -1056,11 +1417,20 @@
     function openMemberModal(memberId) {
       const member = state.family.find(m => m.id === memberId);
       if (!member) return;
+      if (!canEditFamilyMember(member.id)) {
+        showToast('🔒 ' + getCurrentUser().name + ' 계정은 본인 위치만 변경할 수 있어요');
+        return;
+      }
+
       activeModalMemberId = member.id;
       modalSelectedLocation = member.location;
 
       document.getElementById('modal-member-emoji').textContent = member.emoji;
       document.getElementById('modal-member-title').textContent = member.name;
+      const updatedTime = formatKstShortTimestamp(member.updatedAt);
+      document.getElementById('modal-member-updated').textContent = member.updatedBy
+        ? ('마지막 수정: ' + member.updatedBy + (updatedTime ? ' (' + updatedTime + ')' : ''))
+        : '현재 위치와 귀가 예정 정보를 변경하세요';
       document.getElementById('modal-eta-input').value = normalizeTime(member.eta);
       document.getElementById('modal-memo-input').value = member.memo || '';
       renderModalLocationButtons(member);
@@ -1071,10 +1441,13 @@
     function selectModalLocation(locKey) {
       if (!CLOCK_LOCATION_KEYS.includes(locKey)) return;
       const member = state.family.find(m => m.id === activeModalMemberId);
-      if (!member) return;
+      if (!member || !canEditFamilyMember(member.id)) return;
       modalSelectedLocation = locKey;
       member.location = locKey;
+      stampMemberUpdate(member);
       renderModalLocationButtons(member);
+      const updatedTime = formatKstShortTimestamp(member.updatedAt);
+      document.getElementById('modal-member-updated').textContent = '마지막 수정: ' + member.updatedBy + (updatedTime ? ' (' + updatedTime + ')' : '');
       save();
     }
 
@@ -1087,7 +1460,7 @@
     document.getElementById('member-modal-form').addEventListener('submit', e => {
       e.preventDefault();
       const member = state.family.find(m => m.id === activeModalMemberId);
-      if (!member) {
+      if (!member || !canEditFamilyMember(member.id)) {
         closeMemberModal();
         return;
       }
@@ -1096,17 +1469,19 @@
       }
       member.eta = document.getElementById('modal-eta-input').value || '';
       member.memo = document.getElementById('modal-memo-input').value.trim();
+      stampMemberUpdate(member);
       closeMemberModal();
       save();
     });
 
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && activeModalMemberId) {
-        closeMemberModal();
+      if (e.key === 'Escape') {
+        if (activeModalMemberId) closeMemberModal();
+        if (!document.getElementById('user-picker-modal').classList.contains('hidden')) closeUserPicker();
       }
     });
 
-    // === 탭 2: 수인·은수 매일 할 일 (체크 전용 · 추가/삭제 완전 숨김) ===
+    // === 탭 2: 수인·은수 매일 할 일 (체크 전용 · 개인화 강조 & 권한 분리) ===
     function recalculateKidStreak(kid) {
       const kst = getKstDateInfo();
       if (kst.isSunday) return;
@@ -1130,6 +1505,10 @@
     }
 
     function toggleHabit(kidKey, habitId) {
+      if (!canToggleKidRoutine(kidKey)) {
+        showToast('🔒 ' + state.kids[kidKey]?.name + '의 할 일만 체크할 수 있어요');
+        return;
+      }
       const kst = getKstDateInfo();
       if (kst.isSunday) return;
       resetDailyHabitsIfNeeded(false);
@@ -1147,7 +1526,13 @@
       const isSunday = kst.isSunday;
       const container = document.getElementById('kids-routine-grid');
 
-      container.innerHTML = Object.keys(state.kids).map(kidKey => {
+      // 수인/은수 개인 사용 시 본인 카드를 첫 번째로 우선 정렬
+      let kidKeys = Object.keys(state.kids);
+      if (currentUserId === 'eunsu' && kidKeys.includes('eunsu')) {
+        kidKeys = ['eunsu', ...kidKeys.filter(k => k !== 'eunsu')];
+      }
+
+      container.innerHTML = kidKeys.map(kidKey => {
         const kid = state.kids[kidKey];
         const meta = KID_META[kidKey] || { emoji: '🌟', accent: '#f59e0b', badgeBg: 'bg-amber-50 border-amber-300 text-amber-800', bar: 'bg-amber-500' };
         const safeKidKey = escapeJsArg(kidKey);
@@ -1155,6 +1540,8 @@
         const total = kid.habits.length;
         const pct = total ? Math.round((doneCount / total) * 100) : 0;
         const allDone = !isSunday && total > 0 && doneCount === total;
+        const isMyCard = currentUserId === kidKey;
+        const canCheck = canToggleKidRoutine(kidKey);
 
         const sundayBanner = isSunday
           ? '<div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-emerald-800 space-y-1">'
@@ -1167,16 +1554,24 @@
           ? '<div class="rounded-2xl bg-orange-50 border border-orange-200 px-4 py-3 text-sm sm:text-base font-extrabold text-orange-800">🎉 오늘 할 일을 모두 완료했어요!</div>'
           : '';
 
+        const readOnlyNotice = !canCheck
+          ? '<div class="rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-500">👀 ' + escapeHtml(kid.name) + '의 할 일 현황 (읽기 전용)</div>'
+          : '';
+
         let listHtml = '';
         if (total === 0) {
-          listHtml = '<div class="text-center text-sm sm:text-base text-slate-400 py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록된 할 일이 없어요.<br><span class="text-xs">하단 ⚙️ 설정 탭에서 할 일을 추가할 수 있어요.</span></div>';
+          listHtml = '<div class="text-center text-sm sm:text-base text-slate-400 py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록된 할 일이 없어요.<br><span class="text-xs">부모님 계정 → ⚙️ 설정 탭에서 추가할 수 있어요.</span></div>';
         } else {
           listHtml = kid.habits.map(h => {
             const safeId = escapeJsArg(h.id);
-            if (isSunday) {
-              return '<div class="flex items-center gap-3.5 px-4 py-4 rounded-2xl border bg-slate-50 border-slate-200/80 opacity-85 min-w-0">'
-                + '<span class="w-9 h-9 rounded-full border-2 border-slate-300 bg-slate-100 flex items-center justify-center text-base text-slate-400 shrink-0">🔒</span>'
-                + '<span class="text-lg sm:text-xl font-bold text-slate-500 break-words">' + escapeHtml(h.title) + '</span>'
+            if (isSunday || !canCheck) {
+              return '<div class="flex items-center gap-3.5 px-4 py-4 rounded-2xl border '
+                + (h.done ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-50 border-slate-200/80')
+                + ' opacity-85 min-w-0">'
+                + '<span class="w-9 h-9 rounded-full border-2 flex items-center justify-center text-base shrink-0 '
+                + (h.done ? 'bg-amber-400 border-amber-400 text-white' : 'border-slate-300 bg-slate-100 text-slate-400') + '">'
+                + (isSunday ? '🔒' : (h.done ? '✓' : '·')) + '</span>'
+                + '<span class="text-lg sm:text-xl font-bold break-words ' + (h.done ? 'line-through text-slate-400' : 'text-slate-500') + '">' + escapeHtml(h.title) + '</span>'
                 + '</div>';
             }
             return '<button type="button" onclick="toggleHabit(\'' + safeKidKey + '\', \'' + safeId + '\')" '
@@ -1190,11 +1585,16 @@
           }).join('');
         }
 
-        return '<div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 flex flex-col space-y-4 min-w-0" style="border-top: 4px solid ' + meta.accent + ';">'
+        const cardHighlight = isMyCard
+          ? 'ring-2 ring-offset-1 shadow-md'
+          : (!canCheck ? 'opacity-85' : '');
+
+        return '<div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 flex flex-col space-y-4 min-w-0 ' + cardHighlight + '" style="border-top: 4px solid ' + meta.accent + ';' + (isMyCard ? '--tw-ring-color:' + meta.accent + ';' : '') + '">'
           + '<div class="flex flex-wrap items-center justify-between gap-2 min-w-0">'
-          + '<div class="flex items-center gap-2.5 min-w-0">'
+          + '<div class="flex items-center gap-2 min-w-0">'
           + '<span class="text-3xl leading-none shrink-0">' + meta.emoji + '</span>'
           + '<h3 class="text-xl sm:text-2xl font-extrabold text-slate-800 whitespace-nowrap">' + escapeHtml(kid.name) + '</h3>'
+          + (isMyCard ? '<span class="text-xs font-extrabold px-2 py-0.5 rounded-full text-white shrink-0" style="background-color:' + meta.accent + ';">내 할 일</span>' : '')
           + '</div>'
           + '<span class="inline-flex items-center gap-1 text-sm sm:text-base tablet:text-lg font-extrabold px-3.5 py-1.5 rounded-full border-2 shadow-sm shrink-0 whitespace-nowrap ' + meta.badgeBg + '">'
           + '🔥 ' + kid.streak + '일 연속'
@@ -1207,6 +1607,7 @@
           + '<div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">'
           + '<div class="h-full rounded-full transition-all duration-300 ' + meta.bar + '" style="width:' + (isSunday ? 0 : pct) + '%"></div>'
           + '</div></div>'
+          + readOnlyNotice
           + sundayBanner
           + completeBanner
           + '<div class="flex-1 space-y-3">' + listHtml + '</div>'
@@ -1214,8 +1615,216 @@
       }).join('');
     }
 
-    // === 탭 4: 설정 (할 일 추가/삭제, 스트릭 초기화, 가족 시간·메모 관리) ===
+    // === 탭 3: 우리 가족 채팅방 (Neon DB /api/chat) ===
+    function updateChatUnreadBadge() {
+      const badge = document.getElementById('chat-unread-badge');
+      if (!badge) return;
+      if (activeTab === 'chat') {
+        badge.classList.add('hidden');
+        return;
+      }
+      const unreadCount = chatState.messages.filter(
+        m => m.id > chatState.lastSeenId && m.senderId !== currentUserId
+      ).length;
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function markChatAsSeen() {
+      const maxId = chatState.messages.reduce((max, m) => Math.max(max, Number(m.id) || 0), chatState.lastSeenId);
+      if (maxId > chatState.lastSeenId) {
+        chatState.lastSeenId = maxId;
+        try {
+          localStorage.setItem(CHAT_SEEN_STORAGE_KEY, String(maxId));
+        } catch {}
+      }
+      updateChatUnreadBadge();
+    }
+
+    function renderChat(forceScrollBottom = false) {
+      const container = document.getElementById('chat-messages');
+      if (!container) return;
+
+      const wasNearBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 80;
+
+      if (chatState.loading && chatState.messages.length === 0) {
+        container.innerHTML = '<div class="text-center text-sm text-slate-400 py-10">대화를 불러오는 중...</div>';
+        return;
+      }
+
+      if (chatState.fetchFailed && chatState.messages.length === 0) {
+        container.innerHTML = '<div class="text-center text-sm text-slate-400 py-10">채팅을 불러오지 못했습니다. 새로고침을 눌러 주세요.</div>';
+        return;
+      }
+
+      if (chatState.messages.length === 0) {
+        container.innerHTML = '<div class="text-center text-sm sm:text-base text-slate-400 py-12 space-y-1">'
+          + '<p class="text-3xl">💬</p>'
+          + '<p class="font-bold text-slate-500">아직 가족 메시지가 없어요</p>'
+          + '<p class="text-xs sm:text-sm">아래 빠른 버튼이나 입력창으로 첫 인사를 남겨 보세요!</p>'
+          + '</div>';
+        return;
+      }
+
+      let lastDateKey = '';
+      const htmlParts = [];
+
+      chatState.messages.forEach(msg => {
+        const dt = new Date(msg.createdAt);
+        const dateKey = Number.isNaN(dt.getTime()) ? '' : getKstDateInfo(dt).dateKey;
+        if (dateKey && dateKey !== lastDateKey) {
+          lastDateKey = dateKey;
+          const dateHeader = dt.toLocaleDateString('ko-KR', {
+            timeZone: 'Asia/Seoul',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            weekday: 'short'
+          });
+          htmlParts.push(
+            '<div class="flex justify-center py-1"><span class="text-[11px] font-bold text-slate-500 bg-slate-200/70 px-3 py-0.5 rounded-full">'
+            + escapeHtml(dateHeader) + '</span></div>'
+          );
+        }
+
+        const timeLabel = Number.isNaN(dt.getTime())
+          ? ''
+          : dt.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
+        const isMine = msg.senderId === currentUserId;
+        const canDelete = isParentUser() || isMine;
+        const deleteBtn = canDelete
+          ? '<button type="button" onclick="deleteChatMessage(' + Number(msg.id) + ')" title="메시지 삭제" class="text-[10px] text-slate-300 hover:text-rose-500 transition px-1">삭제</button>'
+          : '';
+
+        if (isMine) {
+          htmlParts.push(
+            '<div class="flex items-end justify-end gap-1.5">'
+            + '<div class="flex flex-col items-end gap-0.5 shrink-0">'
+            + deleteBtn
+            + '<span class="text-[10px] sm:text-[11px] text-slate-400 tabular-nums">' + escapeHtml(timeLabel) + '</span>'
+            + '</div>'
+            + '<div class="max-w-[76%] sm:max-w-[68%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-amber-500 text-white shadow-xs">'
+            + '<p class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-wrap break-words">' + escapeHtml(msg.message) + '</p>'
+            + '</div></div>'
+          );
+        } else {
+          htmlParts.push(
+            '<div class="flex items-start gap-2.5">'
+            + '<span class="w-9 h-9 rounded-full bg-white border-2 flex items-center justify-center text-lg shrink-0 mt-0.5 shadow-xs" style="border-color:' + escapeHtml(msg.senderColor || '#94a3b8') + ';">'
+            + escapeHtml(msg.senderEmoji || '💬') + '</span>'
+            + '<div class="min-w-0 max-w-[76%] sm:max-w-[68%] space-y-1">'
+            + '<span class="text-xs font-extrabold text-slate-600 block px-0.5">' + escapeHtml(msg.senderName) + '</span>'
+            + '<div class="flex items-end gap-1.5">'
+            + '<div class="rounded-2xl rounded-tl-sm px-3.5 py-2.5 bg-white border border-slate-200 text-slate-800 shadow-xs">'
+            + '<p class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-wrap break-words">' + escapeHtml(msg.message) + '</p>'
+            + '</div>'
+            + '<div class="flex flex-col items-start gap-0.5 shrink-0">'
+            + deleteBtn
+            + '<span class="text-[10px] sm:text-[11px] text-slate-400 tabular-nums">' + escapeHtml(timeLabel) + '</span>'
+            + '</div></div></div></div>'
+          );
+        }
+      });
+
+      container.innerHTML = htmlParts.join('');
+      if (forceScrollBottom || wasNearBottom) {
+        container.scrollTop = container.scrollHeight;
+      }
+      if (activeTab === 'chat') {
+        markChatAsSeen();
+      } else {
+        updateChatUnreadBadge();
+      }
+    }
+
+    async function loadChat(forceScrollBottom = false) {
+      try {
+        const res = await fetch('/api/chat?limit=60');
+        if (!res.ok) throw new Error('채팅 조회 실패');
+        const data = await res.json();
+        const prevMaxId = chatState.messages.reduce((m, item) => Math.max(m, item.id), 0);
+        chatState.messages = Array.isArray(data.messages) ? data.messages : [];
+        chatState.fetchFailed = false;
+        const newMaxId = chatState.messages.reduce((m, item) => Math.max(m, item.id), 0);
+        // 초기 로드 시 기존 메시지는 읽음 처리하여 첫 접속 오탐 방지
+        if (chatState.loading && chatState.lastSeenId === 0 && newMaxId > 0) {
+          chatState.lastSeenId = newMaxId;
+          try { localStorage.setItem(CHAT_SEEN_STORAGE_KEY, String(newMaxId)); } catch {}
+        }
+        chatState.loading = false;
+        renderChat(forceScrollBottom || newMaxId > prevMaxId);
+      } catch (err) {
+        chatState.loading = false;
+        chatState.fetchFailed = true;
+        renderChat(false);
+      }
+    }
+
+    async function sendChatText(text) {
+      const trimmed = String(text || '').trim();
+      if (!trimmed || chatState.sending) return;
+
+      chatState.sending = true;
+      const sendBtn = document.getElementById('chat-send-btn');
+      if (sendBtn) sendBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ senderId: currentUserId, message: trimmed })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '전송 실패');
+        if (data.message) {
+          chatState.messages.push(data.message);
+          renderChat(true);
+        } else {
+          await loadChat(true);
+        }
+      } catch (err) {
+        showToast('메시지 전송 실패: ' + err.message);
+      } finally {
+        chatState.sending = false;
+        if (sendBtn) sendBtn.disabled = false;
+      }
+    }
+
+    function sendQuickChat(text) {
+      sendChatText(text);
+    }
+
+    async function deleteChatMessage(messageId) {
+      if (!confirm('이 메시지를 삭제할까요?')) return;
+      try {
+        const res = await fetch('/api/chat?id=' + encodeURIComponent(messageId), { method: 'DELETE' });
+        if (!res.ok) throw new Error('삭제 실패');
+        chatState.messages = chatState.messages.filter(m => m.id !== messageId);
+        renderChat(false);
+      } catch (err) {
+        showToast('메시지를 삭제하지 못했습니다.');
+      }
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = '';
+      sendChatText(val);
+    });
+
+    // === 탭 5: 설정 (부모님 전용 관리 · 스트릭 초기화 · 가족 일괄 편집) ===
     function deleteHabit(kidKey, habitId) {
+      if (!isParentUser()) {
+        showToast('🔒 부모님 계정에서만 삭제할 수 있어요');
+        return;
+      }
       const kid = state.kids[kidKey];
       if (!kid) return;
       kid.habits = kid.habits.filter(item => item.id !== habitId);
@@ -1225,6 +1834,10 @@
 
     function submitNewHabit(kidKey, event) {
       event.preventDefault();
+      if (!isParentUser()) {
+        showToast('🔒 부모님 계정에서만 추가할 수 있어요');
+        return;
+      }
       const input = document.getElementById('settings-habit-input-' + kidKey);
       if (!input) return;
       const title = input.value.trim();
@@ -1238,6 +1851,10 @@
     }
 
     function resetKidStreak(kidKey) {
+      if (!isParentUser()) {
+        showToast('🔒 부모님 계정에서만 초기화할 수 있어요');
+        return;
+      }
       const kid = state.kids[kidKey];
       if (!kid) return;
       if (!confirm(kid.name + '의 연속 달성 기록(🔥 ' + kid.streak + '일)을 0일로 초기화할까요?')) return;
@@ -1248,28 +1865,40 @@
     }
 
     function updateFamilyLocationDirect(id, locKey) {
-      if (!CLOCK_LOCATION_KEYS.includes(locKey)) return;
+      if (!isParentUser() || !CLOCK_LOCATION_KEYS.includes(locKey)) return;
       const member = state.family.find(m => m.id === id);
       if (!member) return;
       member.location = locKey;
+      stampMemberUpdate(member);
       save();
     }
 
     function updateFamilyEtaDirect(id, val) {
+      if (!isParentUser()) return;
       const member = state.family.find(m => m.id === id);
       if (!member) return;
       member.eta = val;
+      stampMemberUpdate(member);
       save();
     }
 
     function updateFamilyMemoDirect(id, val) {
+      if (!isParentUser()) return;
       const member = state.family.find(m => m.id === id);
       if (!member) return;
       member.memo = val.trim();
+      stampMemberUpdate(member);
       save();
     }
 
     function renderSettingsTab() {
+      const parent = isParentUser();
+      const lockCard = document.getElementById('settings-parent-lock');
+      const parentContent = document.getElementById('settings-parent-content');
+      if (lockCard) lockCard.classList.toggle('hidden', parent);
+      if (parentContent) parentContent.classList.toggle('hidden', !parent);
+      if (!parent) return;
+
       const kidsGrid = document.getElementById('settings-kids-grid');
       kidsGrid.innerHTML = Object.keys(state.kids).map(kidKey => {
         const kid = state.kids[kidKey];
@@ -1328,7 +1957,7 @@
       }).join('');
     }
 
-    // === 탭 3-A: 의왕시 학의동 현재 + 7일 주간 날씨 (Open-Meteo) ===
+    // === 탭 4-A: 의왕시 학의동 현재 + 7일 주간 날씨 (Open-Meteo) ===
     function describeWmoCode(code) {
       const c = Number(code);
       if (c === 0) return { icon: '☀️', text: '맑음' };
@@ -1429,7 +2058,7 @@
       }
     }
 
-    // === 탭 3-B: 구글 캘린더 연동 (/api/calendar) ===
+    // === 탭 4-B: 구글 캘린더 연동 (/api/calendar) ===
     function formatCalendarDayHeader(dateKey) {
       const todayKey = getKstDateInfo().dateKey;
       const parts = dateKey.split('-').map(Number);
@@ -1605,7 +2234,7 @@
       }
     }
 
-    // === Gemini AI 가족 도우미 (설정 탭 하단) ===
+    // === Gemini AI 가족 도우미 ===
     document.getElementById('ai-prompt').addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
@@ -1621,7 +2250,7 @@
         const done = k.habits.filter(h => h.done).length;
         return k.name + ': 할 일 ' + done + '/' + k.habits.length + ' 완료, 연속 달성 ' + k.streak + '일';
       }).join(' | ');
-      return '너는 따뜻하고 친근한 우리 가족 AI 도우미야. 아래 현재 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘. [가족 위치 현황] ' + famSummary + ' [아이들 루틴 현황] ' + kidSummary + ' [질문] ' + userPrompt;
+      return '너는 따뜻하고 친근한 우리 가족 AI 도우미야. 현재 질문자는 ' + getCurrentUser().fullName + '이야. 아래 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘. [가족 위치 현황] ' + famSummary + ' [아이들 루틴 현황] ' + kidSummary + ' [질문] ' + userPrompt;
     }
 
     async function askQuick(type) {
@@ -1796,10 +2425,10 @@
         lastCalendarFetchAt = now;
         await loadCalendar();
       }
+      await loadChat(false);
       updateLastSyncText();
     }
 
-    // 매일 새벽 4시(KST) 자동 리로드로 상시 거치 태블릿 최신 상태 유지
     function scheduleDawnReload() {
       const now = new Date();
       const kstOffsetMs = 9 * 60 * 60 * 1000;
@@ -1822,7 +2451,6 @@
       }, targetUtc - now.getTime());
     }
 
-    // Service Worker 등록 (갤럭시탭 PWA 앱 설치 지원)
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
@@ -1831,6 +2459,7 @@
 
     function render() {
       renderDate();
+      renderCurrentUserHeader();
       renderTabs();
       renderFamilyClock();
       renderFamilyCards();
@@ -1846,13 +2475,28 @@
     scheduleMidnightReset();
     scheduleDawnReload();
 
-    // 30초마다 시계·날짜 및 자정(KST) 할 일 자동 초기화 점검
+    // 기기에 저장된 사용자가 아직 없으면 첫 1회 선택 팝업 표시
+    if (!hasPickedUser) {
+      openUserPicker();
+    }
+
+    // 30초마다 시계·날짜·자정 초기화 점검 및 백그라운드 채팅 미확인 점검
     setInterval(() => {
       renderDate();
       resetDailyHabitsIfNeeded(true);
+      if (!document.hidden && activeTab !== 'chat') {
+        loadChat(false);
+      }
     }, 30 * 1000);
 
-    // 1분마다 가족 위치/할 일 백그라운드 자동 새로고침 (설정 탭/모달/입력 중일 때는 생략)
+    // 채팅 탭 보고 있을 때는 8초마다 빠른 실시간 대화 갱신
+    setInterval(() => {
+      if (!document.hidden && activeTab === 'chat' && !chatState.sending) {
+        loadChat(false);
+      }
+    }, 8 * 1000);
+
+    // 1분마다 가족 위치/할 일 백그라운드 자동 새로고침
     setInterval(() => {
       if (!document.hidden && activeTab !== 'settings' && !activeModalMemberId && !isUserEditingInput()) {
         lastFamilyFetchAt = Date.now();
@@ -1875,7 +2519,6 @@
       }
     }, 20 * 60 * 1000);
 
-    // 화면 복귀 / 창 포커스 / Wi-Fi 재연결 시 자동 갱신
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         renderDate();

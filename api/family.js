@@ -134,6 +134,8 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey) {
     const location = mapLegacyLocation(prev.location, prev.status);
     const eta = typeof prev.eta === 'string' && prev.eta !== '-' ? prev.eta : '';
     const memo = typeof prev.memo === 'string' ? prev.memo : '';
+    const updatedBy = typeof prev.updatedBy === 'string' ? prev.updatedBy.slice(0, 20) : '';
+    const updatedAt = typeof prev.updatedAt === 'string' ? prev.updatedAt.slice(0, 40) : '';
     if (
       prev.location !== location ||
       prev.color !== def.color ||
@@ -152,7 +154,9 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey) {
       color: def.color,
       location,
       eta,
-      memo
+      memo,
+      updatedBy,
+      updatedAt
     };
   });
   state.family = normalizedFamily;
