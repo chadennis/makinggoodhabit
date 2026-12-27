@@ -205,4 +205,185 @@
         });
         if (!res.ok) throw new Error('저장 실패');
         setSyncBadge('☁️ 가족 실시간 연동됨', true);
-      } catch (
+      } catch (err) {
+        setSyncBadge('저장 오류', false);
+      }
+    }
+
+    function formatNow() {
+      const now = new Date();
+      return now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    function renderDate() {
+      const now = new Date();
+      document.getElementById('today-date').textContent = now.toLocaleDateString('ko-KR', {
+        year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+      });
+    }
+
+    function markArrived(id) {
+      const member = state.family.find(m => m.id === id);
+      if (!member) return;
+      if (member.status === '집 도착!' || member.status === '집') {
+        member.status = '외출 중';
+      } else {
+        member.status = '집 도착!';
+        member.eta = formatNow();
+      }
+      save();
+    }
+
+    function updateEta(id, val) {
+      const member = state.family.find(m => m.id === id);
+      if (!member) return;
+      member.eta = val;
+      save();
+    }
+
+    function updateMemo(id, val) {
+      const member = state.family.find(m => m.id === id);
+      if (!member) return;
+      member.memo = val;
+      save();
+    }
+
+    function renderFamily() {
+      const grid = document.getElementById('family-grid');
+      grid.innerHTML = state.family.map(m => {
+        const isHome = m.status === '집 도착!' || m.status === '집';
+        const timeVal = normalizeTime(m.eta);
+        return '<div class="rounded-2xl p-4 border ' + (isHome ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200') + ' space-y-3">'
+          + '<div class="flex items-center justify-between gap-2">'
+          + '<div class="font-bold text-base flex items-center gap-1.5"><span>' + m.emoji + '</span><span>' + escapeHtml(m.name) + '</span></div>'
+          + '<button onclick="markArrived(\'' + m.id + '\')" class="text-xs sm:text-sm px-3.5 py-2 rounded-full font-semibold transition active:scale-95 ' + (isHome ? 'bg-emerald-500 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-700 hover:bg-amber-100') + '">'
+          + (isHome ? '도착 완료 ✓' : '도착 처리')
+          + '</button></div>'
+          + '<div class="space-y-2">'
+          + '<div class="flex items-center gap-2">'
+          + '<span class="text-xs text-slate-500 w-16 shrink-0">예상/도착</span>'
+          + '<input type="time" value="' + timeVal + '" onchange="updateEta(\'' + m.id + '\', this.value)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+          + '</div>'
+          + '<div class="flex items-center gap-2">'
+          + '<span class="text-xs text-slate-500 w-16 shrink-0">한 줄 메모</span>'
+          + '<input type="text" value="' + escapeHtml(m.memo) + '" placeholder="예: 야근 중, 학원 끝남" onchange="updateMemo(\'' + m.id + '\', this.value)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+          + '</div></div></div>';
+      }).join('');
+    }
+
+    function switchKid(kidKey) {
+      state.activeKid = kidKey;
+      save();
+    }
+
+    function toggleHabit(habitId) {
+      const kid = state.kids[state.activeKid];
+      const h = kid.habits.find(item => item.id === habitId);
+      if (!h) return;
+      h.done = !h.done;
+      kid.stars = Math.max(0, kid.stars + (h.done ? 1 : -1));
+      save();
+    }
+
+    function deleteHabit(habitId) {
+      const kid = state.kids[state.activeKid];
+      kid.habits = kid.habits.filter(item => item.id !== habitId);
+      save();
+    }
+
+    function renderKids() {
+      const tabs = document.getElementById('kid-tabs');
+      tabs.innerHTML = Object.keys(state.kids).map(key => {
+        const active = key === state.activeKid;
+        return '<button onclick="switchKid(\'' + key + '\')" class="text-sm px-4 py-1.5 rounded-full font-semibold transition active:scale-95 ' + (active ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">'
+          + escapeHtml(state.kids[key].name) + '</button>';
+      }).join('');
+
+      const kid = state.kids[state.activeKid];
+      const doneCount = kid.habits.filter(h => h.done).length;
+      const pct = kid.habits.length ? Math.round((doneCount / kid.habits.length) * 100) : 0;
+
+      document.getElementById('kid-progress-label').textContent = kid.name + ' 오늘의 달성률 (' + doneCount + '/' + kid.habits.length + ')';
+      document.getElementById('kid-progress-value').textContent = pct + '%';
+      document.getElementById('kid-stars').textContent = kid.stars;
+
+      const list = document.getElementById('habit-list');
+      list.innerHTML = kid.habits.map(h => {
+        return '<div class="flex items-center justify-between gap-2 p-3.5 rounded-xl border ' + (h.done ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200') + '">'
+          + '<button onclick="toggleHabit(\'' + h.id + '\')" class="flex items-center gap-3 flex-1 text-left">'
+          + '<span class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs shrink-0 ' + (h.done ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300') + '">'
+          + (h.done ? '✓' : '') + '</span>'
+          + '<span class="text-sm sm:text-base font-medium ' + (h.done ? 'line-through text-slate-400' : 'text-slate-700') + '">' + escapeHtml(h.title) + '</span>'
+          + '</button>'
+          + '<button onclick="deleteHabit(\'' + h.id + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1">삭제</button>'
+          + '</div>';
+      }).join('');
+    }
+
+    document.getElementById('add-habit-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('new-habit-input');
+      const title = input.value.trim();
+      if (!title) return;
+      state.kids[state.activeKid].habits.push({ id: 'h' + Date.now(), title: title, done: false });
+      input.value = '';
+      save();
+    });
+
+    function buildContextPrompt(userPrompt) {
+      const famSummary = state.family.map(m => m.name + ': ' + m.status + ' (' + (m.eta || '미정') + ') ' + m.memo).join(' | ');
+      const kidSummary = Object.values(state.kids).map(k => {
+        const done = k.habits.filter(h => h.done).length;
+        return k.name + ': 습관 ' + done + '/' + k.habits.length + ' 완료, 별 ' + k.stars + '개';
+      }).join(' | ');
+      return '너는 따뜻하고 친근한 우리 가족 AI 도우미야. 아래 현재 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘. [가족 귀가 현황] ' + famSummary + ' [아이들 습관 현황] ' + kidSummary + ' [질문] ' + userPrompt;
+    }
+
+    async function askQuick(type) {
+      const map = {
+        dinner: '가족 귀가 시간을 고려해서 오늘 저녁 메뉴 2가지만 간단히 추천해줘.',
+        praise: '수인과 은수의 오늘 습관 달성 현황을 보고 각각에게 해줄 짧은 칭찬 메시지를 써줘.',
+        quiz: '초등학생과 유치원생이 함께 풀 수 있는 재미있는 가족 미니 퀴즈 1문제와 정답을 알려줘.'
+      };
+      document.getElementById('ai-prompt').value = map[type];
+      await askGemini();
+    }
+
+    async function askGemini() {
+      const input = document.getElementById('ai-prompt');
+      const promptText = input.value.trim();
+      if (!promptText) return;
+
+      const box = document.getElementById('ai-response');
+      const btn = document.getElementById('ai-send-btn');
+      box.classList.remove('hidden');
+      box.textContent = 'AI가 답변을 준비하고 있어요...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/gemini', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: buildContextPrompt(promptText) })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '호출 오류');
+        box.innerHTML = renderMarkdown(data.text);
+      } catch (err) {
+        box.textContent = '오류가 발생했습니다: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function render() {
+      renderDate();
+      renderFamily();
+      renderKids();
+    }
+
+    render();
+    loadFromServer();
+  </script>
+</body>
+</html>
