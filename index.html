@@ -318,13 +318,13 @@
       save();
     });
 
-    function buildContextPrompt(userPrompt) {
-      const famSummary = state.family.map(m => `${m.name}: ${m.status} (${m.eta}) ${m.memo}`).join('\n');
+ function buildContextPrompt(userPrompt) {
+      const famSummary = state.family.map(m => m.name + ': ' + m.status + ' (' + m.eta + ') ' + m.memo).join(' | ');
       const kidSummary = Object.values(state.kids).map(k => {
         const done = k.habits.filter(h => h.done).length;
-        return `${k.name}: 습관 ${done}/${k.habits.length} 완료, 별 ${k.stars}개`;
-      }).join('\n');
-      return `너는 따뜻하고 친근한 우리 가족 AI 도우미야. 아래 현재 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘.\n\n[가족 귀가 현황]\n${famSummary}\n\n[아이들 습관 현황]\n${kidSummary}\n\n[질문]\n${userPrompt}`;
+        return k.name + ': 습관 ' + done + '/' + k.habits.length + ' 완료, 별 ' + k.stars + '개';
+      }).join(' | ');
+      return '너는 따뜻하고 친근한 우리 가족 AI 도우미야. 아래 현재 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘. [가족 귀가 현황] ' + famSummary + ' [아이들 습관 현황] ' + kidSummary + ' [질문] ' + userPrompt;
     }
 
     async function askQuick(type) {
