@@ -345,7 +345,8 @@ function parseIcsFeed(icsText, source, windowStartMs, windowEndMs, todayKey) {
         endDate: endKst.dateKey,
         startTime: inst.allDay ? '' : startKst.time,
         endTime: inst.allDay ? '' : endKst.time,
-        startMs: inst.startMs
+        startMs: inst.startMs,
+        endMs: inst.endMs
       });
     }
   }

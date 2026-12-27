@@ -155,50 +155,62 @@
                   <circle cx="200" cy="200" r="194" fill="url(#brass-bezel)" />
                   <circle cx="200" cy="200" r="181" fill="url(#parchment-face)" stroke="#92601d" stroke-width="2" />
                   <circle cx="200" cy="200" r="172" fill="none" stroke="#d9b26a" stroke-width="1" stroke-dasharray="3 4" />
-                  <circle cx="200" cy="200" r="102" fill="none" stroke="#e5c88c" stroke-width="1" opacity="0.7" />
+                  <circle cx="200" cy="200" r="98" fill="none" stroke="#e5c88c" stroke-width="1" opacity="0.7" />
 
-                  <g stroke="#d9b26a" stroke-width="1.2" opacity="0.65">
-                    <line x1="200" y1="200" x2="290" y2="44.1" />
-                    <line x1="200" y1="200" x2="380" y2="200" />
-                    <line x1="200" y1="200" x2="290" y2="355.9" />
-                    <line x1="200" y1="200" x2="110" y2="355.9" />
-                    <line x1="200" y1="200" x2="20" y2="200" />
-                    <line x1="200" y1="200" x2="110" y2="44.1" />
+                  <g stroke="#d9b26a" stroke-width="1.2" opacity="0.62">
+                    <line x1="200" y1="200" x2="268.9" y2="33.7" />
+                    <line x1="200" y1="200" x2="366.3" y2="131.1" />
+                    <line x1="200" y1="200" x2="366.3" y2="268.9" />
+                    <line x1="200" y1="200" x2="268.9" y2="366.3" />
+                    <line x1="200" y1="200" x2="131.1" y2="366.3" />
+                    <line x1="200" y1="200" x2="33.7" y2="268.9" />
+                    <line x1="200" y1="200" x2="33.7" y2="131.1" />
+                    <line x1="200" y1="200" x2="131.1" y2="33.7" />
                   </g>
 
                   <g fill="#a16207">
-                    <circle cx="200" cy="26" r="3.8" />
-                    <circle cx="350.7" cy="113" r="3.8" />
-                    <circle cx="350.7" cy="287" r="3.8" />
-                    <circle cx="200" cy="374" r="3.8" />
-                    <circle cx="49.3" cy="287" r="3.8" />
-                    <circle cx="49.3" cy="113" r="3.8" />
+                    <circle cx="200" cy="26" r="3.6" />
+                    <circle cx="323" cy="77" r="3.6" />
+                    <circle cx="374" cy="200" r="3.6" />
+                    <circle cx="323" cy="323" r="3.6" />
+                    <circle cx="200" cy="374" r="3.6" />
+                    <circle cx="77" cy="323" r="3.6" />
+                    <circle cx="26" cy="200" r="3.6" />
+                    <circle cx="77" cy="77" r="3.6" />
                   </g>
 
                   <g text-anchor="middle" font-weight="800" fill="#452908">
                     <g transform="translate(200, 56)">
-                      <text y="-2" font-size="19">🏡</text>
-                      <text y="18" font-size="15">집</text>
+                      <text y="-2" font-size="18">🏡</text>
+                      <text y="16" font-size="14">집</text>
                     </g>
-                    <g transform="translate(322, 130)">
-                      <text y="-2" font-size="18">💼</text>
-                      <text y="17" font-size="13.5">회사/작업</text>
+                    <g transform="translate(300, 102)">
+                      <text y="-2" font-size="17">💼</text>
+                      <text y="15" font-size="12.5">회사/작업</text>
                     </g>
-                    <g transform="translate(322, 272)">
-                      <text y="-2" font-size="18">🏫</text>
-                      <text y="17" font-size="13.5">학교/학원</text>
+                    <g transform="translate(338, 198)">
+                      <text y="-2" font-size="17">🏫</text>
+                      <text y="15" font-size="12.5">학교/학원</text>
                     </g>
-                    <g transform="translate(200, 344)">
-                      <text y="-2" font-size="18">🏊</text>
-                      <text y="17" font-size="13.5">운동/수영</text>
+                    <g transform="translate(298, 295)">
+                      <text y="-2" font-size="17">🧸</text>
+                      <text y="15" font-size="12.5">어린이집</text>
                     </g>
-                    <g transform="translate(78, 272)">
-                      <text y="-2" font-size="18">🚗</text>
-                      <text y="17" font-size="14">이동 중</text>
+                    <g transform="translate(200, 342)">
+                      <text y="-2" font-size="17">🏊</text>
+                      <text y="15" font-size="12.5">운동/수영</text>
                     </g>
-                    <g transform="translate(78, 130)">
-                      <text y="-2" font-size="18">🌿</text>
-                      <text y="17" font-size="14">외출 중</text>
+                    <g transform="translate(102, 295)">
+                      <text y="-2" font-size="17">🚗</text>
+                      <text y="15" font-size="12.5">이동 중</text>
+                    </g>
+                    <g transform="translate(62, 198)">
+                      <text y="-2" font-size="17">🌿</text>
+                      <text y="15" font-size="12.5">외출 중</text>
+                    </g>
+                    <g transform="translate(100, 102)">
+                      <text y="-2" font-size="17">⛺</text>
+                      <text y="15" font-size="12.5">여행/캠핑</text>
                     </g>
                   </g>
 
@@ -219,7 +231,7 @@
                 </div>
                 <button
                   type="button"
-                  onclick="loadFromServer()"
+                  onclick="loadFromServer({ force: true })"
                   class="text-xs sm:text-sm bg-amber-50 text-amber-800 hover:bg-amber-100 px-3.5 py-2 rounded-full font-bold transition shrink-0 whitespace-nowrap active:scale-95"
                 >
                   🔄 새로고침
@@ -613,9 +625,11 @@
         </button>
       </div>
 
+      <div id="modal-calendar-sync-note" class="hidden rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold"></div>
+
       <div class="space-y-2.5">
         <p class="text-xs sm:text-sm font-bold text-slate-500">현재 위치 선택</p>
-        <div id="modal-location-grid" class="grid grid-cols-3 gap-2.5"></div>
+        <div id="modal-location-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
       </div>
 
       <form id="member-modal-form" class="space-y-3.5 pt-1">
@@ -682,14 +696,16 @@
 
     const CLOCK_LOCATIONS = [
       { key: '집', emoji: '🏡', angle: 0 },
-      { key: '회사/작업', emoji: '💼', angle: 60 },
-      { key: '학교/학원', emoji: '🏫', angle: 120 },
+      { key: '회사/작업', emoji: '💼', angle: 45 },
+      { key: '학교/학원', emoji: '🏫', angle: 90 },
+      { key: '어린이집', emoji: '🧸', angle: 135 },
       { key: '운동/수영', emoji: '🏊', angle: 180 },
-      { key: '이동 중', emoji: '🚗', angle: 240 },
-      { key: '외출 중', emoji: '🌿', angle: 300 }
+      { key: '이동 중', emoji: '🚗', angle: 225 },
+      { key: '외출 중', emoji: '🌿', angle: 270 },
+      { key: '여행/캠핑', emoji: '⛺', angle: 315 }
     ];
     const CLOCK_LOCATION_KEYS = CLOCK_LOCATIONS.map(item => item.key);
-    const CLOCK_HAND_LENGTHS = { dad: 88, mom: 76, suin: 64, eunsu: 52 };
+    const CLOCK_HAND_LENGTHS = { dad: 84, mom: 73, suin: 62, eunsu: 51 };
 
     const KID_META = {
       suin: { emoji: '👦', accent: '#059669', badgeBg: 'bg-emerald-50 border-emerald-300 text-emerald-800', bar: 'bg-emerald-500' },
@@ -820,20 +836,20 @@
       }, 2800);
     }
 
-    // === KST 날짜 & 스트릭 헬퍼 ===
+    // === KST 날짜 & 스트릭 헬퍼 (UTC+9 고정, 기기 로케일/타임존 오차 방지) ===
+    const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
     function getKstDateInfo(date = new Date()) {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Seoul',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        weekday: 'short'
-      }).formatToParts(date);
-      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      const safeDate = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+      const kst = new Date(safeDate.getTime() + KST_OFFSET_MS);
+      const year = kst.getUTCFullYear();
+      const month = String(kst.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(kst.getUTCDate()).padStart(2, '0');
+      const dayOfWeek = kst.getUTCDay();
+      const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       return {
-        dateKey: map.year + '-' + map.month + '-' + map.day,
-        weekday: map.weekday,
-        isSunday: map.weekday === 'Sun'
+        dateKey: year + '-' + month + '-' + day,
+        weekday: weekdays[dayOfWeek],
+        isSunday: dayOfWeek === 0
       };
     }
 
@@ -883,18 +899,30 @@
       if (CLOCK_LOCATION_KEYS.includes(candidate)) return candidate;
       if (candidate.includes('집') || candidate.includes('도착')) return '집';
       if (candidate.includes('회사') || candidate.includes('작업') || candidate.includes('근무')) return '회사/작업';
-      if (candidate.includes('학교') || candidate.includes('학원') || candidate.includes('유치원')) return '학교/학원';
-      if (candidate.includes('운동') || candidate.includes('수영')) return '운동/수영';
+      if (candidate.includes('어린이집') || candidate.includes('등원') || candidate.includes('유치원')) return '어린이집';
+      if (candidate.includes('캠핑') || candidate.includes('여행') || candidate.includes('나들이')) return '여행/캠핑';
+      if (candidate.includes('운동') || candidate.includes('수영') || candidate.includes('러닝') || candidate.includes('야구') || candidate.includes('축구') || candidate.includes('태권도')) return '운동/수영';
+      if (candidate.includes('학교') || candidate.includes('학원') || candidate.includes('방과후') || candidate.includes('돌봄') || candidate.includes('구몬')) return '학교/학원';
       if (candidate.includes('이동') || candidate.includes('귀가')) return '이동 중';
       return '외출 중';
     }
 
+    function sanitizeManualOverride(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const untilMs = Number(raw.untilMs);
+      if (!Number.isFinite(untilMs) || untilMs <= 0) return null;
+      return {
+        untilMs,
+        eventId: typeof raw.eventId === 'string' ? raw.eventId.slice(0, 200) : ''
+      };
+    }
+
     function createDefaultFamily() {
       return [
-        { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '' },
-        { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '' },
-        { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '' },
-        { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '' }
+        { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
       ];
     }
 
@@ -927,6 +955,7 @@
     function createDefaultState() {
       return {
         schemaVersion: SCHEMA_VERSION,
+        revision: 0,
         lastResetDate: getKstDateInfo().dateKey,
         family: createDefaultFamily(),
         activeKid: 'suin',
@@ -957,7 +986,8 @@
           eta: typeof prev.eta === 'string' && prev.eta !== '-' ? prev.eta : '',
           memo: typeof prev.memo === 'string' ? prev.memo : '',
           updatedBy: typeof prev.updatedBy === 'string' ? prev.updatedBy : '',
-          updatedAt: typeof prev.updatedAt === 'string' ? prev.updatedAt : ''
+          updatedAt: typeof prev.updatedAt === 'string' ? prev.updatedAt : '',
+          manualOverride: sanitizeManualOverride(prev.manualOverride)
         };
       });
 
@@ -974,6 +1004,12 @@
           delete prevKid.stars;
           if (!Array.isArray(prevKid.habits)) {
             prevKid.habits = defaultKids[kidKey].habits;
+          } else {
+            prevKid.habits = prevKid.habits.map(h => ({
+              id: h.id,
+              title: h.title,
+              done: Boolean(h.done)
+            }));
           }
           prevKid.streak = Math.max(0, Math.floor(Number(prevKid.streak) || 0));
           if (prevKid.lastCompletedDate === undefined) prevKid.lastCompletedDate = null;
@@ -986,6 +1022,7 @@
       }
 
       next.schemaVersion = SCHEMA_VERSION;
+      next.revision = Number.isFinite(Number(next.revision)) && Number(next.revision) >= 0 ? Math.floor(Number(next.revision)) : 1;
       if (typeof next.lastResetDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(next.lastResetDate)) {
         next.lastResetDate = getKstDateInfo().dateKey;
       }
@@ -993,9 +1030,16 @@
     }
 
     let state = createDefaultState();
+    let hasLoadedFromServer = false;
+    let localMutationSeq = 0;
+    let saveInFlight = false;
+    let hasUnsavedChanges = false;
+    let lastLocalSaveCompletedAt = 0;
+    const pendingSaveScopes = new Map();
     let activeTab = 'location';
     let activeModalMemberId = null;
     let modalSelectedLocation = null;
+    let modalLocationChanged = false;
 
     let calendarState = {
       loading: true,
@@ -1122,8 +1166,8 @@
         });
       }
 
-      if (changed && shouldSave) {
-        save();
+      if (changed && shouldSave && hasLoadedFromServer) {
+        save('full');
       }
       return changed;
     }
@@ -1131,14 +1175,13 @@
     function scheduleMidnightReset() {
       if (midnightTimerId) clearTimeout(midnightTimerId);
       const now = new Date();
-      const kstOffsetMs = 9 * 60 * 60 * 1000;
-      const kstNow = new Date(now.getTime() + kstOffsetMs);
+      const kstNow = new Date(now.getTime() + KST_OFFSET_MS);
       const nextKstMidnightUtc = Date.UTC(
         kstNow.getUTCFullYear(),
         kstNow.getUTCMonth(),
         kstNow.getUTCDate() + 1,
         0, 0, 2
-      ) - kstOffsetMs;
+      ) - KST_OFFSET_MS;
       const delay = Math.max(1000, nextKstMidnightUtc - now.getTime());
       midnightTimerId = setTimeout(() => {
         const didReset = resetDailyHabitsIfNeeded(true);
@@ -1147,41 +1190,141 @@
       }, delay);
     }
 
-    async function loadFromServer() {
+    async function flushSaveQueue() {
+      if (saveInFlight) return;
+      if (pendingSaveScopes.size === 0) {
+        hasUnsavedChanges = false;
+        return;
+      }
+
+      saveInFlight = true;
       try {
-        const res = await fetch('/api/family');
-        if (!res.ok) throw new Error('DB 불러오기 실패');
-        const data = await res.json();
-        if (data && data.family && data.kids) {
-          state = normalizeState(data);
+        while (pendingSaveScopes.size > 0) {
+          const firstEntry = pendingSaveScopes.entries().next().value;
+          const [queueKey, task] = firstEntry;
+          pendingSaveScopes.delete(queueKey);
+
+          const seqBeforeSend = localMutationSeq;
+          const payload = {
+            scope: task.scope || 'full',
+            targetId: task.targetId || null,
+            state: JSON.parse(JSON.stringify(state))
+          };
+
+          setSyncBadge('저장 중', true);
+          try {
+            const res = await fetch('/api/family', {
+              method: 'POST',
+              cache: 'no-store',
+              headers: {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'no-cache'
+              },
+              body: JSON.stringify(payload)
+            });
+            const resData = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              throw new Error(resData.error || ('저장 실패 (' + res.status + ')'));
+            }
+
+            lastLocalSaveCompletedAt = Date.now();
+            if (resData && resData.state) {
+              const serverState = normalizeState(resData.state);
+              if (localMutationSeq === seqBeforeSend && pendingSaveScopes.size === 0) {
+                state = serverState;
+                hasLoadedFromServer = true;
+                render();
+              } else {
+                state.revision = Math.max(state.revision || 0, serverState.revision || 0);
+                state.lastResetDate = serverState.lastResetDate;
+              }
+            }
+          } catch (err) {
+            pendingSaveScopes.set(queueKey, task);
+            hasUnsavedChanges = true;
+            console.error('[family save failed]', err);
+            setSyncBadge('저장 오류', false);
+            showToast('⚠️ 저장에 실패했어요. 네트워크 확인 후 자동으로 다시 저장합니다.');
+            break;
+          }
         }
+
+        if (pendingSaveScopes.size === 0) {
+          hasUnsavedChanges = false;
+          setSyncBadge('☁️ 연동됨', true);
+        }
+      } finally {
+        saveInFlight = false;
+      }
+    }
+
+    async function save(scope = 'full', targetId = null) {
+      localMutationSeq += 1;
+      hasUnsavedChanges = true;
+      const queueKey = scope + ':' + (targetId || '*');
+      pendingSaveScopes.set(queueKey, { scope, targetId });
+      render();
+      await flushSaveQueue();
+    }
+
+    async function loadFromServer(options = {}) {
+      const force = Boolean(options && options.force);
+
+      // 미저장 변경사항이 남아 있으면 먼저 저장 재시도 후에만 조회 (체크 풀림 방지)
+      if (hasUnsavedChanges || pendingSaveScopes.size > 0) {
+        await flushSaveQueue();
+        if (hasUnsavedChanges || pendingSaveScopes.size > 0) {
+          return;
+        }
+      }
+
+      // 저장 중이거나 방금 저장한 직후(5초 이내)에는 백그라운드 폴링 건너뛰기
+      if (!force && (saveInFlight || pendingSaveScopes.size > 0 || (Date.now() - lastLocalSaveCompletedAt < 5000))) {
+        return;
+      }
+
+      const seqAtStart = localMutationSeq;
+      try {
+        const res = await fetch('/api/family', {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache' }
+        });
+        if (!res.ok) throw new Error('DB 불러오기 실패 (' + res.status + ')');
+        const data = await res.json();
+
+        // GET 응답이 돌아오는 사이 사용자가 체크/수정을 했다면 오래된 서버 응답 폐기
+        if (seqAtStart !== localMutationSeq || saveInFlight || pendingSaveScopes.size > 0 || hasUnsavedChanges) {
+          return;
+        }
+
+        if (data && data.family && data.kids) {
+          const incoming = normalizeState(data);
+          // 같은 날짜 내에서 더 오래된 revision 응답이면 무시
+          if (
+            hasLoadedFromServer &&
+            incoming.lastResetDate === state.lastResetDate &&
+            incoming.revision > 0 &&
+            state.revision > 0 &&
+            incoming.revision < state.revision
+          ) {
+            return;
+          }
+          state = incoming;
+          hasLoadedFromServer = true;
+        }
+
         const didReset = resetDailyHabitsIfNeeded(false);
         if (didReset) {
-          await save();
+          await save('full');
         } else {
           setSyncBadge('☁️ 연동됨', true);
           render();
         }
       } catch (err) {
+        console.error('[family load failed]', err);
         resetDailyHabitsIfNeeded(false);
         setSyncBadge('오프라인', false);
         render();
-      }
-    }
-
-    async function save() {
-      render();
-      setSyncBadge('저장 중', true);
-      try {
-        const res = await fetch('/api/family', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state)
-        });
-        if (!res.ok) throw new Error('저장 실패');
-        setSyncBadge('☁️ 연동됨', true);
-      } catch (err) {
-        setSyncBadge('저장 오류', false);
       }
     }
 
@@ -1212,6 +1355,147 @@
       member.updatedAt = new Date().toISOString();
     }
 
+    // === 구글 캘린더 일정 기반 자동 위치 연동 & 수동 우선(manualOverride) ===
+    function getEventEndMs(ev) {
+      if (!ev || typeof ev.startMs !== 'number' || !Number.isFinite(ev.startMs)) return 0;
+      if (typeof ev.endMs === 'number' && Number.isFinite(ev.endMs) && ev.endMs > ev.startMs) {
+        return ev.endMs;
+      }
+      return ev.allDay
+        ? ev.startMs + 24 * 60 * 60 * 1000
+        : ev.startMs + 60 * 60 * 1000;
+    }
+
+    function inferLocationFromEvent(ev) {
+      const text = ((ev?.title || '') + ' ' + (ev?.location || '')).trim();
+      if (/캠핑|여행|나들이/.test(text)) return '여행/캠핑';
+      if (/어린이집|등원|유치원/.test(text)) return '어린이집';
+      if (/수영|운동|러닝|야구|축구|태권도/.test(text)) return '운동/수영';
+      if (/학교|학원|방과후|돌봄|구몬/.test(text)) return '학교/학원';
+      return '외출 중';
+    }
+
+    function getEventTargetMemberIds(ev) {
+      if (!ev) return [];
+      if (ev.calendarKey === 'suin') return ['suin'];
+      if (ev.calendarKey === 'eunsu') return ['eunsu'];
+      if (ev.calendarKey === 'family') {
+        const title = String(ev.title || '');
+        const matched = [];
+        if (/명호|아빠/.test(title)) matched.push('dad');
+        if (/현정|엄마/.test(title)) matched.push('mom');
+        if (/수인/.test(title)) matched.push('suin');
+        if (/은수/.test(title)) matched.push('eunsu');
+        return matched.length > 0 ? matched : ['dad', 'mom', 'suin', 'eunsu'];
+      }
+      return [];
+    }
+
+    function getActiveCalendarEventForMember(memberId, nowMs = Date.now()) {
+      const events = Array.isArray(calendarState.events) ? calendarState.events : [];
+      if (!events.length) return null;
+
+      const candidates = events.filter(ev => {
+        if (!ev || typeof ev.startMs !== 'number' || !Number.isFinite(ev.startMs)) return false;
+        const endMs = getEventEndMs(ev);
+        if (!(ev.startMs <= nowMs && nowMs < endMs)) return false;
+        return getEventTargetMemberIds(ev).includes(memberId);
+      });
+
+      if (!candidates.length) return null;
+      candidates.sort((a, b) => {
+        // 1) 시간 지정 일정 우선 (종일 일정보다 우선)
+        if (Boolean(a.allDay) !== Boolean(b.allDay)) return a.allDay ? 1 : -1;
+        // 2) 개인 캘린더 우선 (가족 공용 캘린더보다 우선)
+        const aPersonal = a.calendarKey === memberId ? 0 : 1;
+        const bPersonal = b.calendarKey === memberId ? 0 : 1;
+        if (aPersonal !== bPersonal) return aPersonal - bPersonal;
+        // 3) 최근 시작한 일정 우선
+        if (b.startMs !== a.startMs) return b.startMs - a.startMs;
+        // 4) 더 짧은(구체적인) 일정 우선
+        return (getEventEndMs(a) - a.startMs) - (getEventEndMs(b) - b.startMs);
+      });
+      return candidates[0];
+    }
+
+    function getEffectiveMemberState(member, nowMs = Date.now()) {
+      const baseLocation = CLOCK_LOCATION_KEYS.includes(member?.location) ? member.location : '외출 중';
+      const activeEvent = member ? getActiveCalendarEventForMember(member.id, nowMs) : null;
+      if (!activeEvent) {
+        return {
+          location: baseLocation,
+          isCalendarSynced: false,
+          isManualOverrideActive: false,
+          calendarEvent: null
+        };
+      }
+
+      const ov = member.manualOverride;
+      const hasValidOverride = Boolean(
+        ov
+        && typeof ov.untilMs === 'number'
+        && nowMs < ov.untilMs
+        && (!ov.eventId || ov.eventId === (activeEvent.id || ''))
+      );
+
+      if (hasValidOverride) {
+        return {
+          location: baseLocation,
+          isCalendarSynced: false,
+          isManualOverrideActive: true,
+          calendarEvent: activeEvent
+        };
+      }
+
+      return {
+        location: inferLocationFromEvent(activeEvent),
+        isCalendarSynced: true,
+        isManualOverrideActive: false,
+        calendarEvent: activeEvent
+      };
+    }
+
+    function applyManualLocationOverride(member) {
+      if (!member) return;
+      const activeEv = getActiveCalendarEventForMember(member.id, Date.now());
+      if (activeEv) {
+        member.manualOverride = {
+          untilMs: getEventEndMs(activeEv),
+          eventId: activeEv.id || ''
+        };
+      } else {
+        member.manualOverride = null;
+      }
+    }
+
+    function clearManualOverrideAndResumeSync(memberId) {
+      const member = state.family.find(m => m.id === memberId);
+      if (!member || !canEditFamilyMember(member.id)) return;
+      member.manualOverride = null;
+      stampMemberUpdate(member);
+      const effective = getEffectiveMemberState(member);
+      modalSelectedLocation = effective.location;
+      modalLocationChanged = false;
+      renderModalCalendarSyncNote(member);
+      renderModalLocationButtons(member);
+      save('family', member.id);
+      showToast('📅 ' + member.shortName + '님 위치를 캘린더 일정 연동으로 되돌렸어요');
+    }
+
+    function formatEventEndTimeLabel(ev) {
+      if (!ev) return '';
+      if (ev.allDay) return '오늘 하루';
+      if (ev.endTime) return ev.endTime + '까지';
+      const endMs = getEventEndMs(ev);
+      if (!endMs) return '';
+      return new Date(endMs).toLocaleTimeString('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }) + '까지';
+    }
+
     // === 탭 1: 가족 위치 시계 SVG + 내 빠른 위치 변경 + 요약 카드 + 모달 ===
     function initClockHandsOnce() {
       const layer = document.getElementById('clock-hands-layer');
@@ -1219,20 +1503,20 @@
 
       const svgNs = 'http://www.w3.org/2000/svg';
       state.family.forEach(member => {
-        const len = CLOCK_HAND_LENGTHS[member.id] || 76;
+        const len = CLOCK_HAND_LENGTHS[member.id] || 73;
 
         const handGroup = document.createElementNS(svgNs, 'g');
         handGroup.setAttribute('id', 'clock-hand-' + member.id);
         handGroup.setAttribute('class', 'clock-hand-group');
 
         const pointer = document.createElementNS(svgNs, 'polygon');
-        pointer.setAttribute('points', '-4,8 4,8 2,' + (-(len - 15)) + ' -2,' + (-(len - 15)));
+        pointer.setAttribute('points', '-3.8,8 3.8,8 2,' + (-(len - 14)) + ' -2,' + (-(len - 14)));
         pointer.setAttribute('fill', member.color);
         pointer.setAttribute('opacity', '0.94');
         handGroup.appendChild(pointer);
 
         const tipArrow = document.createElementNS(svgNs, 'polygon');
-        tipArrow.setAttribute('points', '0,' + (-(len + 20)) + ' -5.5,' + (-(len + 10)) + ' 5.5,' + (-(len + 10)));
+        tipArrow.setAttribute('points', '0,' + (-(len + 18)) + ' -5,' + (-(len + 9)) + ' 5,' + (-(len + 9)));
         tipArrow.setAttribute('fill', member.color);
         handGroup.appendChild(tipArrow);
 
@@ -1246,17 +1530,17 @@
         const circle = document.createElementNS(svgNs, 'circle');
         circle.setAttribute('cx', '0');
         circle.setAttribute('cy', '0');
-        circle.setAttribute('r', '18');
+        circle.setAttribute('r', '16.5');
         circle.setAttribute('fill', '#ffffff');
         circle.setAttribute('stroke', member.color);
-        circle.setAttribute('stroke-width', '3.5');
+        circle.setAttribute('stroke-width', '3.2');
         badgeGroup.appendChild(circle);
 
         const emojiText = document.createElementNS(svgNs, 'text');
         emojiText.setAttribute('x', '0');
-        emojiText.setAttribute('y', '6.8');
+        emojiText.setAttribute('y', '6.2');
         emojiText.setAttribute('text-anchor', 'middle');
-        emojiText.setAttribute('font-size', '20');
+        emojiText.setAttribute('font-size', '18.5');
         emojiText.textContent = member.emoji;
         badgeGroup.appendChild(emojiText);
 
@@ -1267,20 +1551,25 @@
     }
 
     function computeTargetAngles() {
+      const nowMs = Date.now();
+      const effectiveById = {};
       const grouped = {};
       state.family.forEach(m => {
-        const loc = CLOCK_LOCATION_KEYS.includes(m.location) ? m.location : '외출 중';
-        if (!grouped[loc]) grouped[loc] = [];
-        grouped[loc].push(m.id);
+        const effLoc = getEffectiveMemberState(m, nowMs).location;
+        effectiveById[m.id] = effLoc;
+        if (!grouped[effLoc]) grouped[effLoc] = [];
+        grouped[effLoc].push(m.id);
       });
 
+      const defaultOutObj = CLOCK_LOCATIONS.find(l => l.key === '외출 중') || CLOCK_LOCATIONS[6];
       const targets = {};
       state.family.forEach(m => {
-        const locObj = CLOCK_LOCATIONS.find(l => l.key === m.location) || CLOCK_LOCATIONS[5];
+        const effLoc = effectiveById[m.id];
+        const locObj = CLOCK_LOCATIONS.find(l => l.key === effLoc) || defaultOutObj;
         const siblings = grouped[locObj.key] || [m.id];
         const idx = siblings.indexOf(m.id);
         const count = siblings.length;
-        const spread = count === 1 ? 0 : (idx - (count - 1) / 2) * 16;
+        const spread = count === 1 ? 0 : (idx - (count - 1) / 2) * 13;
         targets[m.id] = locObj.angle + spread;
       });
       return targets;
@@ -1318,9 +1607,11 @@
       const me = state.family.find(m => m.id === currentUserId);
       if (!me) return;
       me.location = locKey;
+      applyManualLocationOverride(me);
       stampMemberUpdate(me);
-      save();
-      showToast(me.emoji + ' 내 위치를 "' + locKey + '"(으)로 바꿨어요');
+      save('family', me.id);
+      const suffix = me.manualOverride ? ' (일정 종료 전까지 수동 유지)' : '';
+      showToast(me.emoji + ' 내 위치를 "' + locKey + '"(으)로 바꿨어요' + suffix);
     }
 
     function renderMyQuickLocationBar() {
@@ -1333,34 +1624,38 @@
         return;
       }
 
+      const effective = getEffectiveMemberState(me);
       bar.classList.remove('hidden');
       const btns = CLOCK_LOCATIONS.map(loc => {
-        const active = me.location === loc.key;
+        const active = effective.location === loc.key;
         const safeLoc = escapeJsArg(loc.key);
         const styleAttr = active
           ? 'style="background-color:' + escapeHtml(me.color) + ';border-color:' + escapeHtml(me.color) + ';"'
           : '';
         return '<button type="button" onclick="quickChangeMyLocation(\'' + safeLoc + '\')" ' + styleAttr
-          + ' class="min-h-[36px] text-xs sm:text-sm py-1.5 px-2 rounded-xl border font-bold transition active:scale-95 whitespace-nowrap '
+          + ' class="min-h-[36px] text-xs sm:text-sm py-1.5 px-1.5 rounded-xl border font-bold transition active:scale-95 whitespace-nowrap '
           + (active ? 'text-white shadow-xs' : 'bg-white border-amber-200/90 text-slate-700 hover:bg-amber-100/70')
           + '">' + loc.emoji + ' ' + escapeHtml(loc.key) + '</button>';
       }).join('');
 
       bar.innerHTML = '<div class="flex items-center justify-between gap-2">'
-        + '<span class="text-xs sm:text-sm font-extrabold text-amber-900">' + escapeHtml(me.emoji) + ' ' + escapeHtml(me.shortName) + '님 위치 빠른 변경</span>'
-        + '<button type="button" onclick="openMemberModal(\'' + escapeJsArg(me.id) + '\')" class="text-[11px] sm:text-xs font-bold text-amber-700 hover:underline whitespace-nowrap">시간·메모 수정 →</button>'
+        + '<span class="text-xs sm:text-sm font-extrabold text-amber-900 truncate">' + escapeHtml(me.emoji) + ' ' + escapeHtml(me.shortName) + '님 위치 빠른 변경</span>'
+        + '<button type="button" onclick="openMemberModal(\'' + escapeJsArg(me.id) + '\')" class="text-[11px] sm:text-xs font-bold text-amber-700 hover:underline whitespace-nowrap shrink-0">시간·메모 수정 →</button>'
         + '</div>'
-        + '<div class="grid grid-cols-3 gap-1.5">' + btns + '</div>';
+        + '<div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">' + btns + '</div>';
     }
 
     function renderFamilyCards() {
       renderMyQuickLocationBar();
+      const nowMs = Date.now();
+      const defaultOutObj = CLOCK_LOCATIONS.find(l => l.key === '외출 중') || CLOCK_LOCATIONS[6];
       const grid = document.getElementById('family-grid');
       grid.innerHTML = state.family.map(m => {
         const timeVal = normalizeTime(m.eta);
         const safeId = escapeJsArg(m.id);
-        const locObj = CLOCK_LOCATIONS.find(l => l.key === m.location) || CLOCK_LOCATIONS[5];
-        const isHome = m.location === '집';
+        const effective = getEffectiveMemberState(m, nowMs);
+        const locObj = CLOCK_LOCATIONS.find(l => l.key === effective.location) || defaultOutObj;
+        const isHome = effective.location === '집';
         const isMe = m.id === currentUserId;
         const editable = canEditFamilyMember(m.id);
 
@@ -1372,6 +1667,13 @@
         const updatedTime = formatKstShortTimestamp(m.updatedAt);
         const auditText = m.updatedBy
           ? ('수정: ' + escapeHtml(m.updatedBy) + (updatedTime ? ' · ' + escapeHtml(updatedTime) : ''))
+          : '';
+
+        const calendarSyncBadge = effective.isCalendarSynced && effective.calendarEvent
+          ? '<div class="inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-lg bg-violet-100/90 border border-violet-200 text-[11px] sm:text-xs font-bold text-violet-800" title="일정 연동: ' + escapeHtml(effective.calendarEvent.title) + '">'
+            + '<span class="shrink-0">📅<span class="hidden sm:inline"> 일정 연동 ·</span></span>'
+            + '<span class="truncate">' + escapeHtml(effective.calendarEvent.title) + '</span>'
+            + '</div>'
           : '';
 
         const cardRing = isMe
@@ -1391,12 +1693,37 @@
           + (!editable ? '<span class="text-[11px] text-slate-400 shrink-0" title="읽기 전용">🔒</span>' : '')
           + '</div>'
           + '<span class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full text-white shrink-0 whitespace-nowrap" style="background-color:' + escapeHtml(m.color) + ';">'
-          + locObj.emoji + ' ' + escapeHtml(m.location)
+          + locObj.emoji + ' ' + escapeHtml(effective.location)
           + '</span></div>'
+          + calendarSyncBadge
           + '<p class="text-xs sm:text-sm ' + (subParts.length ? 'text-slate-600 font-semibold' : 'text-slate-400') + ' truncate">' + subText + '</p>'
           + (auditText ? '<p class="text-[10px] sm:text-[11px] text-slate-400 truncate">' + auditText + '</p>' : '')
           + '</button>';
       }).join('');
+    }
+
+    function renderModalCalendarSyncNote(member) {
+      const noteEl = document.getElementById('modal-calendar-sync-note');
+      if (!noteEl) return;
+      const effective = getEffectiveMemberState(member);
+      if (effective.isCalendarSynced && effective.calendarEvent) {
+        const endLabel = formatEventEndTimeLabel(effective.calendarEvent);
+        noteEl.className = 'rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold bg-violet-50 border border-violet-200 text-violet-900 leading-relaxed';
+        noteEl.innerHTML = '📅 현재 진행 중인 일정 <strong>「' + escapeHtml(effective.calendarEvent.title) + '」</strong>'
+          + (endLabel ? ' (' + escapeHtml(endLabel) + ')' : '')
+          + '과 자동 연동 중이에요. 위치를 직접 누르면 일정이 끝날 때까지 수동 위치가 유지됩니다.';
+      } else if (effective.isManualOverrideActive && effective.calendarEvent) {
+        const endLabel = formatEventEndTimeLabel(effective.calendarEvent);
+        noteEl.className = 'rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold bg-amber-50 border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-2';
+        noteEl.innerHTML = '<span class="leading-relaxed">✋ 진행 중 일정 <strong>「' + escapeHtml(effective.calendarEvent.title) + '」</strong>'
+          + (endLabel ? ' (' + escapeHtml(endLabel) + ')' : '')
+          + ' 대신 수동 위치를 유지 중이에요.</span>'
+          + '<button type="button" onclick="clearManualOverrideAndResumeSync(\'' + escapeJsArg(member.id) + '\')" '
+          + 'class="text-xs font-extrabold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 px-2.5 py-1 rounded-xl shrink-0 whitespace-nowrap transition active:scale-95">📅 일정 연동 복귀</button>';
+      } else {
+        noteEl.className = 'hidden';
+        noteEl.innerHTML = '';
+      }
     }
 
     function renderModalLocationButtons(member) {
@@ -1408,7 +1735,7 @@
           ? 'style="background-color:' + escapeHtml(member.color) + ';border-color:' + escapeHtml(member.color) + ';"'
           : '';
         return '<button type="button" onclick="selectModalLocation(\'' + safeLoc + '\')" ' + styleAttr
-          + ' class="min-h-[48px] text-xs sm:text-base py-2.5 px-2 rounded-2xl border font-bold transition active:scale-95 whitespace-nowrap '
+          + ' class="min-h-[46px] text-xs sm:text-sm py-2.5 px-2 rounded-2xl border font-bold transition active:scale-95 whitespace-nowrap '
           + (active ? 'text-white shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-amber-50')
           + '">' + loc.emoji + ' ' + escapeHtml(loc.key) + '</button>';
       }).join('');
@@ -1422,8 +1749,10 @@
         return;
       }
 
+      const effective = getEffectiveMemberState(member);
       activeModalMemberId = member.id;
-      modalSelectedLocation = member.location;
+      modalSelectedLocation = effective.location;
+      modalLocationChanged = false;
 
       document.getElementById('modal-member-emoji').textContent = member.emoji;
       document.getElementById('modal-member-title').textContent = member.name;
@@ -1433,6 +1762,7 @@
         : '현재 위치와 귀가 예정 정보를 변경하세요';
       document.getElementById('modal-eta-input').value = normalizeTime(member.eta);
       document.getElementById('modal-memo-input').value = member.memo || '';
+      renderModalCalendarSyncNote(member);
       renderModalLocationButtons(member);
 
       document.getElementById('member-modal').classList.remove('hidden');
@@ -1443,17 +1773,21 @@
       const member = state.family.find(m => m.id === activeModalMemberId);
       if (!member || !canEditFamilyMember(member.id)) return;
       modalSelectedLocation = locKey;
+      modalLocationChanged = true;
       member.location = locKey;
+      applyManualLocationOverride(member);
       stampMemberUpdate(member);
+      renderModalCalendarSyncNote(member);
       renderModalLocationButtons(member);
       const updatedTime = formatKstShortTimestamp(member.updatedAt);
       document.getElementById('modal-member-updated').textContent = '마지막 수정: ' + member.updatedBy + (updatedTime ? ' (' + updatedTime + ')' : '');
-      save();
+      save('family', member.id);
     }
 
     function closeMemberModal() {
       activeModalMemberId = null;
       modalSelectedLocation = null;
+      modalLocationChanged = false;
       document.getElementById('member-modal').classList.add('hidden');
     }
 
@@ -1464,14 +1798,15 @@
         closeMemberModal();
         return;
       }
-      if (modalSelectedLocation && CLOCK_LOCATION_KEYS.includes(modalSelectedLocation)) {
+      if (modalLocationChanged && modalSelectedLocation && CLOCK_LOCATION_KEYS.includes(modalSelectedLocation)) {
         member.location = modalSelectedLocation;
+        applyManualLocationOverride(member);
       }
       member.eta = document.getElementById('modal-eta-input').value || '';
       member.memo = document.getElementById('modal-memo-input').value.trim();
       stampMemberUpdate(member);
       closeMemberModal();
-      save();
+      save('family', member.id);
     });
 
     document.addEventListener('keydown', e => {
@@ -1518,7 +1853,7 @@
       if (!h) return;
       h.done = !h.done;
       recalculateKidStreak(kid);
-      save();
+      save('kids', kidKey);
     }
 
     function renderKidsRoutineTab() {
@@ -1829,7 +2164,7 @@
       if (!kid) return;
       kid.habits = kid.habits.filter(item => item.id !== habitId);
       recalculateKidStreak(kid);
-      save();
+      save('kids', kidKey);
     }
 
     function submitNewHabit(kidKey, event) {
@@ -1847,7 +2182,7 @@
       kid.habits.push({ id: 'h' + Date.now() + Math.floor(Math.random() * 100), title: title, done: false });
       recalculateKidStreak(kid);
       input.value = '';
-      save();
+      save('kids', kidKey);
     }
 
     function resetKidStreak(kidKey) {
@@ -1861,7 +2196,7 @@
       kid.streak = 0;
       kid.lastCompletedDate = null;
       kid.prevCompletedDate = null;
-      save();
+      save('kids', kidKey);
     }
 
     function updateFamilyLocationDirect(id, locKey) {
@@ -1869,8 +2204,9 @@
       const member = state.family.find(m => m.id === id);
       if (!member) return;
       member.location = locKey;
+      applyManualLocationOverride(member);
       stampMemberUpdate(member);
-      save();
+      save('family', id);
     }
 
     function updateFamilyEtaDirect(id, val) {
@@ -1879,7 +2215,7 @@
       if (!member) return;
       member.eta = val;
       stampMemberUpdate(member);
-      save();
+      save('family', id);
     }
 
     function updateFamilyMemoDirect(id, val) {
@@ -1888,7 +2224,7 @@
       if (!member) return;
       member.memo = val.trim();
       stampMemberUpdate(member);
-      save();
+      save('family', id);
     }
 
     function renderSettingsTab() {
@@ -1932,13 +2268,18 @@
           + '</form></div>';
       }).join('');
 
+      const nowMs = Date.now();
       const famGrid = document.getElementById('settings-family-grid');
       famGrid.innerHTML = state.family.map(m => {
         const safeId = escapeJsArg(m.id);
         const timeVal = normalizeTime(m.eta);
+        const effective = getEffectiveMemberState(m, nowMs);
         const options = CLOCK_LOCATIONS.map(loc =>
-          '<option value="' + escapeHtml(loc.key) + '"' + (m.location === loc.key ? ' selected' : '') + '>' + loc.emoji + ' ' + escapeHtml(loc.key) + '</option>'
+          '<option value="' + escapeHtml(loc.key) + '"' + (effective.location === loc.key ? ' selected' : '') + '>' + loc.emoji + ' ' + escapeHtml(loc.key) + '</option>'
         ).join('');
+        const syncTag = effective.isCalendarSynced && effective.calendarEvent
+          ? '<p class="text-[11px] font-bold text-violet-700 truncate">📅 일정 연동 중 · ' + escapeHtml(effective.calendarEvent.title) + '</p>'
+          : '';
 
         return '<div class="rounded-2xl p-3.5 sm:p-4 bg-slate-50/90 border border-slate-200 space-y-2.5 min-w-0" style="border-left: 4px solid ' + escapeHtml(m.color) + ';">'
           + '<div class="flex items-center justify-between gap-2 min-w-0">'
@@ -1946,6 +2287,7 @@
           + '<select onchange="updateFamilyLocationDirect(\'' + safeId + '\', this.value)" aria-label="' + escapeHtml(m.shortName) + ' 위치" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-300">'
           + options
           + '</select></div>'
+          + syncTag
           + '<div class="flex items-center gap-2 min-w-0">'
           + '<span class="text-xs text-slate-500 w-14 shrink-0 whitespace-nowrap">귀가 예상</span>'
           + '<input type="time" value="' + timeVal + '" onchange="updateFamilyEtaDirect(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 min-h-[38px] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
@@ -2231,6 +2573,9 @@
       } finally {
         calendarState.loading = false;
         renderCalendar();
+        renderFamilyClock();
+        renderFamilyCards();
+        renderSettingsTab();
       }
     }
 
@@ -2244,7 +2589,11 @@
 
     function buildContextPrompt(userPrompt) {
       const famSummary = state.family
-        .map(m => m.name + ': ' + m.location + (m.eta ? ' (귀가예상 ' + m.eta + ')' : '') + (m.memo ? ' - ' + m.memo : ''))
+        .map(m => {
+          const eff = getEffectiveMemberState(m);
+          const syncInfo = eff.isCalendarSynced && eff.calendarEvent ? ' [일정: ' + eff.calendarEvent.title + ']' : '';
+          return m.name + ': ' + eff.location + syncInfo + (m.eta ? ' (귀가예상 ' + m.eta + ')' : '') + (m.memo ? ' - ' + m.memo : '');
+        })
         .join(' | ');
       const kidSummary = Object.values(state.kids).map(k => {
         const done = k.habits.filter(h => h.done).length;
@@ -2415,7 +2764,7 @@
       const now = Date.now();
       if (force || now - lastFamilyFetchAt >= 30 * 1000) {
         lastFamilyFetchAt = now;
-        await loadFromServer();
+        await loadFromServer({ force });
       }
       if (force || now - lastWeatherFetchAt >= 5 * 60 * 1000) {
         lastWeatherFetchAt = now;
@@ -2431,19 +2780,18 @@
 
     function scheduleDawnReload() {
       const now = new Date();
-      const kstOffsetMs = 9 * 60 * 60 * 1000;
-      const kstNow = new Date(now.getTime() + kstOffsetMs);
+      const kstNow = new Date(now.getTime() + KST_OFFSET_MS);
       let targetUtc = Date.UTC(
         kstNow.getUTCFullYear(),
         kstNow.getUTCMonth(),
         kstNow.getUTCDate(),
         4, 0, 0
-      ) - kstOffsetMs;
+      ) - KST_OFFSET_MS;
       if (targetUtc <= now.getTime() + 60 * 1000) {
         targetUtc += 24 * 60 * 60 * 1000;
       }
       setTimeout(() => {
-        if (activeTab !== 'settings' && !activeModalMemberId && !isUserEditingInput()) {
+        if (activeTab !== 'settings' && !activeModalMemberId && !isUserEditingInput() && !saveInFlight && !hasUnsavedChanges) {
           window.location.reload();
         } else {
           scheduleDawnReload();
@@ -2480,10 +2828,15 @@
       openUserPicker();
     }
 
-    // 30초마다 시계·날짜·자정 초기화 점검 및 백그라운드 채팅 미확인 점검
+    // 30초마다 시계·날짜·일정 자동 위치·자정 초기화 점검 및 미저장 재시도·채팅 미확인 점검
     setInterval(() => {
       renderDate();
+      renderFamilyClock();
+      renderFamilyCards();
       resetDailyHabitsIfNeeded(true);
+      if (hasUnsavedChanges && !saveInFlight) {
+        flushSaveQueue();
+      }
       if (!document.hidden && activeTab !== 'chat') {
         loadChat(false);
       }
@@ -2496,11 +2849,11 @@
       }
     }, 8 * 1000);
 
-    // 1분마다 가족 위치/할 일 백그라운드 자동 새로고침
+    // 1분마다 가족 위치/할 일 백그라운드 자동 새로고침 (저장 중/직후 자동 건너뜀)
     setInterval(() => {
       if (!document.hidden && activeTab !== 'settings' && !activeModalMemberId && !isUserEditingInput()) {
         lastFamilyFetchAt = Date.now();
-        loadFromServer().then(updateLastSyncText);
+        loadFromServer({ force: false }).then(updateLastSyncText);
       }
     }, 60 * 1000);
 
