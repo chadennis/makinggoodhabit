@@ -64,8 +64,8 @@
 </head>
 <body class="bg-amber-50/70 text-slate-800 min-h-screen pb-10 tablet:pb-6">
   <div class="w-full max-w-3xl tablet:max-w-[1440px] mx-auto px-3 sm:px-4 tablet:px-5 py-3 sm:py-4 space-y-3.5 tablet:space-y-4">
-    <!-- 상단 헤더: 날짜/실시간 시계 + 의왕시 학의동 날씨 + 동기화 상태 -->
-    <header class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-amber-100">
+    <!-- 상단 헤더: 날짜/실시간 시계 + 의왕시 학의동 날씨 + 동기화 상태 + 설정 모드 -->
+    <header class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-amber-100 space-y-2.5">
       <div class="flex flex-col tablet:flex-row tablet:items-center tablet:justify-between gap-3">
         <!-- 좌측: 타이틀, 날짜, 실시간 시계(태블릿 상시용) -->
         <div class="flex items-center justify-between gap-2 min-w-0">
@@ -76,14 +76,24 @@
             </div>
             <p class="text-xs text-slate-500 mt-0.5 truncate" id="today-date"></p>
           </div>
-          <!-- 모바일 우측 동기화 배지 -->
-          <span id="sync-badge-mobile" class="tablet:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 shrink-0 whitespace-nowrap">
-            연결 중...
-          </span>
+          <!-- 모바일 우측 동기화 배지 + 설정 버튼 -->
+          <div class="tablet:hidden flex items-center gap-1.5 shrink-0">
+            <span id="sync-badge-mobile" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 whitespace-nowrap">
+              연결 중...
+            </span>
+            <button
+              type="button"
+              id="edit-mode-btn-mobile"
+              onclick="toggleEditMode()"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-amber-50 transition active:scale-95 whitespace-nowrap"
+            >
+              ⚙️ 설정
+            </button>
+          </div>
         </div>
 
-        <!-- 우측: 의왕시 학의동 날씨 위젯 + 태블릿 동기화 배지 -->
-        <div class="flex items-center gap-2.5 min-w-0 tablet:shrink-0">
+        <!-- 우측: 의왕시 학의동 날씨 위젯 + 태블릿 동기화 배지 + 설정 버튼 -->
+        <div class="flex items-center gap-2 min-w-0 tablet:shrink-0">
           <div id="weather-card" class="flex-1 tablet:flex-none flex items-center justify-between gap-2.5 bg-gradient-to-r from-sky-50 via-amber-50/70 to-amber-50 border border-sky-100 rounded-xl px-3 py-2 min-w-0">
             <div class="flex items-center gap-2 min-w-0">
               <span id="weather-icon" class="text-2xl leading-none shrink-0">🌤️</span>
@@ -109,11 +119,34 @@
             </div>
           </div>
 
-          <!-- 태블릿 가로모드 동기화 배지 -->
-          <span id="sync-badge-tablet" class="hidden tablet:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 shrink-0 whitespace-nowrap">
+          <!-- 태블릿 가로모드 동기화 배지 + 설정 버튼 -->
+          <span id="sync-badge-tablet" class="hidden tablet:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 shrink-0 whitespace-nowrap">
             연결 중...
           </span>
+          <button
+            type="button"
+            id="edit-mode-btn-tablet"
+            onclick="toggleEditMode()"
+            class="hidden tablet:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-amber-50 transition active:scale-95 shrink-0 whitespace-nowrap"
+          >
+            ⚙️ 설정
+          </button>
         </div>
+      </div>
+
+      <!-- 편집 모드 활성화 안내 배지 -->
+      <div id="edit-mode-banner" class="hidden flex items-center justify-between gap-2 bg-amber-100/90 border border-amber-300 text-amber-900 rounded-xl px-3.5 py-2 text-xs font-semibold">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="shrink-0">🛠️</span>
+          <span class="truncate">편집 모드 켜짐 · 할 일 추가/삭제 및 귀가 시간·메모를 수정할 수 있어요</span>
+        </div>
+        <button
+          type="button"
+          onclick="toggleEditMode()"
+          class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 whitespace-nowrap transition active:scale-95"
+        >
+          ✅ 완료
+        </button>
       </div>
     </header>
 
@@ -278,7 +311,7 @@
 
           <div id="habit-list" class="space-y-2"></div>
 
-          <form id="add-habit-form" class="flex gap-2 pt-0.5 min-w-0">
+          <form id="add-habit-form" class="hidden flex gap-2 pt-0.5 min-w-0">
             <input
               id="new-habit-input"
               type="text"
@@ -533,6 +566,8 @@
     }
 
     let state = createDefaultState();
+    // 기본값은 항상 일반 모드(새로고침 시 항상 false로 시작)
+    let isEditMode = false;
     let calendarState = {
       loading: true,
       filter: 'all',
@@ -577,6 +612,39 @@
       return Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'));
     }
 
+    function renderEditModeUI() {
+      const mobileBtn = document.getElementById('edit-mode-btn-mobile');
+      const tabletBtn = document.getElementById('edit-mode-btn-tablet');
+      const banner = document.getElementById('edit-mode-banner');
+      const addForm = document.getElementById('add-habit-form');
+
+      const label = isEditMode ? '✅ 완료' : '⚙️ 설정';
+      const activeTone = 'bg-amber-500 text-white border-amber-500 shadow-sm hover:bg-amber-600';
+      const idleTone = 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-amber-50';
+
+      if (mobileBtn) {
+        mobileBtn.textContent = label;
+        mobileBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition active:scale-95 whitespace-nowrap ' + (isEditMode ? activeTone : idleTone);
+      }
+      if (tabletBtn) {
+        tabletBtn.textContent = label;
+        tabletBtn.className = 'hidden tablet:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition active:scale-95 shrink-0 whitespace-nowrap ' + (isEditMode ? activeTone : idleTone);
+      }
+      if (banner) {
+        banner.classList.toggle('hidden', !isEditMode);
+      }
+      if (addForm) {
+        addForm.classList.toggle('hidden', !isEditMode);
+      }
+    }
+
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      renderEditModeUI();
+      renderFamilyCards();
+      renderKids();
+    }
+
     function setSyncBadge(text, ok) {
       const mobileEl = document.getElementById('sync-badge-mobile');
       const tabletEl = document.getElementById('sync-badge-tablet');
@@ -585,11 +653,11 @@
         : 'bg-rose-100 text-rose-700';
       if (mobileEl) {
         mobileEl.textContent = text;
-        mobileEl.className = 'tablet:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 whitespace-nowrap ' + tone;
+        mobileEl.className = 'inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ' + tone;
       }
       if (tabletEl) {
         tabletEl.textContent = text;
-        tabletEl.className = 'hidden tablet:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 whitespace-nowrap ' + tone;
+        tabletEl.className = 'hidden tablet:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold shrink-0 whitespace-nowrap ' + tone;
       }
     }
 
@@ -861,6 +929,26 @@
             + '">' + loc.emoji + ' ' + escapeHtml(loc.key) + '</button>';
         }).join('');
 
+        let detailSection = '';
+        if (isEditMode) {
+          detailSection = '<div class="space-y-1.5 pt-0.5">'
+            + '<div class="flex items-center gap-2 min-w-0">'
+            + '<span class="text-[11px] text-slate-500 w-12 shrink-0 whitespace-nowrap">귀가 예상</span>'
+            + '<input type="time" value="' + timeVal + '" onchange="updateEta(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 min-h-[36px] text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+            + '</div>'
+            + '<div class="flex items-center gap-2 min-w-0">'
+            + '<span class="text-[11px] text-slate-500 w-12 shrink-0 whitespace-nowrap">한 줄 메모</span>'
+            + '<input type="text" value="' + escapeHtml(m.memo) + '" placeholder="예: 수영 끝남, 저녁 후 귀가" onchange="updateMemo(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 min-h-[36px] text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+            + '</div></div>';
+        } else if (timeVal || m.memo) {
+          const parts = [];
+          if (timeVal) parts.push('⏰ ' + escapeHtml(timeVal));
+          if (m.memo) parts.push(escapeHtml(m.memo));
+          detailSection = '<p class="text-xs text-slate-500 bg-white/75 border border-slate-200/70 rounded-xl px-2.5 py-1.5 truncate">'
+            + parts.join(' · ')
+            + '</p>';
+        }
+
         return '<div class="min-w-0 rounded-2xl p-3 sm:p-3.5 border ' + (isHome ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50/80 border-slate-200') + ' space-y-2.5" style="border-top: 3px solid ' + escapeHtml(m.color) + ';">'
           + '<div class="flex items-center justify-between gap-2 min-w-0">'
           + '<div class="font-bold text-sm sm:text-[15px] flex items-center gap-1.5 min-w-0">'
@@ -871,15 +959,8 @@
           + escapeHtml(m.location)
           + '</span></div>'
           + '<div class="grid grid-cols-3 sm:grid-cols-2 gap-1.5">' + locButtons + '</div>'
-          + '<div class="space-y-1.5 pt-0.5">'
-          + '<div class="flex items-center gap-2 min-w-0">'
-          + '<span class="text-[11px] text-slate-500 w-12 shrink-0 whitespace-nowrap">귀가 예상</span>'
-          + '<input type="time" value="' + timeVal + '" onchange="updateEta(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 min-h-[36px] text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-300" />'
-          + '</div>'
-          + '<div class="flex items-center gap-2 min-w-0">'
-          + '<span class="text-[11px] text-slate-500 w-12 shrink-0 whitespace-nowrap">한 줄 메모</span>'
-          + '<input type="text" value="' + escapeHtml(m.memo) + '" placeholder="예: 수영 끝남, 저녁 후 귀가" onchange="updateMemo(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 min-h-[36px] text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-300" />'
-          + '</div></div></div>';
+          + detailSection
+          + '</div>';
       }).join('');
     }
 
@@ -926,6 +1007,7 @@
     }
 
     function deleteHabit(habitId) {
+      if (!isEditMode) return;
       const kid = state.kids[state.activeKid];
       if (!kid) return;
       kid.habits = kid.habits.filter(item => item.id !== habitId);
@@ -966,19 +1048,24 @@
 
       const list = document.getElementById('habit-list');
       if (kid.habits.length === 0) {
-        list.innerHTML = '<div class="text-center text-sm text-slate-400 py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 할 일이 없어요. 아래에서 새 항목을 추가해 보세요!</div>';
+        list.innerHTML = '<div class="text-center text-sm text-slate-400 py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">'
+          + (isEditMode ? '등록된 할 일이 없어요. 아래에서 새 항목을 추가해 보세요!' : '등록된 할 일이 없어요. 상단 ⚙️ 설정에서 추가할 수 있어요.')
+          + '</div>';
         return;
       }
 
       list.innerHTML = kid.habits.map(h => {
         const safeId = escapeJsArg(h.id);
+        const deleteBtn = isEditMode
+          ? '<button type="button" onclick="deleteHabit(\'' + safeId + '\')" class="text-xs text-rose-500 hover:text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg px-2.5 py-1 font-semibold shrink-0 whitespace-nowrap transition">삭제</button>'
+          : '';
         if (isSunday) {
           return '<div class="flex items-center justify-between gap-2 p-3 rounded-xl border bg-slate-50 border-slate-200/80 opacity-75 min-w-0">'
             + '<div class="flex items-center gap-2.5 flex-1 min-w-0 text-left">'
             + '<span class="w-6 h-6 rounded-full border-2 border-slate-300 bg-slate-100 flex items-center justify-center text-[11px] text-slate-400 shrink-0">🔒</span>'
             + '<span class="text-sm font-medium text-slate-500 break-words">' + escapeHtml(h.title) + '</span>'
             + '</div>'
-            + '<button type="button" onclick="deleteHabit(\'' + safeId + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 shrink-0 whitespace-nowrap">삭제</button>'
+            + deleteBtn
             + '</div>';
         }
         return '<div class="flex items-center justify-between gap-2 p-3 rounded-xl border ' + (h.done ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200') + ' min-w-0">'
@@ -987,13 +1074,14 @@
           + (h.done ? '✓' : '') + '</span>'
           + '<span class="text-sm font-medium break-words ' + (h.done ? 'line-through text-slate-400' : 'text-slate-700') + '">' + escapeHtml(h.title) + '</span>'
           + '</button>'
-          + '<button type="button" onclick="deleteHabit(\'' + safeId + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 shrink-0 whitespace-nowrap">삭제</button>'
+          + deleteBtn
           + '</div>';
       }).join('');
     }
 
     document.getElementById('add-habit-form').addEventListener('submit', e => {
       e.preventDefault();
+      if (!isEditMode) return;
       const input = document.getElementById('new-habit-input');
       const title = input.value.trim();
       if (!title) return;
@@ -1290,6 +1378,7 @@
 
     function render() {
       renderDate();
+      renderEditModeUI();
       renderWeasleyClock();
       renderFamilyCards();
       renderKids();
@@ -1307,9 +1396,9 @@
       resetDailyHabitsIfNeeded(true);
     }, 30 * 1000);
 
-    // 2분마다 가족 위치/할 일 백그라운드 동기화 (입력 중일 때는 생략)
+    // 2분마다 가족 위치/할 일 백그라운드 동기화 (편집 중일 때는 생략)
     setInterval(() => {
-      if (!document.hidden && !isUserEditingInput()) {
+      if (!document.hidden && !isEditMode && !isUserEditingInput()) {
         loadFromServer();
       }
     }, 2 * 60 * 1000);
@@ -1325,7 +1414,7 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         renderDate();
-        if (!isUserEditingInput()) {
+        if (!isEditMode && !isUserEditingInput()) {
           loadFromServer();
         }
       }
