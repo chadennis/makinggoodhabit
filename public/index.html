@@ -46,9 +46,12 @@
 
     <!-- 아이들 습관 체크 -->
     <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">✨ 아이들 습관 체크</h2>
-        <div class="flex gap-1.5" id="kid-tabs"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">✨ 아이들 습관 체크</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">매일 자정 체크 상태만 자동 초기화 · 누적 별 유지</p>
+        </div>
+        <div class="flex gap-1.5 shrink-0" id="kid-tabs"></div>
       </div>
 
       <div class="flex items-center justify-between bg-amber-50 rounded-xl px-4 py-3">
@@ -78,6 +81,62 @@
           추가
         </button>
       </form>
+    </section>
+
+    <!-- 보상 교환소 -->
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">🎁 보상 교환소</h2>
+          <p class="text-xs text-slate-500 mt-0.5">모은 별 포인트로 원하는 보상을 교환해 보세요!</p>
+        </div>
+        <div class="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full shrink-0">
+          <span id="reward-kid-name" class="text-xs font-semibold text-slate-700">수인</span>
+          <span class="text-xs font-bold text-amber-600">⭐ <span id="reward-kid-stars">0</span>개</span>
+        </div>
+      </div>
+
+      <div id="reward-notice" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium bg-emerald-50 border border-emerald-200 text-emerald-800"></div>
+
+      <div id="reward-list" class="space-y-2.5"></div>
+
+      <form id="add-reward-form" class="flex flex-col sm:flex-row gap-2 pt-2">
+        <input
+          id="new-reward-title"
+          type="text"
+          placeholder="새 보상 추가 (예: 게임 30분, 간식 고르기)"
+          class="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+        />
+        <div class="flex gap-2 shrink-0">
+          <label class="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 bg-white focus-within:ring-2 focus-within:ring-amber-300">
+            <span class="text-sm">⭐</span>
+            <input
+              id="new-reward-cost"
+              type="number"
+              min="1"
+              max="999"
+              value="5"
+              aria-label="필요한 별 개수"
+              class="w-14 text-center text-base sm:text-sm font-semibold text-slate-700 focus:outline-none"
+            />
+            <span class="text-xs text-slate-500">개</span>
+          </label>
+          <button
+            type="submit"
+            class="flex-1 sm:flex-none bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition shrink-0"
+          >
+            추가
+          </button>
+        </div>
+      </form>
+
+      <div id="reward-history-wrap" class="hidden pt-2 border-t border-slate-100 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold text-slate-500">🎟️ 최근 교환 내역</h3>
+          <button type="button" onclick="clearRewardLogs()" class="text-xs text-slate-400 hover:text-rose-500 transition">전체 비우기</button>
+        </div>
+        <div id="reward-history-list" class="space-y-1.5"></div>
+      </div>
     </section>
 
     <!-- Gemini AI 가족 도우미 -->
@@ -114,7 +173,23 @@
   </div>
 
   <script>
+    function getTodayKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
+    }
+
+    function createDefaultRewards() {
+      return [
+        { id: 'r1', title: '게임 30분', cost: 5 },
+        { id: 'r2', title: '간식 고르기', cost: 3 },
+        { id: 'r3', title: '늦게 자기', cost: 8 }
+      ];
+    }
+
     const defaultState = {
+      lastResetDate: getTodayKey(),
       family: [
         { id: 'dad', name: '명호 (아빠)', emoji: '👨', status: '외출 중', eta: '18:30', memo: '운동 후 귀가 예정' },
         { id: 'mom', name: '현정 (엄마)', emoji: '👩', status: '집', eta: '', memo: '작업 중' },
@@ -142,17 +217,62 @@
             { id: 'e3', title: '밥 골고루 먹기', done: false }
           ]
         }
-      }
+      },
+      rewards: createDefaultRewards(),
+      rewardLogs: []
     };
 
-    let state = defaultState;
+    let state = normalizeState(JSON.parse(JSON.stringify(defaultState)));
+    let midnightTimerId = null;
+    let rewardNoticeTimer = null;
+
+    function normalizeState(raw) {
+      const next = raw && typeof raw === 'object' ? raw : {};
+      if (!Array.isArray(next.family) || next.family.length === 0) {
+        next.family = defaultState.family.map(m => ({ ...m }));
+      }
+      if (!next.kids || typeof next.kids !== 'object' || Object.keys(next.kids).length === 0) {
+        next.kids = JSON.parse(JSON.stringify(defaultState.kids));
+      } else {
+        Object.values(next.kids).forEach(kid => {
+          kid.stars = Math.max(0, Number(kid.stars) || 0);
+          if (!Array.isArray(kid.habits)) {
+            kid.habits = [];
+          }
+        });
+      }
+      if (!next.activeKid || !next.kids[next.activeKid]) {
+        next.activeKid = Object.keys(next.kids)[0];
+      }
+      if (!Array.isArray(next.rewards)) {
+        next.rewards = createDefaultRewards();
+      } else {
+        next.rewards = next.rewards.map(r => ({
+          id: String(r.id || ('r' + Date.now())),
+          title: String(r.title || ''),
+          cost: Math.max(1, Math.floor(Number(r.cost) || 1))
+        }));
+      }
+      if (!Array.isArray(next.rewardLogs)) {
+        next.rewardLogs = [];
+      }
+      if (typeof next.lastResetDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(next.lastResetDate)) {
+        next.lastResetDate = getTodayKey();
+      }
+      return next;
+    }
 
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsArg(str) {
+      return escapeHtml(String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
     }
 
     function renderMarkdown(text) {
@@ -179,19 +299,61 @@
         : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-100 text-rose-700';
     }
 
+    function resetDailyHabitsIfNeeded(shouldSave = true) {
+      const todayKey = getTodayKey();
+      if (!state.lastResetDate) {
+        state.lastResetDate = todayKey;
+        return false;
+      }
+      if (state.lastResetDate < todayKey) {
+        Object.values(state.kids).forEach(kid => {
+          if (kid && Array.isArray(kid.habits)) {
+            kid.habits.forEach(h => {
+              h.done = false;
+            });
+          }
+        });
+        state.lastResetDate = todayKey;
+        if (shouldSave) {
+          save();
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function scheduleMidnightReset() {
+      if (midnightTimerId) clearTimeout(midnightTimerId);
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
+      const delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
+      midnightTimerId = setTimeout(() => {
+        const didReset = resetDailyHabitsIfNeeded(true);
+        if (!didReset) renderDate();
+        scheduleMidnightReset();
+      }, delay);
+    }
+
     async function loadFromServer() {
       try {
         const res = await fetch('/api/family');
         if (!res.ok) throw new Error('DB 불러오기 실패');
         const data = await res.json();
         if (data && data.family && data.kids) {
-          state = data;
+          state = normalizeState(data);
         }
-        setSyncBadge('☁️ 가족 실시간 연동됨', true);
+        const didReset = resetDailyHabitsIfNeeded(false);
+        if (didReset) {
+          await save();
+        } else {
+          setSyncBadge('☁️ 가족 실시간 연동됨', true);
+          render();
+        }
       } catch (err) {
+        resetDailyHabitsIfNeeded(false);
         setSyncBadge('오프라인 모드', false);
+        render();
       }
-      render();
     }
 
     async function save() {
@@ -253,31 +415,35 @@
       grid.innerHTML = state.family.map(m => {
         const isHome = m.status === '집 도착!' || m.status === '집';
         const timeVal = normalizeTime(m.eta);
+        const safeId = escapeJsArg(m.id);
         return '<div class="rounded-2xl p-4 border ' + (isHome ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200') + ' space-y-3">'
           + '<div class="flex items-center justify-between gap-2">'
-          + '<div class="font-bold text-base flex items-center gap-1.5"><span>' + m.emoji + '</span><span>' + escapeHtml(m.name) + '</span></div>'
-          + '<button onclick="markArrived(\'' + m.id + '\')" class="text-xs sm:text-sm px-3.5 py-2 rounded-full font-semibold transition active:scale-95 ' + (isHome ? 'bg-emerald-500 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-700 hover:bg-amber-100') + '">'
+          + '<div class="font-bold text-base flex items-center gap-1.5"><span>' + escapeHtml(m.emoji) + '</span><span>' + escapeHtml(m.name) + '</span></div>'
+          + '<button onclick="markArrived(\'' + safeId + '\')" class="text-xs sm:text-sm px-3.5 py-2 rounded-full font-semibold transition active:scale-95 ' + (isHome ? 'bg-emerald-500 text-white shadow-sm' : 'bg-white border border-slate-300 text-slate-700 hover:bg-amber-100') + '">'
           + (isHome ? '도착 완료 ✓' : '도착 처리')
           + '</button></div>'
           + '<div class="space-y-2">'
           + '<div class="flex items-center gap-2">'
           + '<span class="text-xs text-slate-500 w-16 shrink-0">예상/도착</span>'
-          + '<input type="time" value="' + timeVal + '" onchange="updateEta(\'' + m.id + '\', this.value)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+          + '<input type="time" value="' + timeVal + '" onchange="updateEta(\'' + safeId + '\', this.value)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
           + '</div>'
           + '<div class="flex items-center gap-2">'
           + '<span class="text-xs text-slate-500 w-16 shrink-0">한 줄 메모</span>'
-          + '<input type="text" value="' + escapeHtml(m.memo) + '" placeholder="예: 야근 중, 학원 끝남" onchange="updateMemo(\'' + m.id + '\', this.value)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+          + '<input type="text" value="' + escapeHtml(m.memo) + '" placeholder="예: 야근 중, 학원 끝남" onchange="updateMemo(\'' + safeId + '\', this.value)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
           + '</div></div></div>';
       }).join('');
     }
 
     function switchKid(kidKey) {
+      if (!state.kids[kidKey]) return;
       state.activeKid = kidKey;
       save();
     }
 
     function toggleHabit(habitId) {
+      resetDailyHabitsIfNeeded(false);
       const kid = state.kids[state.activeKid];
+      if (!kid) return;
       const h = kid.habits.find(item => item.id === habitId);
       if (!h) return;
       h.done = !h.done;
@@ -287,6 +453,7 @@
 
     function deleteHabit(habitId) {
       const kid = state.kids[state.activeKid];
+      if (!kid) return;
       kid.habits = kid.habits.filter(item => item.id !== habitId);
       save();
     }
@@ -295,7 +462,8 @@
       const tabs = document.getElementById('kid-tabs');
       tabs.innerHTML = Object.keys(state.kids).map(key => {
         const active = key === state.activeKid;
-        return '<button onclick="switchKid(\'' + key + '\')" class="text-sm px-4 py-1.5 rounded-full font-semibold transition active:scale-95 ' + (active ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">'
+        const safeKey = escapeJsArg(key);
+        return '<button onclick="switchKid(\'' + safeKey + '\')" class="text-sm px-4 py-1.5 rounded-full font-semibold transition active:scale-95 ' + (active ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">'
           + escapeHtml(state.kids[key].name) + '</button>';
       }).join('');
 
@@ -308,16 +476,136 @@
       document.getElementById('kid-stars').textContent = kid.stars;
 
       const list = document.getElementById('habit-list');
+      if (kid.habits.length === 0) {
+        list.innerHTML = '<div class="text-center text-sm text-slate-400 py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 습관이 아직 없어요. 아래에서 새 습관을 추가해 보세요!</div>';
+        return;
+      }
+
       list.innerHTML = kid.habits.map(h => {
+        const safeId = escapeJsArg(h.id);
         return '<div class="flex items-center justify-between gap-2 p-3.5 rounded-xl border ' + (h.done ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200') + '">'
-          + '<button onclick="toggleHabit(\'' + h.id + '\')" class="flex items-center gap-3 flex-1 text-left">'
+          + '<button onclick="toggleHabit(\'' + safeId + '\')" class="flex items-center gap-3 flex-1 text-left">'
           + '<span class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs shrink-0 ' + (h.done ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300') + '">'
           + (h.done ? '✓' : '') + '</span>'
           + '<span class="text-sm sm:text-base font-medium ' + (h.done ? 'line-through text-slate-400' : 'text-slate-700') + '">' + escapeHtml(h.title) + '</span>'
           + '</button>'
-          + '<button onclick="deleteHabit(\'' + h.id + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1">삭제</button>'
+          + '<button onclick="deleteHabit(\'' + safeId + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1">삭제</button>'
           + '</div>';
       }).join('');
+    }
+
+    function showRewardNotice(message, isError = false) {
+      const el = document.getElementById('reward-notice');
+      if (!el) return;
+      el.textContent = message;
+      el.className = isError
+        ? 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium bg-rose-50 border border-rose-200 text-rose-700'
+        : 'rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium bg-emerald-50 border border-emerald-200 text-emerald-800';
+      if (rewardNoticeTimer) clearTimeout(rewardNoticeTimer);
+      rewardNoticeTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 4500);
+    }
+
+    function redeemReward(rewardId) {
+      const kidKey = state.activeKid;
+      const kid = state.kids[kidKey];
+      const reward = state.rewards.find(item => item.id === rewardId);
+      if (!kid || !reward) return;
+
+      if (kid.stars < reward.cost) {
+        showRewardNotice('별이 ' + (reward.cost - kid.stars) + '개 더 필요해요! 습관을 완료해 별을 모아보세요.', true);
+        return;
+      }
+
+      const ok = confirm(kid.name + '의 별 ' + reward.cost + '개로 "' + reward.title + '" 보상을 교환할까요?');
+      if (!ok) return;
+
+      kid.stars = Math.max(0, kid.stars - reward.cost);
+      const now = new Date();
+      const timeLabel = now.toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + ' ' + formatNow();
+      state.rewardLogs.unshift({
+        id: 'rl' + Date.now(),
+        kidKey: kidKey,
+        kidName: kid.name,
+        rewardTitle: reward.title,
+        cost: reward.cost,
+        time: timeLabel
+      });
+      if (state.rewardLogs.length > 20) {
+        state.rewardLogs = state.rewardLogs.slice(0, 20);
+      }
+
+      showRewardNotice('🎉 ' + kid.name + '이(가) "' + reward.title + '" 보상을 교환했어요! (남은 별 ⭐ ' + kid.stars + '개)');
+      save();
+    }
+
+    function deleteReward(rewardId) {
+      state.rewards = state.rewards.filter(item => item.id !== rewardId);
+      save();
+    }
+
+    function deleteRewardLog(logId) {
+      state.rewardLogs = state.rewardLogs.filter(item => item.id !== logId);
+      save();
+    }
+
+    function clearRewardLogs() {
+      if (!state.rewardLogs.length) return;
+      if (!confirm('최근 교환 내역을 모두 비울까요?')) return;
+      state.rewardLogs = [];
+      save();
+    }
+
+    function renderRewards() {
+      const kid = state.kids[state.activeKid];
+      document.getElementById('reward-kid-name').textContent = kid.name;
+      document.getElementById('reward-kid-stars').textContent = kid.stars;
+
+      const list = document.getElementById('reward-list');
+      if (state.rewards.length === 0) {
+        list.innerHTML = '<div class="text-center text-sm text-slate-400 py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 보상이 없어요. 아래에서 새 보상을 추가해 보세요!</div>';
+      } else {
+        list.innerHTML = state.rewards.map(r => {
+          const canAfford = kid.stars >= r.cost;
+          const missing = r.cost - kid.stars;
+          const safeId = escapeJsArg(r.id);
+          return '<div class="flex items-center justify-between gap-2 p-3.5 rounded-xl border ' + (canAfford ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200') + '">'
+            + '<div class="min-w-0 flex-1">'
+            + '<p class="text-sm sm:text-base font-semibold text-slate-700 truncate">' + escapeHtml(r.title) + '</p>'
+            + '<p class="text-xs font-medium text-amber-600 mt-0.5">⭐ ' + r.cost + '개 필요</p>'
+            + '</div>'
+            + '<div class="flex items-center gap-1.5 shrink-0">'
+            + '<button type="button" onclick="redeemReward(\'' + safeId + '\')" ' + (canAfford ? '' : 'disabled ')
+            + 'class="text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition ' + (canAfford ? 'bg-amber-500 hover:bg-amber-600 active:scale-95 text-white shadow-sm' : 'bg-slate-100 text-slate-400 cursor-not-allowed') + '">'
+            + (canAfford ? '교환하기' : '⭐ ' + missing + '개 부족')
+            + '</button>'
+            + '<button type="button" onclick="deleteReward(\'' + safeId + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1">삭제</button>'
+            + '</div></div>';
+        }).join('');
+      }
+
+      const historyWrap = document.getElementById('reward-history-wrap');
+      const historyList = document.getElementById('reward-history-list');
+      if (state.rewardLogs.length === 0) {
+        historyWrap.classList.add('hidden');
+        historyList.innerHTML = '';
+      } else {
+        historyWrap.classList.remove('hidden');
+        historyList.innerHTML = state.rewardLogs.slice(0, 5).map(log => {
+          const safeLogId = escapeJsArg(log.id);
+          return '<div class="flex items-center justify-between gap-2 text-xs bg-slate-50 rounded-lg px-3 py-2 text-slate-600">'
+            + '<div class="min-w-0 flex-1 truncate">'
+            + '<span class="font-semibold text-slate-700">' + escapeHtml(log.kidName) + '</span>'
+            + ' · ' + escapeHtml(log.rewardTitle)
+            + ' <span class="text-amber-600 font-semibold">(-⭐' + log.cost + ')</span>'
+            + '</div>'
+            + '<div class="flex items-center gap-2 shrink-0">'
+            + '<span class="text-[11px] text-slate-400">' + escapeHtml(log.time) + '</span>'
+            + '<button type="button" onclick="deleteRewardLog(\'' + safeLogId + '\')" title="사용 완료 / 삭제" class="text-slate-400 hover:text-rose-500 px-1">✕</button>'
+            + '</div></div>';
+        }).join('');
+      }
     }
 
     document.getElementById('add-habit-form').addEventListener('submit', e => {
@@ -328,6 +616,34 @@
       state.kids[state.activeKid].habits.push({ id: 'h' + Date.now(), title: title, done: false });
       input.value = '';
       save();
+    });
+
+    document.getElementById('add-reward-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const titleInput = document.getElementById('new-reward-title');
+      const costInput = document.getElementById('new-reward-cost');
+      const title = titleInput.value.trim();
+      const cost = Math.floor(Number(costInput.value));
+      if (!title) {
+        titleInput.focus();
+        return;
+      }
+      if (!Number.isFinite(cost) || cost < 1) {
+        showRewardNotice('필요한 별 개수는 1개 이상으로 입력해 주세요.', true);
+        costInput.focus();
+        return;
+      }
+      state.rewards.push({ id: 'r' + Date.now(), title: title, cost: cost });
+      titleInput.value = '';
+      costInput.value = '5';
+      save();
+    });
+
+    document.getElementById('ai-prompt').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        askGemini();
+      }
     });
 
     function buildContextPrompt(userPrompt) {
@@ -380,10 +696,26 @@
       renderDate();
       renderFamily();
       renderKids();
+      renderRewards();
     }
 
     render();
     loadFromServer();
+    scheduleMidnightReset();
+
+    setInterval(() => {
+      const didReset = resetDailyHabitsIfNeeded(true);
+      if (!didReset) renderDate();
+    }, 60 * 1000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        renderDate();
+        if (state.lastResetDate < getTodayKey()) {
+          loadFromServer();
+        }
+      }
+    });
   </script>
 </body>
 </html>
