@@ -2,20 +2,46 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>우리 가족 대시보드 · 위즐리 시계 &amp; 루틴</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          screens: {
+            tablet: '900px'
+          }
+        }
+      }
+    };
+  </script>
   <style>
+    html, body {
+      overflow-x: hidden;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
     }
+    /* (0, 0) 로컬 좌표 중심 회전: iOS/iPadOS Safari 및 Android Chrome 모두 100% 일관 동작 */
     .clock-hand-group {
-      transform-origin: 200px 200px;
+      transform-origin: 0px 0px;
       transition: transform 0.85s cubic-bezier(0.34, 1.35, 0.64, 1);
     }
     .clock-badge-group {
+      transform-origin: 0px 0px;
       transition: transform 0.85s cubic-bezier(0.34, 1.35, 0.64, 1);
+    }
+    /* 모바일 iOS Safari input[type="time"] 폭 넘침 방지 */
+    input[type="time"] {
+      min-width: 0;
+      max-width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
     }
     .ai-content strong {
       font-weight: 700;
@@ -23,289 +49,313 @@
       background: linear-gradient(transparent 60%, #fef3c7 60%);
       padding: 0 2px;
     }
+    /* 태블릿 가로모드 캘린더 영역 부드러운 스크롤바 */
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
   </style>
 </head>
-<body class="bg-amber-50/60 text-slate-800 min-h-screen pb-20">
-  <div class="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-5">
-    <!-- 상단 헤더 & 의왕시 학의동 날씨 -->
-    <header class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-100 space-y-3.5">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h1 class="text-lg sm:text-xl font-bold text-slate-800">🕰️ 우리 가족 대시보드</h1>
-          <p class="text-xs text-slate-500 mt-0.5" id="today-date"></p>
+<body class="bg-amber-50/70 text-slate-800 min-h-screen pb-10 tablet:pb-6">
+  <div class="w-full max-w-3xl tablet:max-w-[1440px] mx-auto px-3 sm:px-4 tablet:px-5 py-3 sm:py-4 space-y-3.5 tablet:space-y-4">
+    <!-- 상단 헤더: 날짜/실시간 시계 + 의왕시 학의동 날씨 + 동기화 상태 -->
+    <header class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-amber-100">
+      <div class="flex flex-col tablet:flex-row tablet:items-center tablet:justify-between gap-3">
+        <!-- 좌측: 타이틀, 날짜, 실시간 시계(태블릿 상시용) -->
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800 tracking-tight whitespace-nowrap">🕰️ 우리 가족 대시보드</h1>
+              <span id="live-clock" class="inline-flex items-center px-2 py-0.5 rounded-lg bg-amber-100/80 text-amber-900 font-bold text-xs sm:text-sm tabular-nums whitespace-nowrap">--:--</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5 truncate" id="today-date"></p>
+          </div>
+          <!-- 모바일 우측 동기화 배지 -->
+          <span id="sync-badge-mobile" class="tablet:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 shrink-0 whitespace-nowrap">
+            연결 중...
+          </span>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span id="sync-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+
+        <!-- 우측: 의왕시 학의동 날씨 위젯 + 태블릿 동기화 배지 -->
+        <div class="flex items-center gap-2.5 min-w-0 tablet:shrink-0">
+          <div id="weather-card" class="flex-1 tablet:flex-none flex items-center justify-between gap-2.5 bg-gradient-to-r from-sky-50 via-amber-50/70 to-amber-50 border border-sky-100 rounded-xl px-3 py-2 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="weather-icon" class="text-2xl leading-none shrink-0">🌤️</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-bold text-slate-700 whitespace-nowrap">의왕시 학의동</span>
+                  <span id="weather-desc" class="text-xs text-slate-500 truncate">불러오는 중...</span>
+                </div>
+                <p id="weather-detail" class="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">최고 --° · 최저 --° · 💧--%</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="weather-temp" class="text-lg sm:text-xl font-extrabold text-slate-800 tracking-tight tabular-nums whitespace-nowrap">--°</span>
+              <button
+                type="button"
+                onclick="loadWeather()"
+                title="날씨 새로고침"
+                aria-label="날씨 새로고침"
+                class="w-7 h-7 flex items-center justify-center text-xs bg-white/90 hover:bg-white border border-slate-200 text-slate-600 rounded-lg transition active:scale-95 shrink-0"
+              >
+                🔄
+              </button>
+            </div>
+          </div>
+
+          <!-- 태블릿 가로모드 동기화 배지 -->
+          <span id="sync-badge-tablet" class="hidden tablet:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 shrink-0 whitespace-nowrap">
             연결 중...
           </span>
         </div>
       </div>
-
-      <!-- 학의동 날씨 위젯 (Open-Meteo) -->
-      <div id="weather-card" class="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-sky-50 via-amber-50/70 to-amber-50 border border-sky-100 rounded-xl px-3.5 py-2.5">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span id="weather-icon" class="text-2xl leading-none shrink-0">🌤️</span>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-xs font-bold text-slate-700">의왕시 학의동</span>
-              <span id="weather-desc" class="text-xs text-slate-500">날씨 불러오는 중...</span>
-            </div>
-            <p id="weather-detail" class="text-xs text-slate-500 mt-0.5">최고 --° / 최저 --° · 강수확률 --%</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0 ml-auto">
-          <span id="weather-temp" class="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">--°</span>
-          <button
-            type="button"
-            onclick="loadWeather()"
-            title="날씨 새로고침"
-            class="text-xs bg-white/80 hover:bg-white border border-slate-200 text-slate-600 px-2 py-1 rounded-lg transition active:scale-95"
-          >
-            🔄
-          </button>
-        </div>
-      </div>
     </header>
 
-    <!-- 1. 해리포터 '위즐리 시계' 스타일 가족 위치 & 귀가 보드 -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-100 space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">🧭 위즐리 가족 위치 시계</h2>
-          <p class="text-xs text-slate-500 mt-0.5">아래 카드에서 위치를 누르면 시계 바늘이 실시간으로 움직여요</p>
-        </div>
-        <button
-          type="button"
-          onclick="loadFromServer()"
-          class="text-xs bg-amber-50 text-amber-800 hover:bg-amber-100 px-3 py-1.5 rounded-full font-semibold transition shrink-0"
-        >
-          🔄 새로고침
-        </button>
-      </div>
-
-      <!-- 원형 SVG 위즐리 시계판 -->
-      <div class="flex flex-col items-center">
-        <div class="w-full max-w-[330px] sm:max-w-[360px] aspect-square">
-          <svg
-            id="weasley-clock-svg"
-            viewBox="0 0 400 400"
-            class="w-full h-full drop-shadow-sm select-none"
-            role="img"
-            aria-label="우리 가족 위치 위즐리 시계"
-          >
-            <defs>
-              <linearGradient id="brass-bezel" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#f5d08a" />
-                <stop offset="45%" stop-color="#b47b2b" />
-                <stop offset="100%" stop-color="#784912" />
-              </linearGradient>
-              <radialGradient id="parchment-face" cx="50%" cy="45%" r="55%">
-                <stop offset="0%" stop-color="#fffef9" />
-                <stop offset="72%" stop-color="#fef7e2" />
-                <stop offset="100%" stop-color="#f7e4b4" />
-              </radialGradient>
-              <radialGradient id="center-cap" cx="35%" cy="35%" r="65%">
-                <stop offset="0%" stop-color="#fde68a" />
-                <stop offset="60%" stop-color="#b47b2b" />
-                <stop offset="100%" stop-color="#6b3f0e" />
-              </radialGradient>
-            </defs>
-
-            <!-- 외곽 황동 베젤 & 시계판 -->
-            <circle cx="200" cy="200" r="194" fill="url(#brass-bezel)" />
-            <circle cx="200" cy="200" r="181" fill="url(#parchment-face)" stroke="#92601d" stroke-width="2" />
-            <circle cx="200" cy="200" r="172" fill="none" stroke="#d9b26a" stroke-width="1" stroke-dasharray="3 4" />
-            <circle cx="200" cy="200" r="106" fill="none" stroke="#e5c88c" stroke-width="1" opacity="0.7" />
-
-            <!-- 6개 구역 구분선 (30°, 90°, 150°, 210°, 270°, 330°) -->
-            <g stroke="#d9b26a" stroke-width="1.2" opacity="0.65">
-              <line x1="200" y1="200" x2="290" y2="44.1" />
-              <line x1="200" y1="200" x2="380" y2="200" />
-              <line x1="200" y1="200" x2="290" y2="355.9" />
-              <line x1="200" y1="200" x2="110" y2="355.9" />
-              <line x1="200" y1="200" x2="20" y2="200" />
-              <line x1="200" y1="200" x2="110" y2="44.1" />
-            </g>
-
-            <!-- 6개 구역 눈금 점 -->
-            <g fill="#a16207">
-              <circle cx="200" cy="28" r="3.5" />
-              <circle cx="348.9" cy="114" r="3.5" />
-              <circle cx="348.9" cy="286" r="3.5" />
-              <circle cx="200" cy="372" r="3.5" />
-              <circle cx="51.1" cy="286" r="3.5" />
-              <circle cx="51.1" cy="114" r="3.5" />
-            </g>
-
-            <!-- 6개 구역 라벨 -->
-            <g text-anchor="middle" font-weight="700" fill="#5c3a10">
-              <!-- 0° 집 -->
-              <g transform="translate(200, 56)">
-                <text y="-2" font-size="16">🏡</text>
-                <text y="15" font-size="12.5">집</text>
-              </g>
-              <!-- 60° 회사/작업 -->
-              <g transform="translate(324, 128)">
-                <text y="-2" font-size="15">💼</text>
-                <text y="15" font-size="11.5">회사/작업</text>
-              </g>
-              <!-- 120° 학교/학원 -->
-              <g transform="translate(324, 272)">
-                <text y="-2" font-size="15">🏫</text>
-                <text y="15" font-size="11.5">학교/학원</text>
-              </g>
-              <!-- 180° 운동/수영 -->
-              <g transform="translate(200, 342)">
-                <text y="-2" font-size="15">🏊</text>
-                <text y="15" font-size="11.5">운동/수영</text>
-              </g>
-              <!-- 240° 이동 중 -->
-              <g transform="translate(76, 272)">
-                <text y="-2" font-size="15">🚗</text>
-                <text y="15" font-size="11.5">이동 중</text>
-              </g>
-              <!-- 300° 외출 중 -->
-              <g transform="translate(76, 128)">
-                <text y="-2" font-size="15">🌿</text>
-                <text y="15" font-size="11.5">외출 중</text>
-              </g>
-            </g>
-
-            <!-- 4명의 시계 바늘 (DOM 유지하여 CSS transition 애니메이션 적용) -->
-            <g id="weasley-hands-layer"></g>
-
-            <!-- 중앙 장식 축 -->
-            <circle cx="200" cy="200" r="14" fill="url(#center-cap)" stroke="#fef3c7" stroke-width="2" />
-            <circle cx="200" cy="200" r="4.5" fill="#fef3c7" />
-          </svg>
-        </div>
-
-        <!-- 시계 범례 (4인 현재 위치 한눈에 보기) -->
-        <div id="clock-legend" class="flex flex-wrap justify-center gap-1.5 mt-2"></div>
-      </div>
-
-      <!-- 4명 요약 카드 -->
-      <div id="family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"></div>
-    </section>
-
-    <!-- 2. 수인·은수 매일 할 일 (월–토 루틴 & 연속 달성 스트릭) -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">📚 수인·은수 매일 할 일</h2>
-          <p class="text-[11px] text-slate-400 mt-0.5">월–토 루틴 · 일요일은 쉬어도 연속 달성 유지</p>
-        </div>
-        <div class="flex gap-1.5 shrink-0" id="kid-tabs"></div>
-      </div>
-
-      <!-- 달성률 & 연속 달성 스트릭 배너 -->
-      <div class="bg-amber-50/90 border border-amber-100 rounded-xl px-4 py-3 space-y-2.5">
+    <!-- 메인 대시보드 그리드: 모바일 1열 / 태블릿 가로모드(900px+) 2열(12컬럼) -->
+    <main class="grid grid-cols-1 tablet:grid-cols-12 gap-3.5 tablet:gap-4 items-start">
+      <!-- 좌측 영역 (태블릿 6/12): 위즐리 가족 위치 시계 + 4인 카드 -->
+      <section class="tablet:col-span-6 bg-white rounded-2xl p-3.5 sm:p-4 tablet:p-5 shadow-sm border border-amber-100 space-y-3.5">
         <div class="flex items-center justify-between gap-2">
-          <div>
-            <p class="text-xs text-slate-500" id="kid-progress-label">오늘의 달성률</p>
-            <p class="text-xl font-bold text-amber-700" id="kid-progress-value">0%</p>
+          <div class="min-w-0">
+            <h2 class="text-base sm:text-lg font-bold flex items-center gap-1.5 truncate">🧭 위즐리 가족 위치 시계</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">위치를 누르면 시계 바늘이 부드럽게 이동해요</p>
           </div>
-          <div class="text-right">
-            <p class="text-xs text-slate-500">연속 달성 스트릭</p>
-            <p class="text-xl font-bold text-orange-600">🔥 <span id="kid-streak">0</span>일</p>
+          <button
+            type="button"
+            onclick="loadFromServer()"
+            class="text-xs bg-amber-50 text-amber-800 hover:bg-amber-100 px-3 py-1.5 rounded-full font-semibold transition shrink-0 whitespace-nowrap active:scale-95"
+          >
+            🔄 새로고침
+          </button>
+        </div>
+
+        <!-- 원형 SVG 위즐리 시계판 -->
+        <div class="flex flex-col items-center">
+          <div class="w-full max-w-[290px] sm:max-w-[330px] tablet:max-w-[320px] xl:max-w-[350px] aspect-square">
+            <svg
+              id="weasley-clock-svg"
+              viewBox="0 0 400 400"
+              class="w-full h-full drop-shadow-sm select-none block"
+              role="img"
+              aria-label="우리 가족 위치 위즐리 시계"
+            >
+              <defs>
+                <linearGradient id="brass-bezel" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f5d08a" />
+                  <stop offset="45%" stop-color="#b47b2b" />
+                  <stop offset="100%" stop-color="#784912" />
+                </linearGradient>
+                <radialGradient id="parchment-face" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stop-color="#fffef9" />
+                  <stop offset="72%" stop-color="#fef7e2" />
+                  <stop offset="100%" stop-color="#f7e4b4" />
+                </radialGradient>
+                <radialGradient id="center-cap" cx="35%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#fde68a" />
+                  <stop offset="60%" stop-color="#b47b2b" />
+                  <stop offset="100%" stop-color="#6b3f0e" />
+                </radialGradient>
+              </defs>
+
+              <!-- 외곽 황동 베젤 & 시계판 -->
+              <circle cx="200" cy="200" r="194" fill="url(#brass-bezel)" />
+              <circle cx="200" cy="200" r="181" fill="url(#parchment-face)" stroke="#92601d" stroke-width="2" />
+              <circle cx="200" cy="200" r="172" fill="none" stroke="#d9b26a" stroke-width="1" stroke-dasharray="3 4" />
+              <circle cx="200" cy="200" r="106" fill="none" stroke="#e5c88c" stroke-width="1" opacity="0.7" />
+
+              <!-- 6개 구역 구분선 (30°, 90°, 150°, 210°, 270°, 330°) -->
+              <g stroke="#d9b26a" stroke-width="1.2" opacity="0.65">
+                <line x1="200" y1="200" x2="290" y2="44.1" />
+                <line x1="200" y1="200" x2="380" y2="200" />
+                <line x1="200" y1="200" x2="290" y2="355.9" />
+                <line x1="200" y1="200" x2="110" y2="355.9" />
+                <line x1="200" y1="200" x2="20" y2="200" />
+                <line x1="200" y1="200" x2="110" y2="44.1" />
+              </g>
+
+              <!-- 6개 구역 눈금 점 -->
+              <g fill="#a16207">
+                <circle cx="200" cy="28" r="3.5" />
+                <circle cx="348.9" cy="114" r="3.5" />
+                <circle cx="348.9" cy="286" r="3.5" />
+                <circle cx="200" cy="372" r="3.5" />
+                <circle cx="51.1" cy="286" r="3.5" />
+                <circle cx="51.1" cy="114" r="3.5" />
+              </g>
+
+              <!-- 6개 구역 라벨 -->
+              <g text-anchor="middle" font-weight="700" fill="#5c3a10">
+                <g transform="translate(200, 56)">
+                  <text y="-2" font-size="16">🏡</text>
+                  <text y="15" font-size="12.5">집</text>
+                </g>
+                <g transform="translate(324, 128)">
+                  <text y="-2" font-size="15">💼</text>
+                  <text y="15" font-size="11.5">회사/작업</text>
+                </g>
+                <g transform="translate(324, 272)">
+                  <text y="-2" font-size="15">🏫</text>
+                  <text y="15" font-size="11.5">학교/학원</text>
+                </g>
+                <g transform="translate(200, 342)">
+                  <text y="-2" font-size="15">🏊</text>
+                  <text y="15" font-size="11.5">운동/수영</text>
+                </g>
+                <g transform="translate(76, 272)">
+                  <text y="-2" font-size="15">🚗</text>
+                  <text y="15" font-size="11.5">이동 중</text>
+                </g>
+                <g transform="translate(76, 128)">
+                  <text y="-2" font-size="15">🌿</text>
+                  <text y="15" font-size="11.5">외출 중</text>
+                </g>
+              </g>
+
+              <!-- 4명의 시계 바늘: 중심을 (200,200)으로 이동해 내부 회전 축을 (0,0)으로 고정 -->
+              <g id="weasley-hands-layer" transform="translate(200, 200)"></g>
+
+              <!-- 중앙 장식 축 -->
+              <circle cx="200" cy="200" r="14" fill="url(#center-cap)" stroke="#fef3c7" stroke-width="2" />
+              <circle cx="200" cy="200" r="4.5" fill="#fef3c7" />
+            </svg>
           </div>
+
+          <!-- 시계 범례 (4인 현재 위치 한눈에 보기) -->
+          <div id="clock-legend" class="flex flex-wrap justify-center gap-1.5 mt-2"></div>
         </div>
-        <div class="w-full h-2 bg-amber-200/70 rounded-full overflow-hidden">
-          <div id="kid-progress-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
+
+        <!-- 4명 요약 카드 -->
+        <div id="family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-1"></div>
+      </section>
+
+      <!-- 우측 영역 (태블릿 6/12): 매일 할 일 + 7일 일정 + Gemini 도우미 -->
+      <div class="tablet:col-span-6 space-y-3.5 tablet:space-y-4 min-w-0">
+        <!-- 2. 수인·은수 매일 할 일 (월–토 루틴 & 연속 달성 스트릭) -->
+        <section class="bg-white rounded-2xl p-3.5 sm:p-4 tablet:p-5 shadow-sm border border-slate-100 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-base sm:text-lg font-bold flex items-center gap-1.5">📚 수인·은수 매일 할 일</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">월–토 루틴 · 일요일 휴식 시 연속 달성 유지</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0" id="kid-tabs"></div>
+          </div>
+
+          <!-- 달성률 & 연속 달성 스트릭 배너 -->
+          <div class="bg-amber-50/90 border border-amber-100 rounded-xl px-3.5 py-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs text-slate-500 truncate" id="kid-progress-label">오늘의 달성률</p>
+                <p class="text-lg sm:text-xl font-bold text-amber-700" id="kid-progress-value">0%</p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-xs text-slate-500">연속 달성 스트릭</p>
+                <p class="text-lg sm:text-xl font-bold text-orange-600 whitespace-nowrap">🔥 <span id="kid-streak">0</span>일</p>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-amber-200/70 rounded-full overflow-hidden">
+              <div id="kid-progress-bar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 일요일(KST) 휴식 안내 배너 -->
+          <div id="sunday-rest-banner" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-emerald-800 space-y-1">
+            <p class="text-sm font-bold flex items-center gap-1.5">🌿 오늘은 일요일! 푹 쉬는 날이에요</p>
+            <p class="text-xs text-emerald-700 leading-relaxed">
+              월요일~토요일 할 일 체크는 내일 자정(KST) 이후 다시 열립니다. 일요일은 건너뛰어도 연속 달성 기록이 깨지지 않아요!
+            </p>
+          </div>
+
+          <!-- 오늘 모두 완료 배너 -->
+          <div id="routine-complete-banner" class="hidden rounded-xl bg-orange-50 border border-orange-200 px-3.5 py-2 text-xs sm:text-sm font-semibold text-orange-800">
+            🎉 오늘의 할 일을 모두 완료했어요! 연속 달성 기록이 올라갔어요!
+          </div>
+
+          <div id="habit-list" class="space-y-2"></div>
+
+          <form id="add-habit-form" class="flex gap-2 pt-0.5 min-w-0">
+            <input
+              id="new-habit-input"
+              type="text"
+              placeholder="새 할 일 추가 (예: 영어 듣기 15분)"
+              class="flex-1 min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+            />
+            <button
+              type="submit"
+              class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-semibold px-4 sm:px-5 py-2 rounded-xl transition shrink-0 whitespace-nowrap"
+            >
+              추가
+            </button>
+          </form>
+        </section>
+
+        <!-- 3. 구글 캘린더 연동 (오늘 ~ 7일간 가족/수인/은수 일정) -->
+        <section class="bg-white rounded-2xl p-3.5 sm:p-4 tablet:p-5 shadow-sm border border-slate-100 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-base sm:text-lg font-bold flex items-center gap-1.5 truncate">📅 우리 가족 7일 일정</h2>
+              <p id="calendar-range-label" class="text-[11px] sm:text-xs text-slate-500 mt-0.5">오늘부터 7일간의 구글 캘린더 일정</p>
+            </div>
+            <button
+              type="button"
+              onclick="loadCalendar()"
+              class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-3 py-1.5 rounded-full font-semibold transition shrink-0 whitespace-nowrap active:scale-95"
+            >
+              🔄 새로고침
+            </button>
+          </div>
+
+          <!-- 가족별 필터 버튼 -->
+          <div id="calendar-filters" class="flex flex-wrap gap-1.5"></div>
+
+          <!-- 일정 목록 / 미설정 안내 (태블릿 가로모드에서 깔끔한 내부 스크롤 지원) -->
+          <div id="calendar-content" class="space-y-3 tablet:max-h-[340px] tablet:overflow-y-auto thin-scroll tablet:pr-1">
+            <div class="text-center text-sm text-slate-400 py-6">일정을 불러오는 중...</div>
+          </div>
+
+          <!-- 일부 환경변수 미설정 안내 (선택) -->
+          <div id="calendar-env-hint" class="hidden text-[11px] text-slate-400 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 leading-relaxed"></div>
+        </section>
+
+        <!-- Gemini AI 가족 도우미 (기존 /api/gemini 유지) -->
+        <section class="bg-white rounded-2xl p-3.5 sm:p-4 tablet:p-5 shadow-sm border border-slate-100 space-y-3">
+          <h2 class="text-base sm:text-lg font-bold flex items-center gap-1.5">🤖 Gemini 가족 도우미</h2>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="askQuick('dinner')" class="text-xs bg-slate-100 hover:bg-amber-100 active:scale-95 px-3 py-1.5 rounded-full font-medium transition whitespace-nowrap">
+              🍚 오늘 저녁 메뉴 추천
+            </button>
+            <button type="button" onclick="askQuick('praise')" class="text-xs bg-slate-100 hover:bg-amber-100 active:scale-95 px-3 py-1.5 rounded-full font-medium transition whitespace-nowrap">
+              👏 아이들 칭찬 메시지
+            </button>
+            <button type="button" onclick="askQuick('quiz')" class="text-xs bg-slate-100 hover:bg-amber-100 active:scale-95 px-3 py-1.5 rounded-full font-medium transition whitespace-nowrap">
+              🎲 가족 미니 퀴즈
+            </button>
+          </div>
+          <div class="flex gap-2 min-w-0">
+            <input
+              id="ai-prompt"
+              type="text"
+              placeholder="궁금한 점을 물어보세요..."
+              class="flex-1 min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+            />
+            <button
+              type="button"
+              id="ai-send-btn"
+              onclick="askGemini()"
+              class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-sm font-semibold px-4 sm:px-5 py-2 rounded-xl transition shrink-0 whitespace-nowrap"
+            >
+              질문
+            </button>
+          </div>
+          <div id="ai-response" class="ai-content hidden bg-slate-50 rounded-xl p-3.5 text-sm text-slate-700 leading-relaxed border border-slate-100 space-y-1"></div>
+        </section>
       </div>
-
-      <!-- 일요일(KST) 휴식 안내 배너 -->
-      <div id="sunday-rest-banner" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-emerald-800 space-y-1">
-        <p class="text-sm font-bold flex items-center gap-1.5">🌿 오늘은 일요일! 푹 쉬는 날이에요</p>
-        <p class="text-xs text-emerald-700 leading-relaxed">
-          월요일~토요일 할 일 체크는 내일 자정(KST) 이후 다시 열립니다. 일요일은 건너뛰어도 연속 달성 기록이 깨지지 않아요!
-        </p>
-      </div>
-
-      <!-- 오늘 모두 완료 배너 -->
-      <div id="routine-complete-banner" class="hidden rounded-xl bg-orange-50 border border-orange-200 px-4 py-2.5 text-xs sm:text-sm font-semibold text-orange-800">
-        🎉 오늘의 할 일을 모두 완료했어요! 연속 달성 기록이 올라갔어요!
-      </div>
-
-      <div id="habit-list" class="space-y-2.5"></div>
-
-      <form id="add-habit-form" class="flex gap-2 pt-1">
-        <input
-          id="new-habit-input"
-          type="text"
-          placeholder="새 할 일 추가 (예: 영어 듣기 15분)"
-          class="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-        />
-        <button
-          type="submit"
-          class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition shrink-0"
-        >
-          추가
-        </button>
-      </form>
-    </section>
-
-    <!-- 3. 구글 캘린더 연동 (오늘 ~ 7일간 가족 일정) -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">📅 우리 가족 7일 일정</h2>
-          <p id="calendar-range-label" class="text-xs text-slate-500 mt-0.5">오늘부터 7일간의 구글 캘린더 일정</p>
-        </div>
-        <button
-          type="button"
-          onclick="loadCalendar()"
-          class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-3 py-1.5 rounded-full font-semibold transition shrink-0"
-        >
-          🔄 새로고침
-        </button>
-      </div>
-
-      <!-- 가족별 필터 버튼 -->
-      <div id="calendar-filters" class="flex flex-wrap gap-1.5"></div>
-
-      <!-- 일정 목록 / 미설정 안내 -->
-      <div id="calendar-content" class="space-y-3">
-        <div class="text-center text-sm text-slate-400 py-6">일정을 불러오는 중...</div>
-      </div>
-
-      <!-- 일부 환경변수 미설정 안내 (선택) -->
-      <div id="calendar-env-hint" class="hidden text-[11px] text-slate-400 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 leading-relaxed"></div>
-    </section>
-
-    <!-- Gemini AI 가족 도우미 (기존 /api/gemini 유지) -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
-      <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">🤖 Gemini 가족 도우미</h2>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" onclick="askQuick('dinner')" class="text-xs bg-slate-100 hover:bg-amber-100 active:scale-95 px-3 py-2 rounded-full font-medium transition">
-          🍚 오늘 저녁 메뉴 추천
-        </button>
-        <button type="button" onclick="askQuick('praise')" class="text-xs bg-slate-100 hover:bg-amber-100 active:scale-95 px-3 py-2 rounded-full font-medium transition">
-          👏 아이들 칭찬 메시지
-        </button>
-        <button type="button" onclick="askQuick('quiz')" class="text-xs bg-slate-100 hover:bg-amber-100 active:scale-95 px-3 py-2 rounded-full font-medium transition">
-          🎲 가족 미니 퀴즈
-        </button>
-      </div>
-      <div class="flex gap-2">
-        <input
-          id="ai-prompt"
-          type="text"
-          placeholder="궁금한 점을 물어보세요..."
-          class="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
-        />
-        <button
-          type="button"
-          id="ai-send-btn"
-          onclick="askGemini()"
-          class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition shrink-0"
-        >
-          질문
-        </button>
-      </div>
-      <div id="ai-response" class="ai-content hidden bg-slate-50 rounded-xl p-4 text-sm sm:text-[15px] text-slate-700 leading-relaxed border border-slate-100 space-y-1"></div>
-    </section>
+    </main>
   </div>
 
   <script>
@@ -522,12 +572,25 @@
       return /^\d{2}:\d{2}$/.test(val) ? val : '';
     }
 
+    function isUserEditingInput() {
+      const el = document.activeElement;
+      return Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'));
+    }
+
     function setSyncBadge(text, ok) {
-      const el = document.getElementById('sync-badge');
-      el.textContent = text;
-      el.className = ok
-        ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800'
-        : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-100 text-rose-700';
+      const mobileEl = document.getElementById('sync-badge-mobile');
+      const tabletEl = document.getElementById('sync-badge-tablet');
+      const tone = ok
+        ? 'bg-emerald-100 text-emerald-800'
+        : 'bg-rose-100 text-rose-700';
+      if (mobileEl) {
+        mobileEl.textContent = text;
+        mobileEl.className = 'tablet:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 whitespace-nowrap ' + tone;
+      }
+      if (tabletEl) {
+        tabletEl.textContent = text;
+        tabletEl.className = 'hidden tablet:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 whitespace-nowrap ' + tone;
+      }
     }
 
     function resetDailyHabitsIfNeeded(shouldSave = true) {
@@ -568,7 +631,6 @@
     function scheduleMidnightReset() {
       if (midnightTimerId) clearTimeout(midnightTimerId);
       const now = new Date();
-      // Compute milliseconds until next KST midnight (+2s buffer)
       const kstOffsetMs = 9 * 60 * 60 * 1000;
       const kstNow = new Date(now.getTime() + kstOffsetMs);
       const nextKstMidnightUtc = Date.UTC(
@@ -597,7 +659,7 @@
         if (didReset) {
           await save();
         } else {
-          setSyncBadge('☁️ 가족 실시간 연동됨', true);
+          setSyncBadge('☁️ 실시간 연동됨', true);
           render();
         }
       } catch (err) {
@@ -617,7 +679,7 @@
           body: JSON.stringify(state)
         });
         if (!res.ok) throw new Error('저장 실패');
-        setSyncBadge('☁️ 가족 실시간 연동됨', true);
+        setSyncBadge('☁️ 실시간 연동됨', true);
       } catch (err) {
         setSyncBadge('저장 오류', false);
       }
@@ -632,6 +694,15 @@
         day: 'numeric',
         weekday: 'long'
       });
+      const clockEl = document.getElementById('live-clock');
+      if (clockEl) {
+        clockEl.textContent = now.toLocaleTimeString('ko-KR', {
+          timeZone: 'Asia/Seoul',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        });
+      }
     }
 
     // === 1. 위즐리 시계 SVG & 가족 위치 보드 ===
@@ -641,44 +712,44 @@
 
       const svgNs = 'http://www.w3.org/2000/svg';
       state.family.forEach(member => {
-        const len = CLOCK_HAND_LENGTHS[member.id] || 84;
-        const tipY = 200 - len;
+        const len = CLOCK_HAND_LENGTHS[member.id] || 80;
 
+        // 중심이 (0, 0)인 바늘 그룹 (부모 레이어가 translate(200, 200))
         const handGroup = document.createElementNS(svgNs, 'g');
         handGroup.setAttribute('id', 'clock-hand-' + member.id);
         handGroup.setAttribute('class', 'clock-hand-group');
 
-        // 시계 바늘 몸체 (화살표형 테이퍼 바늘)
         const pointer = document.createElementNS(svgNs, 'polygon');
-        pointer.setAttribute('points', '196.5,208 203.5,208 201.5,' + (tipY + 12) + ' 198.5,' + (tipY + 12));
+        pointer.setAttribute('points', '-3.5,8 3.5,8 1.5,' + (-(len - 12)) + ' -1.5,' + (-(len - 12)));
         pointer.setAttribute('fill', member.color);
         pointer.setAttribute('opacity', '0.92');
         handGroup.appendChild(pointer);
 
-        // 끝단 뾰족한 촉
         const tipArrow = document.createElementNS(svgNs, 'polygon');
-        tipArrow.setAttribute('points', '200,' + (tipY - 17) + ' 195,' + (tipY - 7) + ' 205,' + (tipY - 7));
+        tipArrow.setAttribute('points', '0,' + (-(len + 16)) + ' -4.5,' + (-(len + 7)) + ' 4.5,' + (-(len + 7)));
         tipArrow.setAttribute('fill', member.color);
         handGroup.appendChild(tipArrow);
 
-        // 바늘 끝 배지 (항상 똑바로 보이도록 역회전)
+        // 끝단 위치로 이동한 래퍼 (내부 배지 그룹은 (0,0) 기준으로 역회전)
+        const badgePos = document.createElementNS(svgNs, 'g');
+        badgePos.setAttribute('transform', 'translate(0, ' + (-len) + ')');
+
         const badgeGroup = document.createElementNS(svgNs, 'g');
         badgeGroup.setAttribute('id', 'clock-badge-' + member.id);
         badgeGroup.setAttribute('class', 'clock-badge-group');
-        badgeGroup.style.transformOrigin = '200px ' + tipY + 'px';
 
         const circle = document.createElementNS(svgNs, 'circle');
-        circle.setAttribute('cx', '200');
-        circle.setAttribute('cy', String(tipY));
-        circle.setAttribute('r', '14.5');
+        circle.setAttribute('cx', '0');
+        circle.setAttribute('cy', '0');
+        circle.setAttribute('r', '13.5');
         circle.setAttribute('fill', member.color);
         circle.setAttribute('stroke', '#ffffff');
         circle.setAttribute('stroke-width', '2.5');
         badgeGroup.appendChild(circle);
 
         const label = document.createElementNS(svgNs, 'text');
-        label.setAttribute('x', '200');
-        label.setAttribute('y', String(tipY + 4.5));
+        label.setAttribute('x', '0');
+        label.setAttribute('y', '4.2');
         label.setAttribute('text-anchor', 'middle');
         label.setAttribute('font-size', '11.5');
         label.setAttribute('font-weight', '700');
@@ -686,7 +757,8 @@
         label.textContent = member.initial;
         badgeGroup.appendChild(label);
 
-        handGroup.appendChild(badgeGroup);
+        badgePos.appendChild(badgeGroup);
+        handGroup.appendChild(badgePos);
         layer.appendChild(handGroup);
       });
     }
@@ -705,7 +777,6 @@
         const siblings = grouped[locObj.key] || [m.id];
         const idx = siblings.indexOf(m.id);
         const count = siblings.length;
-        // 같은 구역에 여러 명이 있으면 자연스럽게 부채꼴로 살짝 분산
         const spread = count === 1 ? 0 : (idx - (count - 1) / 2) * 14;
         targets[m.id] = locObj.angle + spread;
       });
@@ -741,10 +812,10 @@
       const legend = document.getElementById('clock-legend');
       legend.innerHTML = state.family.map(m => {
         const locObj = CLOCK_LOCATIONS.find(l => l.key === m.location) || CLOCK_LOCATIONS[5];
-        return '<span class="inline-flex items-center gap-1.5 text-xs bg-slate-50 border border-slate-200 rounded-full px-2.5 py-1">'
+        return '<span class="inline-flex items-center gap-1.5 text-xs bg-slate-50 border border-slate-200 rounded-full px-2.5 py-1 whitespace-nowrap">'
           + '<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:' + escapeHtml(m.color) + '"></span>'
-          + '<span class="font-semibold text-slate-700">' + escapeHtml(m.emoji) + ' ' + escapeHtml(m.shortName) + '</span>'
-          + '<span class="text-slate-400">·</span>'
+          + '<span class="font-bold text-slate-700">' + escapeHtml(m.shortName) + '</span>'
+          + '<span class="text-slate-300">·</span>'
           + '<span class="text-slate-600">' + escapeHtml(locObj.key) + '</span>'
           + '</span>';
       }).join('');
@@ -785,29 +856,29 @@
             ? 'style="background-color:' + escapeHtml(m.color) + ';border-color:' + escapeHtml(m.color) + ';"'
             : '';
           return '<button type="button" onclick="updateLocation(\'' + safeId + '\', \'' + safeLoc + '\')" ' + styleAttr
-            + ' class="text-[11px] sm:text-xs py-1.5 px-1 rounded-lg border font-semibold transition active:scale-95 truncate '
+            + ' class="min-h-[34px] text-[11px] sm:text-xs py-1.5 px-1.5 rounded-lg border font-semibold transition active:scale-95 whitespace-nowrap '
             + (active ? 'text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-amber-50')
             + '">' + loc.emoji + ' ' + escapeHtml(loc.key) + '</button>';
         }).join('');
 
-        return '<div class="rounded-2xl p-3.5 sm:p-4 border ' + (isHome ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50/80 border-slate-200') + ' space-y-3" style="border-top: 3px solid ' + escapeHtml(m.color) + ';">'
-          + '<div class="flex items-center justify-between gap-2">'
-          + '<div class="font-bold text-sm sm:text-base flex items-center gap-1.5 min-w-0">'
-          + '<span>' + escapeHtml(m.emoji) + '</span>'
+        return '<div class="min-w-0 rounded-2xl p-3 sm:p-3.5 border ' + (isHome ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50/80 border-slate-200') + ' space-y-2.5" style="border-top: 3px solid ' + escapeHtml(m.color) + ';">'
+          + '<div class="flex items-center justify-between gap-2 min-w-0">'
+          + '<div class="font-bold text-sm sm:text-[15px] flex items-center gap-1.5 min-w-0">'
+          + '<span class="shrink-0">' + escapeHtml(m.emoji) + '</span>'
           + '<span class="truncate">' + escapeHtml(m.name) + '</span>'
           + '</div>'
-          + '<span class="text-xs font-bold px-2.5 py-1 rounded-full text-white shrink-0" style="background-color:' + escapeHtml(m.color) + ';">'
+          + '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0 whitespace-nowrap" style="background-color:' + escapeHtml(m.color) + ';">'
           + escapeHtml(m.location)
           + '</span></div>'
-          + '<div class="grid grid-cols-3 gap-1.5">' + locButtons + '</div>'
-          + '<div class="space-y-2 pt-0.5">'
-          + '<div class="flex items-center gap-2">'
-          + '<span class="text-xs text-slate-500 w-14 shrink-0">귀가 예상</span>'
-          + '<input type="time" value="' + timeVal + '" onchange="updateEta(\'' + safeId + '\', this.value)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+          + '<div class="grid grid-cols-3 sm:grid-cols-2 gap-1.5">' + locButtons + '</div>'
+          + '<div class="space-y-1.5 pt-0.5">'
+          + '<div class="flex items-center gap-2 min-w-0">'
+          + '<span class="text-[11px] text-slate-500 w-12 shrink-0 whitespace-nowrap">귀가 예상</span>'
+          + '<input type="time" value="' + timeVal + '" onchange="updateEta(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 min-h-[36px] text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-300" />'
           + '</div>'
-          + '<div class="flex items-center gap-2">'
-          + '<span class="text-xs text-slate-500 w-14 shrink-0">한 줄 메모</span>'
-          + '<input type="text" value="' + escapeHtml(m.memo) + '" placeholder="예: 수영 끝남, 저녁 후 귀가" onchange="updateMemo(\'' + safeId + '\', this.value)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+          + '<div class="flex items-center gap-2 min-w-0">'
+          + '<span class="text-[11px] text-slate-500 w-12 shrink-0 whitespace-nowrap">한 줄 메모</span>'
+          + '<input type="text" value="' + escapeHtml(m.memo) + '" placeholder="예: 수영 끝남, 저녁 후 귀가" onchange="updateMemo(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 min-h-[36px] text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-amber-300" />'
           + '</div></div></div>';
       }).join('');
     }
@@ -871,10 +942,10 @@
         const active = key === state.activeKid;
         const safeKey = escapeJsArg(key);
         const k = state.kids[key];
-        return '<button type="button" onclick="switchKid(\'' + safeKey + '\')" class="text-sm px-3.5 py-1.5 rounded-full font-semibold transition active:scale-95 '
+        return '<button type="button" onclick="switchKid(\'' + safeKey + '\')" class="text-xs sm:text-sm px-3.5 py-1.5 rounded-full font-semibold transition active:scale-95 whitespace-nowrap '
           + (active ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">'
           + escapeHtml(k.name)
-          + (k.streak > 0 ? ' <span class="text-xs opacity-90">🔥' + k.streak + '</span>' : '')
+          + (k.streak > 0 ? ' <span class="text-[11px] opacity-95">🔥' + k.streak + '</span>' : '')
           + '</button>';
       }).join('');
 
@@ -902,21 +973,21 @@
       list.innerHTML = kid.habits.map(h => {
         const safeId = escapeJsArg(h.id);
         if (isSunday) {
-          return '<div class="flex items-center justify-between gap-2 p-3.5 rounded-xl border bg-slate-50 border-slate-200/80 opacity-75">'
-            + '<div class="flex items-center gap-3 flex-1 text-left">'
+          return '<div class="flex items-center justify-between gap-2 p-3 rounded-xl border bg-slate-50 border-slate-200/80 opacity-75 min-w-0">'
+            + '<div class="flex items-center gap-2.5 flex-1 min-w-0 text-left">'
             + '<span class="w-6 h-6 rounded-full border-2 border-slate-300 bg-slate-100 flex items-center justify-center text-[11px] text-slate-400 shrink-0">🔒</span>'
-            + '<span class="text-sm sm:text-base font-medium text-slate-500">' + escapeHtml(h.title) + '</span>'
+            + '<span class="text-sm font-medium text-slate-500 break-words">' + escapeHtml(h.title) + '</span>'
             + '</div>'
-            + '<button type="button" onclick="deleteHabit(\'' + safeId + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1">삭제</button>'
+            + '<button type="button" onclick="deleteHabit(\'' + safeId + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 shrink-0 whitespace-nowrap">삭제</button>'
             + '</div>';
         }
-        return '<div class="flex items-center justify-between gap-2 p-3.5 rounded-xl border ' + (h.done ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200') + '">'
-          + '<button type="button" onclick="toggleHabit(\'' + safeId + '\')" class="flex items-center gap-3 flex-1 text-left">'
+        return '<div class="flex items-center justify-between gap-2 p-3 rounded-xl border ' + (h.done ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200') + ' min-w-0">'
+          + '<button type="button" onclick="toggleHabit(\'' + safeId + '\')" class="flex items-center gap-2.5 flex-1 min-w-0 text-left">'
           + '<span class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs shrink-0 ' + (h.done ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300') + '">'
           + (h.done ? '✓' : '') + '</span>'
-          + '<span class="text-sm sm:text-base font-medium ' + (h.done ? 'line-through text-slate-400' : 'text-slate-700') + '">' + escapeHtml(h.title) + '</span>'
+          + '<span class="text-sm font-medium break-words ' + (h.done ? 'line-through text-slate-400' : 'text-slate-700') + '">' + escapeHtml(h.title) + '</span>'
           + '</button>'
-          + '<button type="button" onclick="deleteHabit(\'' + safeId + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1">삭제</button>'
+          + '<button type="button" onclick="deleteHabit(\'' + safeId + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 shrink-0 whitespace-nowrap">삭제</button>'
           + '</div>';
       }).join('');
     }
@@ -976,11 +1047,11 @@
         const maxStr = maxTemp !== undefined ? Math.round(maxTemp) + '°' : '--°';
         const minStr = minTemp !== undefined ? Math.round(minTemp) + '°' : '--°';
         const rainStr = rainProb !== undefined && rainProb !== null ? Math.round(rainProb) + '%' : '--%';
-        detailEl.textContent = '최고 ' + maxStr + ' / 최저 ' + minStr + ' · 강수확률 ' + rainStr;
+        detailEl.textContent = '최고 ' + maxStr + ' · 최저 ' + minStr + ' · 💧' + rainStr;
       } catch (err) {
         iconEl.textContent = '⛅';
-        descEl.textContent = '날씨 정보를 불러오지 못했어요';
-        detailEl.textContent = '잠시 후 새로고침을 눌러 주세요';
+        descEl.textContent = '조회 실패';
+        detailEl.textContent = '새로고침을 눌러 주세요';
         tempEl.textContent = '--°';
       }
     }
@@ -1030,7 +1101,7 @@
           ? 'style="background-color:' + item.dot + ';border-color:' + item.dot + ';"'
           : '';
         return '<button type="button" onclick="setCalendarFilter(\'' + safeKey + '\')" ' + activeStyle
-          + ' class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold border transition active:scale-95 '
+          + ' class="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full font-semibold border transition active:scale-95 whitespace-nowrap '
           + (active
             ? (item.dot ? 'text-white shadow-sm' : 'bg-slate-800 text-white border-slate-800 shadow-sm')
             : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100')
@@ -1055,21 +1126,20 @@
         return;
       }
 
-      // 환경변수가 하나도 등록되지 않았을 때 안전한 안내 표시
       if (calendarState.configured.length === 0) {
         const missingList = (calendarState.missingEnvVars.length
           ? calendarState.missingEnvVars
           : Object.keys(ENV_VAR_LABELS)
         ).map(envName => {
           const owner = ENV_VAR_LABELS[envName] || '';
-          return '<code class="inline-block bg-white border border-amber-200 text-amber-900 rounded-md px-2 py-0.5 text-[11px] font-mono">'
+          return '<code class="inline-block bg-white border border-amber-200 text-amber-900 rounded-md px-2 py-0.5 text-[11px] font-mono break-all">'
             + escapeHtml(envName) + (owner ? ' (' + escapeHtml(owner) + ')' : '')
             + '</code>';
         }).join(' ');
 
-        content.innerHTML = '<div class="rounded-xl bg-amber-50/70 border border-amber-200 p-4 space-y-2.5">'
+        content.innerHTML = '<div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3.5 space-y-2">'
           + '<p class="text-sm font-bold text-amber-900">📌 구글 캘린더 연동을 준비 중이에요</p>'
-          + '<p class="text-xs text-slate-600 leading-relaxed">Vercel 프로젝트 설정의 Environment Variables에 아래 iCal 비공개 주소(.ics) 환경 변수를 등록하면 오늘~7일간의 가족 일정이 자동으로 표시됩니다.</p>'
+          + '<p class="text-xs text-slate-600 leading-relaxed">Vercel Environment Variables에 아래 iCal 비공개 주소(.ics) 환경 변수를 등록하면 오늘~7일간의 일정이 자동으로 표시됩니다.</p>'
           + '<div class="flex flex-wrap gap-1.5 pt-0.5">' + missingList + '</div>'
           + '</div>';
         hintEl.classList.add('hidden');
@@ -1107,13 +1177,13 @@
             const timeText = ev.allDay
               ? '종일'
               : (ev.startTime + (ev.endTime && ev.endTime !== ev.startTime ? '–' + ev.endTime : ''));
-            return '<div class="flex items-start justify-between gap-2.5 p-3 rounded-xl bg-slate-50/90 border border-slate-100">'
+            return '<div class="flex items-start justify-between gap-2 p-2.5 sm:p-3 rounded-xl bg-slate-50/90 border border-slate-100 min-w-0">'
               + '<div class="min-w-0 flex-1 space-y-1">'
               + '<div class="flex items-center gap-1.5 flex-wrap">'
-              + '<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ' + meta.badge + '">'
+              + '<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap ' + meta.badge + '">'
               + '<span class="w-1.5 h-1.5 rounded-full" style="background-color:' + meta.dot + '"></span>'
               + escapeHtml(meta.label) + '</span>'
-              + '<span class="text-xs font-semibold text-slate-500">' + escapeHtml(timeText) + '</span>'
+              + '<span class="text-xs font-semibold text-slate-500 whitespace-nowrap">' + escapeHtml(timeText) + '</span>'
               + '</div>'
               + '<p class="text-sm font-semibold text-slate-800 break-words">' + escapeHtml(ev.title) + '</p>'
               + (ev.location ? '<p class="text-xs text-slate-500 truncate">📍 ' + escapeHtml(ev.location) + '</p>' : '')
@@ -1122,7 +1192,7 @@
 
           return '<div class="space-y-1.5">'
             + '<h3 class="text-xs font-bold text-slate-500 px-1">' + escapeHtml(formatCalendarDayHeader(dateKey)) + '</h3>'
-            + '<div class="space-y-2">' + rows + '</div>'
+            + '<div class="space-y-1.5">' + rows + '</div>'
             + '</div>';
         }).join('');
       }
@@ -1231,15 +1301,31 @@
     loadCalendar();
     scheduleMidnightReset();
 
+    // 태블릿 상시 표시용 자동 갱신
     setInterval(() => {
-      const didReset = resetDailyHabitsIfNeeded(true);
-      if (!didReset) renderDate();
-    }, 60 * 1000);
+      renderDate();
+      resetDailyHabitsIfNeeded(true);
+    }, 30 * 1000);
+
+    // 2분마다 가족 위치/할 일 백그라운드 동기화 (입력 중일 때는 생략)
+    setInterval(() => {
+      if (!document.hidden && !isUserEditingInput()) {
+        loadFromServer();
+      }
+    }, 2 * 60 * 1000);
+
+    // 15분마다 구글 캘린더, 30분마다 날씨 자동 갱신
+    setInterval(() => {
+      if (!document.hidden) loadCalendar();
+    }, 15 * 60 * 1000);
+    setInterval(() => {
+      if (!document.hidden) loadWeather();
+    }, 30 * 60 * 1000);
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         renderDate();
-        if (state.lastResetDate < getKstDateInfo().dateKey) {
+        if (!isUserEditingInput()) {
           loadFromServer();
         }
       }
