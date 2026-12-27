@@ -222,9 +222,9 @@
       </section>
 
       <!-- 탭 3: 📅 일정/날씨 (좌: 학의동 현재+7일 날씨 / 우: 구글 캘린더 7일 일정) -->
-      <section id="tab-calendar" class="tab-panel hidden flex-1 grid grid-cols-1 tablet:grid-cols-12 gap-4 sm:gap-5 tablet:gap-6 items-stretch">
+      <section id="tab-calendar" class="tab-panel hidden flex-1 grid grid-cols-1 tablet:grid-cols-12 gap-4 sm:gap-5 tablet:gap-6 items-start">
         <!-- 좌측(5/12): 학의동 현재 날씨 + 7일 주간 예보 -->
-        <div class="tablet:col-span-5 bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 flex flex-col space-y-4 min-w-0">
+        <div class="tablet:col-span-5 tablet:sticky tablet:top-0 bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 flex flex-col space-y-3.5 min-w-0">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h2 class="text-lg sm:text-xl tablet:text-2xl font-extrabold text-slate-800 truncate">🌤️ 의왕시 학의동 날씨</h2>
@@ -240,7 +240,7 @@
           </div>
 
           <!-- 현재 날씨 히어로 -->
-          <div class="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-50 via-amber-50/70 to-amber-50 border border-sky-100 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3 bg-gradient-to-r from-sky-50 via-amber-50/70 to-amber-50 border border-sky-100 rounded-2xl p-3.5 sm:p-4">
             <div class="flex items-center gap-3 min-w-0">
               <span id="weather-icon" class="text-4xl sm:text-5xl leading-none shrink-0">🌤️</span>
               <div class="min-w-0">
@@ -252,7 +252,7 @@
           </div>
 
           <!-- 7일 주간 예보 리스트 -->
-          <div id="weather-weekly" class="flex-1 flex flex-col justify-between gap-2">
+          <div id="weather-weekly" class="flex flex-col gap-2">
             <div class="text-sm text-slate-400 py-4 text-center">주간 예보 불러오는 중...</div>
           </div>
         </div>
