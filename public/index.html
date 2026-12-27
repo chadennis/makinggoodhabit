@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>우리 가족 대시보드</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#f59e0b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="가족 대시보드" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -290,6 +299,55 @@
             <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2">⚙️ 대시보드 설정 및 관리</h2>
             <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-0.5">수인·은수 할 일 편집, 연속 달성 초기화, 가족 기본 정보를 관리할 수 있어요</p>
           </div>
+        </div>
+
+        <!-- 0. 태블릿 앱 설치(전체 화면) & 자동 새로고침 상태 -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">📱 태블릿 전체 화면 앱 &amp; 자동 새로고침</h3>
+              <p id="pwa-install-status" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                크롬 메뉴(⋮) → '앱 설치' 또는 '홈 화면에 추가'로 전체 화면 앱처럼 실행할 수 있어요
+              </p>
+            </div>
+            <span id="last-sync-text" class="text-xs font-semibold text-slate-400 whitespace-nowrap">자동 갱신 대기 중</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              id="pwa-install-btn"
+              onclick="triggerPwaInstall()"
+              class="hidden inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow-sm transition whitespace-nowrap"
+            >
+              📲 홈 화면에 앱으로 설치
+            </button>
+            <button
+              type="button"
+              id="fullscreen-btn"
+              onclick="toggleFullscreen()"
+              class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-amber-100 active:scale-95 text-slate-700 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+            >
+              🖥️ 전체 화면 전환
+            </button>
+            <button
+              type="button"
+              id="wakelock-btn"
+              onclick="toggleWakeLock()"
+              class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-amber-100 active:scale-95 text-slate-700 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+            >
+              💡 화면 꺼짐 방지: 꺼짐
+            </button>
+            <button
+              type="button"
+              onclick="refreshAllNow()"
+              class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+            >
+              🔄 지금 전체 새로고침
+            </button>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400">
+            자동 갱신 주기: 가족 위치·할 일 1분 · 캘린더 10분 · 학의동 날씨 20분 · 매일 새벽 4시(KST) 앱 자동 리로드
+          </p>
         </div>
 
         <!-- 1. 수인·은수 할 일 및 스트릭 관리 -->
@@ -1603,6 +1661,174 @@
       }
     }
 
+    // === PWA 설치 · 전체 화면 · 화면 꺼짐 방지 · 강화된 자동 새로고침 ===
+    let deferredInstallPrompt = null;
+    let wakeLockSentinel = null;
+    let lastWeatherFetchAt = 0;
+    let lastCalendarFetchAt = 0;
+    let lastFamilyFetchAt = 0;
+
+    function updateLastSyncText() {
+      const el = document.getElementById('last-sync-text');
+      if (!el) return;
+      const nowStr = new Date().toLocaleTimeString('ko-KR', {
+        timeZone: 'Asia/Seoul',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      el.textContent = '최근 자동 갱신: ' + nowStr;
+    }
+
+    function updatePwaInstallUi() {
+      const btn = document.getElementById('pwa-install-btn');
+      const status = document.getElementById('pwa-install-status');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+        || window.matchMedia('(display-mode: fullscreen)').matches
+        || window.navigator.standalone === true;
+
+      if (isStandalone) {
+        if (btn) btn.classList.add('hidden');
+        if (status) status.textContent = '✅ 전체 화면 앱 모드로 실행 중입니다!';
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        if (btn) btn.classList.remove('hidden');
+        if (status) status.textContent = '아래 버튼을 누르면 갤럭시탭 홈 화면에 전체 화면 앱으로 바로 설치됩니다.';
+      } else {
+        if (btn) btn.classList.add('hidden');
+        if (status) status.textContent = "크롬 우측 상단 메뉴(⋮) → '앱 설치' 또는 '홈 화면에 추가'로 전체 화면 앱처럼 실행할 수 있어요.";
+      }
+    }
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch {}
+      deferredInstallPrompt = null;
+      updatePwaInstallUi();
+    }
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updatePwaInstallUi();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updatePwaInstallUi();
+    });
+
+    function updateFullscreenBtn() {
+      const btn = document.getElementById('fullscreen-btn');
+      if (!btn) return;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      btn.textContent = isFs ? '↙️ 전체 화면 종료' : '🖥️ 전체 화면 전환';
+    }
+
+    async function toggleFullscreen() {
+      try {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFs) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+      } catch {}
+      updateFullscreenBtn();
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenBtn);
+
+    function updateWakeLockBtn() {
+      const btn = document.getElementById('wakelock-btn');
+      if (!btn) return;
+      if (!('wakeLock' in navigator)) {
+        btn.classList.add('hidden');
+        return;
+      }
+      const active = Boolean(wakeLockSentinel);
+      btn.textContent = active ? '💡 화면 꺼짐 방지: 켜짐' : '💡 화면 꺼짐 방지: 꺼짐';
+      btn.className = 'inline-flex items-center gap-1.5 active:scale-95 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap '
+        + (active
+          ? 'bg-amber-100 text-amber-900 border border-amber-300'
+          : 'bg-slate-100 hover:bg-amber-100 text-slate-700');
+    }
+
+    async function toggleWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+        } else {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            updateWakeLockBtn();
+          });
+        }
+      } catch {
+        wakeLockSentinel = null;
+      }
+      updateWakeLockBtn();
+    }
+
+    async function refreshAllNow(force = true) {
+      const now = Date.now();
+      if (force || now - lastFamilyFetchAt >= 30 * 1000) {
+        lastFamilyFetchAt = now;
+        await loadFromServer();
+      }
+      if (force || now - lastWeatherFetchAt >= 5 * 60 * 1000) {
+        lastWeatherFetchAt = now;
+        await loadWeather();
+      }
+      if (force || now - lastCalendarFetchAt >= 5 * 60 * 1000) {
+        lastCalendarFetchAt = now;
+        await loadCalendar();
+      }
+      updateLastSyncText();
+    }
+
+    // 매일 새벽 4시(KST) 자동 리로드로 상시 거치 태블릿 최신 상태 유지
+    function scheduleDawnReload() {
+      const now = new Date();
+      const kstOffsetMs = 9 * 60 * 60 * 1000;
+      const kstNow = new Date(now.getTime() + kstOffsetMs);
+      let targetUtc = Date.UTC(
+        kstNow.getUTCFullYear(),
+        kstNow.getUTCMonth(),
+        kstNow.getUTCDate(),
+        4, 0, 0
+      ) - kstOffsetMs;
+      if (targetUtc <= now.getTime() + 60 * 1000) {
+        targetUtc += 24 * 60 * 60 * 1000;
+      }
+      setTimeout(() => {
+        if (activeTab !== 'settings' && !activeModalMemberId && !isUserEditingInput()) {
+          window.location.reload();
+        } else {
+          scheduleDawnReload();
+        }
+      }, targetUtc - now.getTime());
+    }
+
+    // Service Worker 등록 (갤럭시탭 PWA 앱 설치 지원)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      });
+    }
+
     function render() {
       renderDate();
       renderTabs();
@@ -1613,39 +1839,54 @@
     }
 
     render();
-    loadFromServer();
-    loadWeather();
-    loadCalendar();
+    updatePwaInstallUi();
+    updateFullscreenBtn();
+    updateWakeLockBtn();
+    refreshAllNow(true);
     scheduleMidnightReset();
+    scheduleDawnReload();
 
-    // 태블릿 상시 표시용 자동 갱신
+    // 30초마다 시계·날짜 및 자정(KST) 할 일 자동 초기화 점검
     setInterval(() => {
       renderDate();
       resetDailyHabitsIfNeeded(true);
     }, 30 * 1000);
 
-    // 2분마다 가족 위치/할 일 백그라운드 동기화 (설정 탭/모달/입력 중일 때는 생략)
+    // 1분마다 가족 위치/할 일 백그라운드 자동 새로고침 (설정 탭/모달/입력 중일 때는 생략)
     setInterval(() => {
       if (!document.hidden && activeTab !== 'settings' && !activeModalMemberId && !isUserEditingInput()) {
-        loadFromServer();
+        lastFamilyFetchAt = Date.now();
+        loadFromServer().then(updateLastSyncText);
       }
-    }, 2 * 60 * 1000);
+    }, 60 * 1000);
 
-    // 15분마다 구글 캘린더, 30분마다 날씨 자동 갱신
+    // 10분마다 구글 캘린더, 20분마다 학의동 날씨 자동 새로고침
     setInterval(() => {
-      if (!document.hidden) loadCalendar();
-    }, 15 * 60 * 1000);
-    setInterval(() => {
-      if (!document.hidden) loadWeather();
-    }, 30 * 60 * 1000);
+      if (!document.hidden) {
+        lastCalendarFetchAt = Date.now();
+        loadCalendar().then(updateLastSyncText);
+      }
+    }, 10 * 60 * 1000);
 
+    setInterval(() => {
+      if (!document.hidden) {
+        lastWeatherFetchAt = Date.now();
+        loadWeather().then(updateLastSyncText);
+      }
+    }, 20 * 60 * 1000);
+
+    // 화면 복귀 / 창 포커스 / Wi-Fi 재연결 시 자동 갱신
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
         renderDate();
         if (activeTab !== 'settings' && !activeModalMemberId && !isUserEditingInput()) {
-          loadFromServer();
+          refreshAllNow(false);
         }
       }
+    });
+
+    window.addEventListener('online', () => {
+      refreshAllNow(true);
     });
   </script>
 </body>

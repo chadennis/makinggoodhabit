@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+    <linearGradient id="bezel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="50%" stop-color="#b47b2b" />
+      <stop offset="100%" stop-color="#78350f" />
+    </linearGradient>
+    <radialGradient id="dial" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="75%" stop-color="#fef7e2" />
+      <stop offset="100%" stop-color="#fde68a" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="186" fill="url(#bezel)" />
+  <circle cx="256" cy="256" r="166" fill="url(#dial)" stroke="#92400e" stroke-width="4" />
+  <!-- 6 sector ticks -->
+  <g fill="#b45309">
+    <circle cx="256" cy="112" r="7" />
+    <circle cx="380.7" cy="184" r="7" />
+    <circle cx="380.7" cy="328" r="7" />
+    <circle cx="256" cy="400" r="7" />
+    <circle cx="131.3" cy="328" r="7" />
+    <circle cx="131.3" cy="184" r="7" />
+  </g>
+  <!-- 4 colorful family hands -->
+  <g stroke-linecap="round">
+    <!-- Dad (blue, 2 o'clock) -->
+    <line x1="256" y1="256" x2="342" y2="206" stroke="#2563eb" stroke-width="14" />
+    <circle cx="342" cy="206" r="18" fill="#2563eb" stroke="#ffffff" stroke-width="5" />
+    <!-- Mom (rose, 12 o'clock) -->
+    <line x1="256" y1="256" x2="256" y2="152" stroke="#e11d48" stroke-width="14" />
+    <circle cx="256" cy="152" r="18" fill="#e11d48" stroke="#ffffff" stroke-width="5" />
+    <!-- Suin (emerald, 6 o'clock) -->
+    <line x1="256" y1="256" x2="256" y2="348" stroke="#059669" stroke-width="14" />
+    <circle cx="256" cy="348" r="18" fill="#059669" stroke="#ffffff" stroke-width="5" />
+    <!-- Eunsu (amber, 10 o'clock) -->
+    <line x1="256" y1="256" x2="180" y2="212" stroke="#d97706" stroke-width="14" />
+    <circle cx="180" cy="212" r="18" fill="#d97706" stroke="#ffffff" stroke-width="5" />
+  </g>
+  <!-- Center brass pivot -->
+  <circle cx="256" cy="256" r="22" fill="#92400e" stroke="#fef3c7" stroke-width="5" />
+  <circle cx="256" cy="256" r="7" fill="#fef3c7" />
+</svg>
