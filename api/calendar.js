@@ -1,6 +1,4 @@
 const CALENDAR_SOURCES = [
-  { key: 'dad', label: '명호', envVar: 'CAL_URL_DAD' },
-  { key: 'mom', label: '현정', envVar: 'CAL_URL_MOM' },
   { key: 'family', label: '가족', envVar: 'CAL_URL_FAMILY' },
   { key: 'suin', label: '수인', envVar: 'CAL_URL_SUIN' },
   { key: 'eunsu', label: '은수', envVar: 'CAL_URL_EUNSU' }
