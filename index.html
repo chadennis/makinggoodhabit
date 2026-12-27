@@ -1,1157 +1,377 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-<title>좋은 습관 만들기 & 보상 상점 🏆</title>
-<style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#fff6e0;--card:#fffdf6;--ink:#2a2118;--sub:#6b5b48;--line:#2a2118;--hanja:#c8321e;--hist:#1f5fa8;--math:#6c5ce7;--shop:#e17055;--ok:#2e8b4f;--no:#c8321e;--gold:#f2b100;--key:#ff9f43}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1a14;--card:#2b241b;--ink:#f6ead2;--sub:#c4b494;--line:#f6ead2;--hanja:#ff7a63;--hist:#6fb0ff;--math:#a29bfe;--shop:#fab1a0;--ok:#5fd08a;--no:#ff7a63;--gold:#f2b100;--key:#ffa834}}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Jua","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:18px;line-height:1.5}
-main{max-width:640px;margin:0 auto;padding:16px 16px 40px}
-
-/* 상단 유저바 */
-.user-bar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 14px;margin-bottom:12px}
-.user-tag{display:flex;align-items:center;gap:6px;font-size:1.05rem;font-weight:bold}
-.user-btn{font:inherit;font-size:.9rem;background:none;border:1.5px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
-
-/* 메인 3개 탭 네비게이션 */
-.nav-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:16px}
-.tab-btn{font:inherit;font-size:1.05rem;padding:11px 6px;border:3px solid var(--line);border-radius:14px;background:var(--card);color:var(--sub);cursor:pointer;box-shadow:3px 3px 0 var(--line);transition:all .15s;text-align:center;white-space:nowrap}
-.tab-btn.active{background:var(--gold);color:var(--ink);box-shadow:1px 1px 0 var(--line);transform:translate(2px,2px);font-weight:bold}
-
-/* 상태 대시보드 카드 */
-.dash-card{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:18px;box-shadow:4px 4px 0 var(--line)}
-.dash-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.dash-date{font-size:1.05rem;color:var(--sub)}
-.dash-stats{display:flex;gap:8px;flex-wrap:wrap}
-.stat-pill{display:flex;align-items:center;gap:5px;background:var(--bg);border:2px solid var(--line);border-radius:99px;padding:4px 10px;font-size:.95rem;font-weight:bold}
-
-/* 섹션 타이틀 */
-.sec-title{display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px}
-.sec-title h2{font-size:1.4rem;margin:0}
-.sec-sub{font-size:.9rem;color:var(--sub)}
-
-/* 퀘스트 목록 */
-.quest-list{display:grid;gap:10px;margin-bottom:14px}
-.quest-item{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:2.5px solid var(--line);border-radius:14px;padding:12px 14px;transition:all .2s;box-shadow:2px 2px 0 var(--line)}
-.quest-item.done{background:#e8f8f0;border-color:var(--ok);opacity:0.85}
-.quest-left{display:flex;align-items:center;gap:12px;cursor:pointer;flex:1}
-.quest-check{width:26px;height:26px;border:2px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;background:white}
-.quest-item.done .quest-check{background:var(--ok);color:white;border-color:var(--ok)}
-.quest-text{font-size:1.15rem}
-.quest-item.done .quest-text{text-decoration:line-through;color:var(--sub)}
-.quest-reward{font-size:.9rem;color:var(--key);font-weight:bold;margin-left:auto;padding-right:10px}
-.del-btn{background:none;border:none;color:#a4b0be;cursor:pointer;font-size:1.1rem;padding:4px}
-.del-btn:hover{color:var(--no)}
-
-/* 퀘스트 직접 등록 폼 */
-.add-quest-box{display:flex;gap:8px;margin-bottom:20px}
-.quest-input{flex:1;padding:10px 14px;font:inherit;font-size:1.05rem;border:2.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);outline:none}
-.quest-input:focus{border-color:var(--gold)}
-.add-btn{background:var(--gold);color:var(--ink);border:2.5px solid var(--line);border-radius:12px;padding:0 18px;font:inherit;font-size:1.05rem;cursor:pointer;box-shadow:2px 2px 0 var(--line);white-space:nowrap}
-.add-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
-
-/* 퀴즈 메뉴 */
-.menu{display:grid;gap:12px}
-.big{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;box-shadow:4px 4px 0 var(--line);position:relative}
-.big:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--line)}
-.big b{display:block;font-size:1.3rem}
-.big span{color:var(--sub);font-size:.95rem}
-.big .k{font-size:2.2rem;float:right;line-height:1;margin-left:8px}
-.big .reward-tag{display:inline-block;background:#fff2e0;border:1.5px solid var(--key);border-radius:8px;padding:2px 8px;font-size:.85rem;color:#d35400;margin-top:6px;font-weight:bold}
-.hanja .k{color:var(--hanja)}.hist .k{color:var(--hist)}.math .k{color:var(--math)}
-
-/* 상점 그리드 & 아이템 카드 */
-.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
-.shop-card{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:14px 12px;text-align:center;box-shadow:3px 3px 0 var(--line);display:flex;flex-direction:column;justify-content:space-between}
-.shop-icon{font-size:2.6rem;margin-bottom:4px}
-.shop-title{font-size:1.15rem;font-weight:bold;margin-bottom:4px}
-.shop-desc{font-size:.85rem;color:var(--sub);margin-bottom:10px}
-.shop-buy-btn{background:var(--gold);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px 0;font:inherit;font-size:1rem;cursor:pointer;font-weight:bold;box-shadow:2px 2px 0 var(--line)}
-.shop-buy-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--line)}
-
-/* 보유 쿠폰함 */
-.coupon-box{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:16px;margin-bottom:20px;box-shadow:3px 3px 0 var(--line)}
-.coupon-list{display:grid;gap:10px;margin-top:10px}
-.coupon-item{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between}
-.coupon-info{display:flex;align-items:center;gap:10px}
-.coupon-icon{font-size:1.8rem}
-.coupon-title{font-weight:bold;font-size:1.05rem}
-.coupon-time{font-size:.8rem;color:var(--sub)}
-.use-btn{background:var(--ok);color:white;border:2px solid var(--line);border-radius:10px;padding:6px 14px;font:inherit;font-size:.95rem;cursor:pointer;font-weight:bold}
-.use-btn:active{transform:scale(0.96)}
-
-/* 현황 통계 */
-.stat-summary-grid{display:grid;grid-template-columns:repeat(3, 1fr);gap:10px;margin-bottom:20px}
-.summary-box{background:var(--card);border:2.5px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;box-shadow:2px 2px 0 var(--line)}
-.summary-val{font-size:1.6rem;font-weight:bold;color:var(--ink);margin-top:2px}
-.summary-lbl{font-size:.85rem;color:var(--sub)}
-.weekly-calendar{background:var(--card);border:3px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px;box-shadow:3px 3px 0 var(--line)}
-.week-grid{display:grid;grid-template-columns:repeat(7, 1fr);gap:6px;margin-top:10px;text-align:center}
-.day-col{display:flex;flex-direction:column;align-items:center;gap:4px}
-.day-name{font-size:.85rem;color:var(--sub)}
-.day-badge{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:.9rem;background:var(--bg)}
-.day-badge.today{border-color:var(--gold);border-width:3px}
-.day-badge.done{background:var(--ok);color:white;border-color:var(--ok)}
-.day-count{font-size:.75rem;color:var(--sub)}
-.history-item{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:.95rem}
-.history-left{display:flex;flex-direction:column}
-.history-mode{font-weight:bold}
-.history-time{font-size:.8rem;color:var(--sub)}
-.history-score{font-size:1.25rem;font-weight:bold;color:var(--ok)}
-.wrong-item{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}
-.wrong-q{font-weight:bold;margin-bottom:4px;font-size:1rem}
-.wrong-ans{color:var(--ok);font-size:.95rem}
-.wrong-badge{display:inline-block;background:#fed0d0;color:var(--no);border-radius:6px;padding:1px 6px;font-size:.75rem;font-weight:bold;margin-left:6px}
-
-/* 퀴즈 진행 게임 화면 */
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
-.pill{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:2px 12px;font-size:.95rem}
-.bar{height:12px;border:2px solid var(--line);border-radius:99px;background:var(--card);overflow:hidden;margin-bottom:18px}
-.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
-.q{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:18px;text-align:center;margin-bottom:14px}
-.q .glyph{font-size:min(5.5rem,13vw);line-height:1.1;font-family:"Noto Serif KR","Batang",serif}
-.q .txt{font-size:1.25rem}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.opt{font:inherit;font-size:1.15rem;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:14px;padding:12px 8px;cursor:pointer;min-height:56px}
-.opt.ok{background:var(--ok);color:#fff}.opt.no{background:var(--no);color:#fff}
-.opt:disabled{cursor:default}
-.hist-opts{grid-template-columns:1fr}
-.fb{margin-top:14px;padding:12px 14px;border-radius:14px;border:3px solid var(--line);background:var(--card);display:none}
-.fb.show{display:block}
-.next{margin-top:12px;font:inherit;font-size:1.2rem;background:var(--gold);color:#2a2118;border:3px solid var(--line);border-radius:14px;padding:10px 22px;cursor:pointer;box-shadow:3px 3px 0 var(--line)}
-.result{text-align:center}
-.stars{font-size:3rem;letter-spacing:4px}
-.back{font:inherit;background:none;border:none;color:var(--sub);cursor:pointer;text-decoration:underline;padding:4px}
-
-/* 모달 */
-.modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:99}
-.modal-box{background:var(--bg);border:3px solid var(--line);border-radius:20px;padding:22px;width:100%;max-width:440px;box-shadow:6px 6px 0 var(--line);max-height:85vh;overflow-y:auto}
-.modal-box h2{margin:0 0 12px;font-size:1.5rem}
-.modal-input{width:100%;padding:10px 14px;font:inherit;border:2px solid var(--line);border-radius:12px;margin:8px 0 16px;background:var(--card);color:var(--ink)}
-.hide{display:none !important}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 가족 습관 & 귀가 대시보드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  </style>
 </head>
-<body>
-<main>
-
-<div class="user-bar">
-  <div class="user-tag" id="userDisplay">👤 게스트</div>
-  <div style="display:flex;gap:6px">
-    <button class="user-btn" id="aiGenBtn" style="background:var(--gold);font-weight:bold" onclick="openAiModal()">✨ AI 문제 충전</button>
-    <button class="user-btn" id="loginBtn">로그인</button>
-  </div>
-</div>
-
-<!-- 탭 네비게이션: 도전 / 상점 / 현황 -->
-<nav class="nav-tabs">
-  <button class="tab-btn active" id="tabBtnHome" onclick="switchMainTab('home')">🏠 오늘의 도전</button>
-  <button class="tab-btn" id="tabBtnShop" onclick="switchMainTab('shop')">🛍️ 열쇠 상점</button>
-  <button class="tab-btn" id="tabBtnStats" onclick="switchMainTab('stats')">📊 성장 현황</button>
-</nav>
-
-<!-- 1. 메인 퀘스트 & 퀴즈 탭 -->
-<section id="viewHome">
-  <div class="dash-card">
-    <div class="dash-header">
-      <div class="dash-date" id="currentDateStr">오늘의 도전</div>
-      <div class="dash-stats">
-        <div class="stat-pill" title="보유 열쇠">🔑 <span id="keyCount">0</span>개</div>
-        <div class="stat-pill" title="오늘 모은 열쇠">⚡ 오늘 <span id="dailyKeyCount">0</span>/5</div>
-        <div class="stat-pill" title="연속 달성">🔥 <span id="streakCount">0</span>일</div>
-      </div>
-    </div>
-    <div style="font-size:.95rem;color:var(--sub)">
-      💡 <b>할 일 완료</b>와 <b>퀴즈 도전(70점 이상)</b>으로 열쇠를 모아 <b>상점</b>에서 원하는 보상으로 바꿔보세요!
-    </div>
-  </div>
-
-  <div class="sec-title">
-    <h2>🎯 오늘 내가 정한 퀘스트</h2>
-    <span class="sec-sub" id="questProgress">0개 완료</span>
-  </div>
-
-  <div class="quest-list" id="questList">
-    <div style="text-align:center;padding:16px;color:var(--sub)">퀘스트를 불러오는 중...</div>
-  </div>
-
-  <form class="add-quest-box" id="addQuestForm" onsubmit="handleCreateQuest(event)">
-    <input type="text" id="newQuestTitle" class="quest-input" placeholder="오늘 해낼 일을 적어보세요 (예: 수학 2장, 독서, 한자)" maxlength="40" required>
-    <button type="submit" class="add-btn">+ 퀘스트 추가</button>
-  </form>
-
-  <!-- 2. 도전 퀴즈 아레나 -->
-  <div class="sec-title" style="margin-top:28px">
-    <h2>🧮 반짝반짝 수학 퀴즈 <span style="font-size:.9rem;color:var(--math);font-weight:normal">(은수 추천 ⭐)</span></h2>
-    <span class="sec-sub">성공 시 🔑 +1</span>
-  </div>
-
-  <div class="menu" style="margin-bottom:24px">
-    <button class="big math" onclick="startQuizGame('math_mul')">
-      <span class="k">✖️</span>
-      <b>두 자리 수 곱셈 왕</b>
-      <span>두 자리 수와 두 자리 수의 곱셈 챌린지!</span>
-      <div class="reward-tag">🏆 70점 이상 시 🔑 +1</div>
-    </button>
-    <button class="big math" onclick="startQuizGame('math_div')">
-      <span class="k">➗</span>
-      <b>두 자리 나눗셈 마스터</b>
-      <span>두 자리 수를 한 자리 수로 쏙쏙 나누기!</span>
-      <div class="reward-tag">🏆 70점 이상 시 🔑 +1</div>
-    </button>
-  </div>
-
-  <div class="sec-title">
-    <h2>⚔️ 한자 & 세계사 퀴즈 <span style="font-size:.9rem;color:var(--hanja);font-weight:normal">(수인 추천 🏆)</span></h2>
-    <span class="sec-sub">성공 시 🔑 +1</span>
-  </div>
-
-  <div class="menu">
-    <button class="big hanja" onclick="startQuizGame('hanja1')">
-      <span class="k">字</span>
-      <b>구몬 B단계 복습</b>
-      <span>배운 한자 90자의 훈과 음 맞히기</span>
-      <div class="reward-tag">🏆 70점 이상 시 🔑 +1</div>
-    </button>
-    <button class="big hanja" onclick="startQuizGame('hanja2')">
-      <span class="k">漢</span>
-      <b>한자 모양 도전</b>
-      <span>비슷한 글자 구별하기, 글자 합쳐 만들기</span>
-      <div class="reward-tag">🏆 70점 이상 시 🔑 +1</div>
-    </button>
-    <button class="big hanja" onclick="startQuizGame('hanja3')">
-      <span class="k">級</span>
-      <b>한자 5급 도전 (150자)</b>
-      <span>대한검정회 5급 한자의 훈과 음 맞히기</span>
-      <div class="reward-tag">🏆 70점 이상 시 🔑 +1</div>
-    </button>
-    <button class="big hist" onclick="startQuizGame('hist')">
-      <span class="k">🌍</span>
-      <b>세계사 퀴즈</b>
-      <span>고대 문명부터 현대까지 사건과 인물 맞히기</span>
-      <div class="reward-tag">🏆 70점 이상 시 🔑 +1</div>
-    </button>
-  </div>
-  <p class="sub" id="best" style="margin-top:20px;text-align:center"></p>
-</section>
-
-<!-- 2. 열쇠 상점 탭 -->
-<section id="viewShop" class="hide">
-  <div class="dash-card" style="background:#fff7f2;border-color:var(--shop)">
-    <div style="display:flex;justify-content:space-between;align-items:center">
+<body class="bg-amber-50/60 text-slate-800 min-h-screen pb-16">
+  <div class="max-w-3xl mx-auto px-4 py-6 space-y-6">
+    <!-- 헤더 -->
+    <header class="flex items-center justify-between bg-white rounded-2xl p-4 shadow-sm border border-amber-100">
       <div>
-        <h2 style="font-size:1.35rem;margin:0 0 4px;color:var(--shop)">🛍️ 열쇠 보상 상점</h2>
-        <span style="font-size:.9rem;color:var(--sub)">열쇠로 원하는 보상 쿠폰을 교환하세요!</span>
+        <h1 class="text-xl font-bold text-slate-800">🏡 우리 가족 대시보드</h1>
+        <p class="text-xs text-slate-500 mt-0.5" id="today-date"></p>
       </div>
-      <div class="stat-pill" style="font-size:1.15rem;padding:6px 14px;background:white">
-        내 열쇠: <b id="shopKeyCount" style="color:var(--key);margin-left:4px">0</b>🔑
+      <div class="text-right">
+        <span id="sync-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+          연결 중...
+        </span>
       </div>
-    </div>
-  </div>
+    </header>
 
-  <div class="sec-title">
-    <h2>🎁 교환 가능한 보상</h2>
-    <span class="sec-sub">엄마아빠 공인 쿠폰!</span>
-  </div>
-
-  <div class="shop-grid">
-    <div class="shop-card">
-      <div>
-        <div class="shop-icon">🎮</div>
-        <div class="shop-title">게임 1시간 이용권</div>
-        <div class="shop-desc">닌텐도/모바일 게임 자유 시간!</div>
+    <!-- 가족 귀가 시간 보드 -->
+    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold flex items-center gap-2">🏠 가족 귀가 보드</h2>
+        <button onclick="loadFromServer()" class="text-xs text-amber-600 hover:underline font-medium">🔄 새로고침</button>
       </div>
-      <button class="shop-buy-btn" onclick="buyReward('게임 1시간 이용권', '🎮', 3)">🔑 3개로 교환</button>
-    </div>
+      <div id="family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
 
-    <div class="shop-card">
-      <div>
-        <div class="shop-icon">📺</div>
-        <div class="shop-title">영상 1시간 시청권</div>
-        <div class="shop-desc">유튜브 또는 좋아하는 만화 시청!</div>
+    <!-- 아이들 습관 체크 -->
+    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold flex items-center gap-2">✨ 아이들 습관 체크</h2>
+        <div class="flex gap-1.5" id="kid-tabs"></div>
       </div>
-      <button class="shop-buy-btn" onclick="buyReward('영상 1시간 시청권', '📺', 3)">🔑 3개로 교환</button>
-    </div>
 
-    <div class="shop-card">
-      <div>
-        <div class="shop-icon">🍦</div>
-        <div class="shop-title">특별 간식 교환권</div>
-        <div class="shop-desc">아이스크림이나 맛있는 간식 냠냠!</div>
-      </div>
-      <button class="shop-buy-btn" onclick="buyReward('특별 간식 교환권', '🍦', 2)">🔑 2개로 교환</button>
-    </div>
-
-    <div class="shop-card">
-      <div>
-        <div class="shop-icon">🌙</div>
-        <div class="shop-title">30분 늦게 자기</div>
-        <div class="shop-desc">금요일이나 주말 밤 30분 연장!</div>
-      </div>
-      <button class="shop-buy-btn" onclick="buyReward('30분 늦게 자기', '🌙', 2)">🔑 2개로 교환</button>
-    </div>
-
-    <div class="shop-card" style="grid-column: span 2">
-      <div>
-        <div class="shop-icon">🎲</div>
-        <div class="shop-title">엄마아빠 소원권 (스페셜)</div>
-        <div class="shop-desc">부모님과 보드게임 한판 또는 원하는 선물 약속!</div>
-      </div>
-      <button class="shop-buy-btn" onclick="buyReward('엄마아빠 소원권', '🎲', 4)">🔑 4개로 교환</button>
-    </div>
-  </div>
-
-  <div class="coupon-box">
-    <div style="font-weight:bold;font-size:1.15rem;display:flex;align-items:center;gap:6px">
-      <span>🎟️ 내 보관함 (미사용 쿠폰)</span>
-      <span id="couponCount" style="color:var(--ok);font-size:1rem">(0장)</span>
-    </div>
-    <div style="font-size:.85rem;color:var(--sub);margin-top:2px">사용할 때 부모님께 보여드리고 [사용하기]를 누르세요.</div>
-    
-    <div class="coupon-list" id="myCouponList">
-      <div style="text-align:center;padding:16px;color:var(--sub)">보관 중인 쿠폰이 없어요.</div>
-    </div>
-  </div>
-</section>
-
-<!-- 3. 성장 현황 탭 -->
-<section id="viewStats" class="hide">
-  <div class="stat-summary-grid">
-    <div class="summary-box">
-      <div class="summary-lbl">보유 열쇠</div>
-      <div class="summary-val" style="color:var(--key)"><span id="statKeys">0</span>🔑</div>
-    </div>
-    <div class="summary-box">
-      <div class="summary-lbl">연속 실천</div>
-      <div class="summary-val" style="color:var(--no)"><span id="statStreak">0</span>일</div>
-    </div>
-    <div class="summary-box">
-      <div class="summary-lbl">퀴즈 완주</div>
-      <div class="summary-val" style="color:var(--ok)"><span id="statTotalQuiz">0</span>회</div>
-    </div>
-  </div>
-
-  <div class="weekly-calendar">
-    <div style="font-weight:bold;font-size:1.1rem;margin-bottom:4px">📅 최근 7일 퀘스트 실천 현황</div>
-    <div style="font-size:.85rem;color:var(--sub)">하루 1개 이상 퀘스트를 완료하면 도장이 쾅 찍혀요!</div>
-    <div class="week-grid" id="weeklyGrid"></div>
-  </div>
-
-  <div class="sec-title">
-    <h2>🏆 최근 퀴즈 도전 기록</h2>
-    <span class="sec-sub">최근 10판</span>
-  </div>
-  <div id="quizHistoryList">
-    <div style="text-align:center;padding:16px;color:var(--sub)">기록을 불러오는 중...</div>
-  </div>
-
-  <div class="sec-title" style="margin-top:24px">
-    <h2>📖 자주 헷갈린 오답 랭킹</h2>
-    <span class="sec-sub">복습하고 완벽 정복!</span>
-  </div>
-  <div id="wrongRankingList">
-    <div style="text-align:center;padding:16px;color:var(--sub)">오답 기록을 분석하는 중...</div>
-  </div>
-</section>
-
-<!-- 퀴즈 게임 화면 -->
-<section id="game" class="hide">
-  <div class="top">
-    <button class="back" id="quit">← 나가기</button>
-    <span class="pill" id="score">0점</span>
-    <span class="pill" id="combo"></span>
-  </div>
-  <div class="bar"><i id="prog"></i></div>
-  <div class="q" id="qbox"></div>
-  <div class="opts" id="opts"></div>
-  <div class="fb" id="fb"></div>
-  <div style="text-align:center"><button class="next hide" id="next">다음 문제</button></div>
-</section>
-
-<!-- 결과 화면 -->
-<section id="end" class="hide result">
-  <div class="stars" id="stars"></div>
-  <h1 id="endt"></h1>
-  <p class="sub" id="endp"></p>
-  <button class="next" id="again">다시 도전</button>
-  <button class="next" id="home2" style="background:var(--card);color:var(--ink)">처음으로</button>
-</section>
-
-<!-- AI 퀴즈 생성 모달 -->
-<div id="aiModal" class="modal hide">
-  <div class="modal-box" style="max-width:500px">
-    <h2>✨ Gemini AI 퀴즈 자동 충전</h2>
-    <p class="sub" style="margin-bottom:12px">Gemini 2.5 Flash가 새로운 퀴즈를 만들어 DB에 채워줍니다.</p>
-    
-    <label style="font-size:.95rem"><b>빠른 추천 템플릿:</b></label>
-    <select id="aiPresetSelect" class="modal-input" onchange="applyAiPreset()">
-      <option value="">-- 맞춤 프리셋 선택 --</option>
-      <optgroup label="🦁 수인 (10세 / 초4)">
-        <option value="suin_hist">초등 4학년 한국사 · 세계사 이야기 (10문제)</option>
-        <option value="suin_hanja_b">구몬 B단계 한자 & 실생활 단어 (10문제)</option>
-        <option value="suin_hanja_5">대한검정회 5급 한자 도전 (10문제)</option>
-      </optgroup>
-      <optgroup label="🐰 은수 (6세 / 연산 영재)">
-        <option value="eunsu_mul">두 자리 수 곱셈 스피드 퀴즈 (10문제)</option>
-        <option value="eunsu_div">두 자리 나누기 한 자리 쏙쏙 나눗셈 (10문제)</option>
-        <option value="eunsu_story">은수를 위한 재미있는 수학 문장제 (10문제)</option>
-      </optgroup>
-      <option value="custom">✏️ 직접 주제 입력하기</option>
-    </select>
-
-    <div id="aiCustomFields">
-      <label style="font-size:.95rem"><b>퀴즈 모드:</b></label>
-      <select id="aiModeSelect" class="modal-input">
-        <option value="math_mul">✖️ 두 자리 곱셈 (math_mul)</option>
-        <option value="math_div">➗ 두 자리 나눗셈 (math_div)</option>
-        <option value="hist">🌍 세계사 / 한국사 (hist)</option>
-        <option value="hanja1">字 구몬 B단계 한자 (hanja1)</option>
-        <option value="hanja3">級 한자 5급 (hanja3)</option>
-      </select>
-
-      <label style="font-size:.95rem"><b>상세 주제 / 내용:</b></label>
-      <input type="text" id="aiTopicInput" class="modal-input" placeholder="예: 조선 세종대왕의 발명품, 12단~19단 곱셈" maxlength="60">
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="flex items-center justify-between bg-amber-50 rounded-xl px-4 py-3">
         <div>
-          <label style="font-size:.95rem"><b>대상 연령:</b></label>
-          <input type="number" id="aiAgeInput" class="modal-input" value="10" min="5" max="15">
+          <p class="text-xs text-slate-500" id="kid-progress-label">오늘의 달성률</p>
+          <p class="text-lg font-bold text-amber-700" id="kid-progress-value">0%</p>
         </div>
-        <div>
-          <label style="font-size:.95rem"><b>출제 문제 수:</b></label>
-          <select id="aiCountSelect" class="modal-input">
-            <option value="5">5문제</option>
-            <option value="10" selected>10문제</option>
-            <option value="15">15문제</option>
-          </select>
+        <div class="text-right">
+          <p class="text-xs text-slate-500">모은 별</p>
+          <p class="text-lg font-bold text-amber-600">⭐ <span id="kid-stars">0</span>개</p>
         </div>
       </div>
-    </div>
 
-    <div id="aiLoading" class="hide" style="text-align:center;padding:12px;background:var(--bg);border-radius:12px;margin:10px 0;border:2px dashed var(--line)">
-      <div style="font-size:1.6rem">🤖 ⚡</div>
-      <div style="font-weight:bold;margin-top:4px">Gemini가 문제를 출제하는 중입니다...</div>
-      <div style="font-size:.85rem;color:var(--sub)">약 3~5초 후 DB에 자동으로 적재됩니다.</div>
-    </div>
+      <div id="habit-list" class="space-y-2"></div>
 
-    <div style="display:flex;gap:8px;margin-top:12px">
-      <button class="next" id="aiSubmitBtn" style="flex:1;margin-top:0" onclick="handleGenerateQuiz()">✨ 퀴즈 생성 & DB 충전</button>
-      <button class="next" style="background:var(--card);color:var(--ink);margin-top:0" onclick="closeModal('aiModal')">닫기</button>
-    </div>
+      <form id="add-habit-form" class="flex gap-2 pt-2">
+        <input
+          id="new-habit-input"
+          type="text"
+          placeholder="새 습관 추가 (예: 책 10분 읽기)"
+          class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+        />
+        <button
+          type="submit"
+          class="bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold px-4 py-2 rounded-xl transition"
+        >
+          추가
+        </button>
+      </form>
+    </section>
+
+    <!-- Gemini AI 가족 도우미 -->
+    <section class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
+      <h2 class="text-lg font-bold flex items-center gap-2">🤖 Gemini 가족 도우미</h2>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="askQuick('dinner')" class="text-xs bg-slate-100 hover:bg-amber-100 px-3 py-1.5 rounded-full font-medium transition">
+          🍚 오늘 저녁 메뉴 추천
+        </button>
+        <button onclick="askQuick('praise')" class="text-xs bg-slate-100 hover:bg-amber-100 px-3 py-1.5 rounded-full font-medium transition">
+          👏 아이들 칭찬 메시지
+        </button>
+        <button onclick="askQuick('quiz')" class="text-xs bg-slate-100 hover:bg-amber-100 px-3 py-1.5 rounded-full font-medium transition">
+          🎲 가족 미니 퀴즈
+        </button>
+      </div>
+      <div class="flex gap-2">
+        <input
+          id="ai-prompt"
+          type="text"
+          placeholder="궁금한 점을 물어보세요..."
+          class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+        />
+        <button
+          id="ai-send-btn"
+          onclick="askGemini()"
+          class="bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition"
+        >
+          질문
+        </button>
+      </div>
+      <div id="ai-response" class="hidden bg-slate-50 rounded-xl p-4 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed border border-slate-100"></div>
+    </section>
   </div>
-</div>
 
-</main>
-
-<!-- 로그인 모달 -->
-<div id="loginModal" class="modal hide">
-  <div class="modal-box">
-    <h2>프로필 선택 🌟</h2>
-    <p class="sub" style="margin-bottom:8px">수인/은수는 비밀번호를, 손님은 이름을 적어주세요.</p>
-    <label style="font-size:.95rem"><b>역할 선택:</b></label>
-    <select id="roleSelect" class="modal-input" onchange="togglePinInput()">
-      <option value="guest">체험 손님 (게스트)</option>
-      <option value="suin">🦁 수인 (비밀번호 필요)</option>
-      <option value="eunsu">🐰 은수 (비밀번호 필요)</option>
-    </select>
-    
-    <div id="guestField">
-      <label style="font-size:.95rem"><b>손님 닉네임:</b></label>
-      <input type="text" id="guestNameInput" class="modal-input" placeholder="이름을 입력해 주세요" maxlength="10">
-    </div>
-
-    <div id="pinField" class="hide">
-      <label style="font-size:.95rem"><b id="pinLabel">비밀번호:</b></label>
-      <input type="password" id="pinInput" class="modal-input" placeholder="4자리 숫자" maxlength="4" inputmode="numeric">
-    </div>
-
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="next" style="flex:1;margin-top:0" onclick="applyLogin()">확인</button>
-      <button class="next" style="background:var(--card);color:var(--ink);margin-top:0" onclick="closeModal('loginModal')">취소</button>
-    </div>
-  </div>
-</div>
-
-<script>
-function $(id) { return document.getElementById(id); }
-function store(k, v) {
-  try {
-    if (v === undefined) return JSON.parse(localStorage.getItem(k));
-    localStorage.setItem(k, JSON.stringify(v));
-  } catch (e) {
-    return null;
-  }
-}
-const shuffle = a => {
-  a = [...a];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.random() * (i + 1) | 0;
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
-
-const PINS = { suin: "2017", eunsu: "2021" };
-let currentUser = store("activeUser") || { role: "guest", name: "게스트" };
-let currentHabits = [];
-let currentCoupons = [];
-let weeklyStatsData = [];
-let playerKeys = 0;
-let dailyKeysEarned = 0;
-let playerStreak = 0;
-
-const now = new Date();
-const days = ["일", "월", "화", "수", "목", "금", "토"];
-$("currentDateStr").textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 (${days[now.getDay()]}요일)`;
-
-function isMember(u) { return u && (u.role === "suin" || u.role === "eunsu"); }
-
-function updateUserBar() {
-  if (currentUser.role === "suin") {
-    $("userDisplay").textContent = "🦁 수인";
-  } else if (currentUser.role === "eunsu") {
-    $("userDisplay").textContent = "🐰 은수";
-  } else {
-    $("userDisplay").textContent = `👤 ${currentUser.name}`;
-  }
-  $("loginBtn").textContent = isMember(currentUser) ? "로그아웃" : "사용자 변경";
-}
-
-function switchMainTab(tab) {
-  $("tabBtnHome").classList.toggle("active", tab === 'home');
-  $("tabBtnShop").classList.toggle("active", tab === 'shop');
-  $("tabBtnStats").classList.toggle("active", tab === 'stats');
-
-  $("viewHome").classList.toggle("hide", tab !== 'home');
-  $("viewShop").classList.toggle("hide", tab !== 'shop');
-  $("viewStats").classList.toggle("hide", tab !== 'stats');
-
-  if (tab === 'shop') renderCoupons();
-  if (tab === 'stats') loadStatsView();
-}
-
-$("loginBtn").onclick = () => {
-  if (isMember(currentUser)) {
-    currentUser = { role: "guest", name: "게스트" };
-    store("activeUser", currentUser);
-    updateUserBar();
-    loadDashboard();
-  } else {
-    $("loginModal").classList.remove("hide");
-    togglePinInput();
-  }
-};
-
-function togglePinInput() {
-  const role = $("roleSelect").value;
-  if (role === "suin" || role === "eunsu") {
-    $("guestField").classList.add("hide");
-    $("pinField").classList.remove("hide");
-    $("pinLabel").textContent = (role === "suin") ? "수인이 4자리 비밀번호:" : "은수 4자리 비밀번호:";
-    $("pinInput").value = "";
-    $("pinInput").focus();
-  } else {
-    $("guestField").classList.remove("hide");
-    $("pinField").classList.add("hide");
-    $("guestNameInput").focus();
-  }
-}
-
-function applyLogin() {
-  const role = $("roleSelect").value;
-  if (role === "suin" || role === "eunsu") {
-    const pin = $("pinInput").value;
-    if (pin === PINS[role]) {
-      currentUser = { role, name: role === "suin" ? "수인" : "은수" };
-      store("activeUser", currentUser);
-      closeModal('loginModal');
-      $("pinInput").value = "";
-      updateUserBar();
-      loadDashboard();
-    } else {
-      alert("비밀번호가 일치하지 않아요!");
-      $("pinInput").value = "";
-      $("pinInput").focus();
-    }
-  } else {
-    currentUser = { role: "guest", name: $("guestNameInput").value.trim() || "게스트" };
-    store("activeUser", currentUser);
-    closeModal('loginModal');
-    updateUserBar();
-    loadDashboard();
-  }
-}
-
-function closeModal(id) { $(id).classList.add("hide"); }
-
-// ===== 대시보드 로드 (할 일, 쿠폰, 열쇠) =====
-async function loadDashboard() {
-  showBest();
-  if (!isMember(currentUser)) {
-    currentHabits = store(`localHabits_${currentUser.name}`) || [
-      { id: 1, title: "오늘 책 20분 읽기", completed: false },
-      { id: 2, title: "방 깨끗이 정돈하기", completed: false }
-    ];
-    playerKeys = store(`localKeys_${currentUser.name}`) || 3;
-    dailyKeysEarned = store(`localDailyKeys_${currentUser.name}`) || 1;
-    playerStreak = 1;
-    currentCoupons = store(`localCoupons_${currentUser.name}`) || [];
-    renderDashboardUI();
-    return;
-  }
-
-  try {
-    const res = await fetch(`/api/habits?player=${encodeURIComponent(currentUser.name)}`);
-    const data = await res.json();
-    currentHabits = data.habits || [];
-    playerKeys = data.status?.keys || 0;
-    dailyKeysEarned = data.status?.daily_keys_earned || 0;
-    playerStreak = data.status?.streak || 0;
-    currentCoupons = data.coupons || [];
-    weeklyStatsData = data.weeklyStats || [];
-    renderDashboardUI();
-  } catch (e) {
-    $("questList").innerHTML = `<div style="text-align:center;color:var(--no);padding:14px">데이터 불러오기 실패</div>`;
-  }
-}
-
-function renderDashboardUI() {
-  $("keyCount").textContent = playerKeys;
-  $("dailyKeyCount").textContent = dailyKeysEarned;
-  $("streakCount").textContent = playerStreak;
-  $("shopKeyCount").textContent = playerKeys;
-
-  const doneCount = currentHabits.filter(h => h.completed).length;
-  $("questProgress").textContent = `${doneCount} / ${currentHabits.length} 완료`;
-
-  const listEl = $("questList");
-  if (currentHabits.length === 0) {
-    listEl.innerHTML = `<div style="text-align:center;padding:18px;color:var(--sub)">등록된 오늘의 퀘스트가 없어요.<br>아래에서 해낼 일을 직접 추가해 보세요! ✍️</div>`;
-  } else {
-    listEl.innerHTML = "";
-    currentHabits.forEach(h => {
-      const item = document.createElement("div");
-      item.className = `quest-item ${h.completed ? 'done' : ''}`;
-      item.innerHTML = `
-        <div class="quest-left" onclick="toggleHabit(${h.id})">
-          <div class="quest-check">${h.completed ? '✓' : ''}</div>
-          <span class="quest-text">${h.title}</span>
-        </div>
-        <span class="quest-reward">${h.completed ? '완료! 🔑' : '+1 🔑'}</span>
-        <button class="del-btn" title="삭제" onclick="deleteHabit(${h.id})">✕</button>
-      `;
-      listEl.appendChild(item);
-    });
-  }
-
-  renderCoupons();
-}
-
-async function handleCreateQuest(e) {
-  e.preventDefault();
-  const input = $("newQuestTitle");
-  const title = input.value.trim();
-  if (!title) return;
-
-  if (!isMember(currentUser)) {
-    currentHabits.push({ id: Date.now(), title, completed: false });
-    store(`localHabits_${currentUser.name}`, currentHabits);
-    input.value = "";
-    renderDashboardUI();
-    return;
-  }
-
-  try {
-    const res = await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "create", player: currentUser.name, title })
-    });
-    if (res.ok) {
-      input.value = "";
-      loadDashboard();
-    }
-  } catch (err) { alert("퀘스트 등록 실패"); }
-}
-
-async function toggleHabit(id) {
-  if (!isMember(currentUser)) {
-    const h = currentHabits.find(x => x.id === id);
-    if (h) {
-      h.completed = !h.completed;
-      if (h.completed) {
-        if (dailyKeysEarned < 5) {
-          playerKeys++;
-          dailyKeysEarned++;
-          if (typeof confetti === 'function') confetti({ particleCount: 60, spread: 60 });
-        } else {
-          alert("오늘의 열쇠 획득 한도(5개)에 도달했어요! 멋져요!");
+  <script>
+    const defaultState = {
+      family: [
+        { id: 'dad', name: '명호 (아빠)', emoji: '👨', status: '외출 중', eta: '18:30', memo: '운동 후 귀가 예정' },
+        { id: 'mom', name: '현정 (엄마)', emoji: '👩', status: '집', eta: '-', memo: '작업 중' },
+        { id: 'suin', name: '수인', emoji: '👦', status: '학교/학원', eta: '17:00', memo: '수영 수업 후' },
+        { id: 'eunsu', name: '은수', emoji: '👧', status: '유치원/집', eta: '16:00', memo: '' }
+      ],
+      activeKid: 'suin',
+      kids: {
+        suin: {
+          name: '수인',
+          stars: 12,
+          habits: [
+            { id: 's1', title: '양치질 꼼꼼히 하기', done: false },
+            { id: 's2', title: '구몬 숙제 끝내기', done: false },
+            { id: 's3', title: '책 20분 읽기', done: false },
+            { id: 's4', title: '스스로 가방 정리', done: false }
+          ]
+        },
+        eunsu: {
+          name: '은수',
+          stars: 9,
+          habits: [
+            { id: 'e1', title: '장난감 스스로 정리', done: false },
+            { id: 'e2', title: '양치질 잘 하기', done: false },
+            { id: 'e3', title: '밥 골고루 먹기', done: false }
+          ]
         }
-      } else {
-        playerKeys = Math.max(0, playerKeys - 1);
-        dailyKeysEarned = Math.max(0, dailyKeysEarned - 1);
       }
-      store(`localHabits_${currentUser.name}`, currentHabits);
-      store(`localKeys_${currentUser.name}`, playerKeys);
-      store(`localDailyKeys_${currentUser.name}`, dailyKeysEarned);
-      renderDashboardUI();
+    };
+
+    let state = defaultState;
+
+    function setSyncBadge(text, ok = true) {
+      const el = document.getElementById('sync-badge');
+      el.textContent = text;
+      el.className = ok
+        ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800'
+        : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-100 text-rose-700';
     }
-    return;
-  }
 
-  try {
-    const res = await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "toggle", player: currentUser.name, habit_id: id })
-    });
-    const result = await res.json();
-    if (result.completed && result.keyChange > 0 && typeof confetti === 'function') {
-      confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
-    } else if (result.limitReached) {
-      alert("오늘 열쇠 획득 한도(5개)를 모두 채웠어요! 퀘스트 완료는 기록됩니다.");
+    async function loadFromServer() {
+      try {
+        const res = await fetch('/api/family');
+        if (!res.ok) throw new Error('DB 불러오기 실패');
+        const data = await res.json();
+        if (data && data.family && data.kids) {
+          state = data;
+        }
+        setSyncBadge('☁️ 가족 실시간 연동됨', true);
+      } catch (err) {
+        setSyncBadge('오프라인 모드', false);
+      }
+      render();
     }
-    loadDashboard();
-  } catch (err) { alert("상태 변경 실패"); }
-}
 
-async function deleteHabit(id) {
-  if (!confirm("이 퀘스트를 삭제할까요?")) return;
-  if (!isMember(currentUser)) {
-    currentHabits = currentHabits.filter(x => x.id !== id);
-    store(`localHabits_${currentUser.name}`, currentHabits);
-    renderDashboardUI();
-    return;
-  }
-  try {
-    await fetch(`/api/habits?id=${id}&player=${encodeURIComponent(currentUser.name)}`, { method: "DELETE" });
-    loadDashboard();
-  } catch (err) { alert("삭제 실패"); }
-}
-
-// ===== 상점 보상 구매 및 쿠폰 사용 =====
-async function buyReward(title, icon, cost) {
-  if (playerKeys < cost) {
-    alert(`🔑 열쇠가 부족해요! (필요: ${cost}개 / 보유: ${playerKeys}개)\n할 일과 퀴즈로 열쇠를 더 모아보세요.`);
-    return;
-  }
-
-  if (!confirm(`🔑 열쇠 ${cost}개로 [${title}]을(를) 교환할까요?`)) return;
-
-  if (!isMember(currentUser)) {
-    playerKeys -= cost;
-    currentCoupons.unshift({ id: Date.now(), title, icon, cost, created_at: new Date().toISOString() });
-    store(`localKeys_${currentUser.name}`, playerKeys);
-    store(`localCoupons_${currentUser.name}`, currentCoupons);
-    alert(`🎉 [${title}] 교환 완료! 내 보관함에 쿠폰이 쏙 들어갔어요.`);
-    if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 80 });
-    renderDashboardUI();
-    return;
-  }
-
-  try {
-    const res = await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "buy_reward", player: currentUser.name, title, icon, cost })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error || "교환 실패");
-      return;
+    async function save() {
+      render();
+      setSyncBadge('저장 중...', true);
+      try {
+        const res = await fetch('/api/family', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error('저장 실패');
+        setSyncBadge('☁️ 가족 실시간 연동됨', true);
+      } catch (err) {
+        setSyncBadge('저장 오류', false);
+      }
     }
-    alert(`🎉 [${title}] 교환 완료! 내 보관함에 쿠폰이 쏙 들어갔어요.`);
-    if (typeof confetti === 'function') confetti({ particleCount: 80, spread: 80 });
-    loadDashboard();
-  } catch (e) { alert("서버 통신 오류"); }
-}
 
-function renderCoupons() {
-  const box = $("myCouponList");
-  $("couponCount").textContent = `(${currentCoupons.length}장)`;
-
-  if (currentCoupons.length === 0) {
-    box.innerHTML = `<div style="text-align:center;padding:16px;color:var(--sub)">보관 중인 미사용 쿠폰이 없어요.</div>`;
-    return;
-  }
-
-  box.innerHTML = "";
-  currentCoupons.forEach(c => {
-    const item = document.createElement("div");
-    item.className = "coupon-item";
-    const d = new Date(c.created_at);
-    const dateStr = `${d.getMonth()+1}/${d.getDate()} 교환`;
-    item.innerHTML = `
-      <div class="coupon-info">
-        <span class="coupon-icon">${c.icon}</span>
-        <div>
-          <div class="coupon-title">${c.title}</div>
-          <div class="coupon-time">${dateStr}</div>
-        </div>
-      </div>
-      <button class="use-btn" onclick="useCoupon(${c.id}, '${c.title}')">사용하기</button>
-    `;
-    box.appendChild(item);
-  });
-}
-
-async function useCoupon(couponId, title) {
-  if (!confirm(`엄마나 아빠에게 [${title}] 쿠폰을 보여드렸나요?\n확인을 누르면 쿠폰이 사용 완료 처리됩니다.`)) return;
-
-  if (!isMember(currentUser)) {
-    currentCoupons = currentCoupons.filter(c => c.id !== couponId);
-    store(`localCoupons_${currentUser.name}`, currentCoupons);
-    alert(`✨ [${title}] 쿠폰을 사용했습니다! 즐거운 시간 보내세요!`);
-    renderDashboardUI();
-    return;
-  }
-
-  try {
-    const res = await fetch("/api/habits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "use_coupon", player: currentUser.name, coupon_id: couponId })
-    });
-    if (res.ok) {
-      alert(`✨ [${title}] 쿠폰을 사용했습니다! 즐거운 시간 보내세요!`);
-      loadDashboard();
+    function formatNow() {
+      const now = new Date();
+      return now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
     }
-  } catch (e) { alert("쿠폰 사용 실패"); }
-}
 
-// ===== 현황 대시보드 로드 =====
-async function loadStatsView() {
-  $("statKeys").textContent = playerKeys;
-  $("statStreak").textContent = playerStreak;
-  renderWeeklyCalendar();
+    function renderDate() {
+      const now = new Date();
+      document.getElementById('today-date').textContent = now.toLocaleDateString('ko-KR', {
+        year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+      });
+    }
 
-  const histListEl = $("quizHistoryList");
-  const wrongListEl = $("wrongRankingList");
-  histListEl.innerHTML = `<div style="text-align:center;padding:12px;color:var(--sub)">기록을 불러오는 중...</div>`;
-  wrongListEl.innerHTML = `<div style="text-align:center;padding:12px;color:var(--sub)">오답을 분석하는 중...</div>`;
+    function markArrived(id) {
+      const member = state.family.find(m => m.id === id);
+      if (!member) return;
+      if (member.status === '집 도착!' || member.status === '집') {
+        member.status = '외출 중';
+      } else {
+        member.status = '집 도착!';
+        member.eta = formatNow();
+      }
+      save();
+    }
 
-  try {
-    const res = await fetch(`/api/attempts?player=${encodeURIComponent(currentUser.name)}`);
-    const data = await res.json();
-    const recent = data.recent || [];
-    const wrong = data.wrong || [];
+    function updateEta(id, val) {
+      const member = state.family.find(m => m.id === id);
+      if (!member) return;
+      member.eta = val;
+      save();
+    }
 
-    $("statTotalQuiz").textContent = recent.length;
+    function updateMemo(id, val) {
+      const member = state.family.find(m => m.id === id);
+      if (!member) return;
+      member.memo = val;
+      save();
+    }
 
-    if (recent.length === 0) {
-      histListEl.innerHTML = `<div style="text-align:center;padding:14px;color:var(--sub)">아직 도전한 퀴즈 기록이 없어요.</div>`;
-    } else {
-      histListEl.innerHTML = "";
-      recent.slice(0, 10).forEach(r => {
-        const item = document.createElement("div");
-        item.className = "history-item";
-        const d = new Date(r.created_at);
-        const timeStr = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-        item.innerHTML = `
-          <div class="history-left">
-            <span class="history-mode">${NAMES[r.mode] || r.mode}</span>
-            <span class="history-time">${timeStr}</span>
+    function renderFamily() {
+      const grid = document.getElementById('family-grid');
+      grid.innerHTML = state.family.map(m => {
+        const isHome = m.status === '집 도착!' || m.status === '집';
+        return `
+          <div class="rounded-xl p-3.5 border ${isHome ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200'} space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="font-semibold text-sm flex items-center gap-1.5">
+                <span>${m.emoji}</span>
+                <span>${m.name}</span>
+              </div>
+              <button
+                onclick="markArrived('${m.id}')"
+                class="text-xs px-2.5 py-1 rounded-full font-semibold transition ${isHome ? 'bg-emerald-500 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-amber-100'}"
+              >
+                ${isHome ? '도착 완료 ✓' : '도착 처리'}
+              </button>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-500 shrink-0">예상/도착</span>
+              <input
+                type="text"
+                value="${m.eta}"
+                onchange="updateEta('${m.id}', this.value)"
+                class="w-20 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs"
+              />
+              <input
+                type="text"
+                value="${m.memo}"
+                placeholder="한 줄 메모"
+                onchange="updateMemo('${m.id}', this.value)"
+                class="flex-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs"
+              />
+            </div>
           </div>
-          <div class="history-score">${r.score}점 <span style="font-size:.85rem;color:var(--sub)">/ ${r.total * 10}</span></div>
         `;
-        histListEl.appendChild(item);
-      });
+      }).join('');
     }
 
-    if (wrong.length === 0) {
-      wrongListEl.innerHTML = `<div style="text-align:center;padding:14px;color:var(--ok)">🎉 틀린 문제가 없어요! 완벽합니다.</div>`;
-    } else {
-      wrongListEl.innerHTML = "";
-      wrong.slice(0, 15).forEach(w => {
-        const item = document.createElement("div");
-        item.className = "wrong-item";
-        item.innerHTML = `
-          <div class="wrong-q">${w.question} <span class="wrong-badge">${w.misses}회 오답</span></div>
-          <div class="wrong-ans">정답: <b>${w.answer}</b></div>
+    function switchKid(kidKey) {
+      state.activeKid = kidKey;
+      save();
+    }
+
+    function toggleHabit(habitId) {
+      const kid = state.kids[state.activeKid];
+      const h = kid.habits.find(item => item.id === habitId);
+      if (!h) return;
+      h.done = !h.done;
+      kid.stars = Math.max(0, kid.stars + (h.done ? 1 : -1));
+      save();
+    }
+
+    function deleteHabit(habitId) {
+      const kid = state.kids[state.activeKid];
+      kid.habits = kid.habits.filter(item => item.id !== habitId);
+      save();
+    }
+
+    function renderKids() {
+      const tabs = document.getElementById('kid-tabs');
+      tabs.innerHTML = Object.keys(state.kids).map(key => {
+        const active = key === state.activeKid;
+        return `
+          <button
+            onclick="switchKid('${key}')"
+            class="text-xs px-3 py-1.5 rounded-full font-semibold transition ${active ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
+          >
+            ${state.kids[key].name}
+          </button>
         `;
-        wrongListEl.appendChild(item);
-      });
+      }).join('');
+
+      const kid = state.kids[state.activeKid];
+      const doneCount = kid.habits.filter(h => h.done).length;
+      const pct = kid.habits.length ? Math.round((doneCount / kid.habits.length) * 100) : 0;
+
+      document.getElementById('kid-progress-label').textContent = `${kid.name} 오늘의 달성률 (${doneCount}/${kid.habits.length})`;
+      document.getElementById('kid-progress-value').textContent = `${pct}%`;
+      document.getElementById('kid-stars').textContent = kid.stars;
+
+      const list = document.getElementById('habit-list');
+      list.innerHTML = kid.habits.map(h => `
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl border ${h.done ? 'bg-amber-50/70 border-amber-200' : 'bg-white border-slate-200'}">
+          <button onclick="toggleHabit('${h.id}')" class="flex items-center gap-3 flex-1 text-left">
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs ${h.done ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300'}">
+              ${h.done ? '✓' : ''}
+            </span>
+            <span class="text-sm font-medium ${h.done ? 'line-through text-slate-400' : 'text-slate-700'}">${h.title}</span>
+          </button>
+          <button onclick="deleteHabit('${h.id}')" class="text-xs text-slate-300 hover:text-rose-500 px-1.5">삭제</button>
+        </div>
+      `).join('');
     }
 
-  } catch (err) {
-    histListEl.innerHTML = `<div style="text-align:center;color:var(--no);padding:10px">기록을 불러오지 못했습니다.</div>`;
-    wrongListEl.innerHTML = `<div style="text-align:center;color:var(--no);padding:10px">오답을 불러오지 못했습니다.</div>`;
-  }
-}
-
-function renderWeeklyCalendar() {
-  const grid = $("weeklyGrid");
-  grid.innerHTML = "";
-  const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
-
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split("T")[0];
-    const isToday = (i === 0);
-
-    const stat = weeklyStatsData.find(s => s.completed_date === dateStr);
-    const count = stat ? stat.count : (isToday ? currentHabits.filter(h => h.completed).length : 0);
-    const isDone = count > 0;
-
-    const col = document.createElement("div");
-    col.className = "day-col";
-    col.innerHTML = `
-      <span class="day-name">${dayNames[d.getDay()]}</span>
-      <div class="day-badge ${isToday ? 'today' : ''} ${isDone ? 'done' : ''}">${isDone ? '✓' : d.getDate()}</div>
-      <span class="day-count">${count > 0 ? count + '개' : '-'}</span>
-    `;
-    grid.appendChild(col);
-  }
-}
-
-/* ===== 퀴즈 게임 엔진 (열쇠 소모 없음, 70점 이상 완주 시 🔑 +1 지급) ===== */
-let mode, qs = [], idx = 0, score = 0, combo = 0, locked = false, log = [];
-const NAMES = {
-  hanja1: "B단계 복습",
-  hanja2: "모양 도전",
-  hanja3: "5급 도전",
-  hist: "세계사",
-  math_mul: "두 자리 곱셈",
-  math_div: "두 자리 나눗셈"
-};
-
-function showBest() {
-  const userKey = `quizBest_${currentUser.name}`;
-  const b = store(userKey) || {};
-  const t = Object.keys(b).map(k => (NAMES[k] || k) + " " + b[k] + "점").join(" / ");
-  $("best").textContent = t ? `[${currentUser.name}] 최고 기록: ` + t : "";
-}
-
-async function startQuizGame(m) {
-  mode = m;
-  try {
-    const res = await fetch(`/api/questions?mode=${encodeURIComponent(m)}&limit=10`);
-    if (!res.ok) {
-      alert(`API 응답 오류 (상태 코드: ${res.status})`);
-      return;
-    }
-    const data = await res.json();
-    if (!data.questions || data.questions.length === 0) {
-      alert("문제를 불러오지 못했습니다. DB에 문제가 등록되어 있는지 확인해주세요.");
-      return;
-    }
-    qs = data.questions.map(q => ({
-      glyph: q.glyph || "",
-      text: q.prompt,
-      ans: q.answer,
-      opts: shuffle([q.answer, ...q.options]),
-      exp: q.explanation || (q.glyph ? `${q.glyph} = ${q.answer}` : q.answer),
-      isHist: q.q_type === 'history'
-    }));
-  } catch (e) {
-    alert(`통신 오류: ${e.message}`);
-    return;
-  }
-
-  idx = 0; score = 0; combo = 0; log = [];
-  $("viewHome").classList.add("hide");
-  $("viewShop").classList.add("hide");
-  $("viewStats").classList.add("hide");
-  $("end").classList.add("hide");
-  $("game").classList.remove("hide");
-  renderQuiz();
-}
-
-function renderQuiz() {
-  const q = qs[idx];
-  locked = false;
-  $("prog").style.width = (idx / qs.length * 100) + "%";
-  $("score").textContent = score + "점";
-  $("combo").textContent = combo >= 2 ? "🔥 " + combo + "연속" : "";
-  $("qbox").innerHTML = (q.glyph ? '<div class="glyph">' + q.glyph + '</div>' : "") +
-    '<div class="txt">' + (idx + 1) + "/" + qs.length + " · " + q.text + "</div>";
-
-  const o = $("opts");
-  o.className = "opts" + (q.isHist ? " hist-opts" : "");
-  o.innerHTML = "";
-
-  q.opts.forEach(t => {
-    const b = document.createElement("button");
-    b.className = "opt";
-    b.textContent = t;
-    b.onclick = () => pickQuizOption(b, t);
-    o.appendChild(b);
-  });
-
-  $("fb").className = "fb";
-  $("next").classList.add("hide");
-}
-
-function pickQuizOption(btn, t) {
-  if (locked) return;
-  locked = true;
-  const q = qs[idx];
-  const right = (t === q.ans);
-
-  log.push({
-    q: (q.glyph ? q.glyph + " " : "") + q.text,
-    chosen: t,
-    answer: q.ans,
-    correct: right
-  });
-
-  [...$("opts").children].forEach(b => {
-    b.disabled = true;
-    if (b.textContent === q.ans) b.classList.add("ok");
-  });
-
-  if (right) {
-    combo++;
-    score += 10 + (combo >= 3 ? 5 : 0);
-  } else {
-    combo = 0;
-    btn.classList.add("no");
-  }
-
-  $("score").textContent = score + "점";
-  $("combo").textContent = combo >= 2 ? "🔥 " + combo + "연속" : "";
-  $("fb").innerHTML = (right ? "🎉 정답!" : "😮 아쉬워요!") + " " + q.exp;
-  $("fb").className = "fb show";
-  $("next").textContent = (idx === qs.length - 1) ? "결과 보기" : "다음 문제";
-  $("next").classList.remove("hide");
-  $("next").focus();
-}
-
-async function finishQuiz() {
-  $("game").classList.add("hide");
-  $("end").classList.remove("hide");
-  const max = qs.length * 10;
-  const r = score / max;
-  const n = r >= .9 ? 3 : r >= .6 ? 2 : r >= .3 ? 1 : 0;
-
-  $("stars").textContent = "⭐".repeat(n) + "☆".repeat(3 - n);
-  $("endt").textContent = score + "점!";
-  
-  let endMsg = n === 3 ? "대단해요! 완벽에 가까워요." : n === 2 ? "잘했어요! 한 번 더 하면 별 3개!" : "좋은 시작이에요. 다시 도전해 볼까요?";
-
-  const userKey = `quizBest_${currentUser.name}`;
-  const b = store(userKey) || {};
-  if (!b[mode] || score > b[mode]) {
-    b[mode] = score;
-    store(userKey, b);
-  }
-
-  try {
-    const res = await fetch("/api/attempts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        player: currentUser.name,
-        mode,
-        score,
-        total: qs.length,
-        answers: log
-      })
-    });
-    const result = await res.json();
-    if (result.keyEarned) {
-      endMsg += " 🔑 열쇠 +1개 획득!";
-      if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 70 });
-    }
-  } catch (e) {}
-
-  $("endp").textContent = endMsg;
-}
-
-$("next").onclick = () => {
-  idx++;
-  idx >= qs.length ? finishQuiz() : renderQuiz();
-};
-$("again").onclick = () => startQuizGame(mode);
-const goHome = () => {
-  $("game").classList.add("hide");
-  $("end").classList.add("hide");
-  switchMainTab('home');
-  loadDashboard();
-};
-$("home2").onclick = goHome;
-$("quit").onclick = goHome;
-
-// ===== Gemini AI 퀴즈 자동 생성 연동 =====
-function openAiModal() {
-  $("aiModal").classList.remove("hide");
-  $("aiLoading").classList.add("hide");
-  $("aiSubmitBtn").disabled = false;
-  $("aiSubmitBtn").textContent = "✨ 퀴즈 생성 & DB 충전";
-  if (currentUser.role === "eunsu") {
-    $("aiPresetSelect").value = "eunsu_mul";
-  } else {
-    $("aiPresetSelect").value = "suin_hist";
-  }
-  applyAiPreset();
-}
-
-function applyAiPreset() {
-  const val = $("aiPresetSelect").value;
-  const presets = {
-    suin_hist: { mode: "hist", topic: "초등 4학년 눈높이 한국사 및 세계사 핵심 인물과 역사적 사건", age: 10, count: "10" },
-    suin_hanja_b: { mode: "hanja1", topic: "구몬 B단계 한자 90자 중심의 훈음 및 실생활 낱말 어휘", age: 10, count: "10" },
-    suin_hanja_5: { mode: "hanja3", topic: "대한검정회 5급 배정한자의 훈과 음 맞히기", age: 10, count: "10" },
-    eunsu_mul: { mode: "math_mul", topic: "11부터 35까지의 두 자리 수와 11부터 25까지의 두 자리 수 곱셈 챌린지", age: 6, count: "10" },
-    eunsu_div: { mode: "math_div", topic: "나머지가 없이 딱 떨어지는 두 자리 수 나누기 한 자리 수(2~9) 나눗셈", age: 6, count: "10" },
-    eunsu_story: { mode: "math_mul", topic: "6세 어린이가 좋아하는 동물, 과일, 장난감이 등장하는 쉬운 두 자리 수 곱셈 문장제", age: 6, count: "10" }
-  };
-
-  if (presets[val]) {
-    $("aiModeSelect").value = presets[val].mode;
-    $("aiTopicInput").value = presets[val].topic;
-    $("aiAgeInput").value = presets[val].age;
-    $("aiCountSelect").value = presets[val].count;
-  }
-}
-
-async function handleGenerateQuiz() {
-  const mode = $("aiModeSelect").value;
-  const topic = $("aiTopicInput").value.trim() || "재미있는 퀴즈";
-  const targetAge = parseInt($("aiAgeInput").value, 10) || 8;
-  const count = parseInt($("aiCountSelect").value, 10) || 10;
-
-  const btn = $("aiSubmitBtn");
-  const loading = $("aiLoading");
-
-  btn.disabled = true;
-  btn.textContent = "생성 중...";
-  loading.classList.remove("hide");
-
-  try {
-    const res = await fetch("/api/generate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, topic, targetAge, count })
+    document.getElementById('add-habit-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('new-habit-input');
+      const title = input.value.trim();
+      if (!title) return;
+      state.kids[state.activeKid].habits.push({ id: 'h' + Date.now(), title, done: false });
+      input.value = '';
+      save();
     });
 
-    const data = await res.json();
-    if (!res.ok) {
-      alert(data.error || "퀴즈 생성 중 오류가 발생했습니다.");
-      return;
+    function buildContextPrompt(userPrompt) {
+      const famSummary = state.family.map(m => `${m.name}: ${m.status} (${m.eta}) ${m.memo}`).join('\n');
+      const kidSummary = Object.values(state.kids).map(k => {
+        const done = k.habits.filter(h => h.done).length;
+        return `${k.name}: 습관 ${done}/${k.habits.length} 완료, 별 ${k.stars}개`;
+      }).join('\n');
+      return `너는 따뜻하고 친근한 우리 가족 AI 도우미야. 아래 현재 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘.\n\n[가족 귀가 현황]\n${famSummary}\n\n[아이들 습관 현황]\n${kidSummary}\n\n[질문]\n${userPrompt}`;
     }
 
-    alert(`🎉 성공! Gemini가 [${NAMES[mode] || mode}] 퀴즈 ${data.count}문제를 새로 출제하여 DB에 등록했습니다!\n\n예시: ${data.samplePrompt || ""}`);
-    if (typeof confetti === 'function') confetti({ particleCount: 90, spread: 80 });
-    closeModal('aiModal');
-  } catch (err) {
-    alert("서버 통신 실패: " + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "✨ 퀴즈 생성 & DB 충전";
-    loading.classList.add("hide");
-  }
-}
+    async function askQuick(type) {
+      const map = {
+        dinner: '가족 귀가 시간을 고려해서 오늘 저녁 메뉴 2가지만 간단히 추천해줘.',
+        praise: '수인과 은수의 오늘 습관 달성 현황을 보고 각각에게 해줄 짧은 칭찬 메시지를 써줘.',
+        quiz: '초등학생과 유치원생이 함께 풀 수 있는 재미있는 가족 미니 퀴즈 1문제와 정답을 알려줘.'
+      };
+      document.getElementById('ai-prompt').value = map[type];
+      await askGemini();
+    }
 
-updateUserBar();
-loadDashboard();
-</script>
+    async function askGemini() {
+      const input = document.getElementById('ai-prompt');
+      const promptText = input.value.trim();
+      if (!promptText) return;
+
+      const box = document.getElementById('ai-response');
+      const btn = document.getElementById('ai-send-btn');
+      box.classList.remove('hidden');
+      box.textContent = 'AI가 답변을 준비하고 있어요...';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/gemini', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: buildContextPrompt(promptText) })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '호출 오류');
+        box.textContent = data.text;
+      } catch (err) {
+        box.textContent = `오류가 발생했습니다: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function render() {
+      renderDate();
+      renderFamily();
+      renderKids();
+    }
+
+    render();
+    loadFromServer();
+  </script>
 </body>
 </html>
