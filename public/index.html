@@ -249,9 +249,18 @@
 
       <!-- 탭 2: ✅ 할 일 (수인·은수 체크 전용 — 개인화 강조 및 권한 분리) -->
       <section id="tab-routine" class="tab-panel hidden flex-1 flex flex-col space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1 shrink-0">
-          <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2">✅ 수인·은수 매일 할 일</h2>
-          <span class="text-xs sm:text-sm tablet:text-base font-semibold text-slate-500 whitespace-nowrap">월–토 루틴 · 일요일은 쉬어도 연속 달성 유지</span>
+        <div class="flex items-center justify-between gap-2 px-1 shrink-0">
+          <div class="min-w-0">
+            <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2 truncate">✅ 수인·은수 매일 할 일</h2>
+            <p class="text-xs sm:text-sm tablet:text-base font-semibold text-slate-500 mt-0.5">월–토 루틴 · 일요일은 쉬어도 연속 달성 유지</p>
+          </div>
+          <button
+            type="button"
+            onclick="loadFromServer({ force: true })"
+            class="text-xs sm:text-sm bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/70 px-3.5 py-2 rounded-full font-bold transition shrink-0 whitespace-nowrap active:scale-95"
+          >
+            🔄 새로고침
+          </button>
         </div>
 
         <div id="kids-routine-grid" class="flex-1 grid grid-cols-1 tablet:grid-cols-2 gap-4 sm:gap-5 tablet:gap-6 items-stretch"></div>
