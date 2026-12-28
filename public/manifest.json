@@ -3,7 +3,7 @@
   "name": "우리 가족 대시보드",
   "short_name": "가족 대시보드",
   "description": "가족 위치 시계, 수인·은수 매일 할 일, 학의동 날씨 및 가족 일정",
-  "start_url": "/?source=pwa",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "fullscreen"],
