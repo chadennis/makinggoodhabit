@@ -38,6 +38,9 @@
       -webkit-text-size-adjust: 100%;
     }
     /* (0, 0) 로컬 좌표 중심 회전: iOS/iPadOS Safari 및 Android Chrome 모두 일관 동작 */
+    #family-clock-svg {
+      touch-action: none;
+    }
     .clock-hand-group {
       transform-origin: 0px 0px;
       transition: transform 0.85s cubic-bezier(0.34, 1.35, 0.64, 1);
@@ -45,6 +48,22 @@
     .clock-badge-group {
       transform-origin: 0px 0px;
       transition: transform 0.85s cubic-bezier(0.34, 1.35, 0.64, 1);
+    }
+    .clock-hand-dragging,
+    .clock-hand-dragging .clock-badge-group {
+      transition: none !important;
+    }
+    .clock-hand-draggable {
+      cursor: grab;
+    }
+    .clock-hand-dragging {
+      cursor: grabbing;
+    }
+    .clock-zone-hit {
+      cursor: pointer;
+    }
+    .clock-zone-hit:hover .clock-zone-ring {
+      opacity: 0.45;
     }
     input[type="time"] {
       min-width: 0;
@@ -126,11 +145,11 @@
           <div class="grid grid-cols-1 tablet:grid-cols-12 gap-5 tablet:gap-8 items-center">
             <!-- 좌측(모바일 상단): 대형 가족 위치 시계 SVG -->
             <div class="tablet:col-span-6 flex flex-col items-center justify-center">
-              <div class="w-full max-w-[295px] sm:max-w-[360px] tablet:max-w-[min(64vh,480px)] aspect-square">
+              <div class="w-full max-w-[295px] sm:max-w-[360px] tablet:max-w-[min(62vh,470px)] aspect-square">
                 <svg
                   id="family-clock-svg"
                   viewBox="0 0 400 400"
-                  class="w-full h-full drop-shadow-sm select-none block"
+                  class="w-full h-full drop-shadow-sm select-none touch-none block"
                   role="img"
                   aria-label="가족 위치 시계"
                 >
@@ -154,10 +173,11 @@
 
                   <circle cx="200" cy="200" r="194" fill="url(#brass-bezel)" />
                   <circle cx="200" cy="200" r="181" fill="url(#parchment-face)" stroke="#92601d" stroke-width="2" />
+                  <path id="clock-zone-highlight" d="" fill="#f59e0b" opacity="0" pointer-events="none" />
                   <circle cx="200" cy="200" r="172" fill="none" stroke="#d9b26a" stroke-width="1" stroke-dasharray="3 4" />
-                  <circle cx="200" cy="200" r="98" fill="none" stroke="#e5c88c" stroke-width="1" opacity="0.7" />
+                  <circle cx="200" cy="200" r="106" fill="none" stroke="#e5c88c" stroke-width="1" opacity="0.65" />
 
-                  <g stroke="#d9b26a" stroke-width="1.2" opacity="0.62">
+                  <g stroke="#d9b26a" stroke-width="1.2" opacity="0.62" pointer-events="none">
                     <line x1="200" y1="200" x2="268.9" y2="33.7" />
                     <line x1="200" y1="200" x2="366.3" y2="131.1" />
                     <line x1="200" y1="200" x2="366.3" y2="268.9" />
@@ -168,7 +188,7 @@
                     <line x1="200" y1="200" x2="131.1" y2="33.7" />
                   </g>
 
-                  <g fill="#a16207">
+                  <g fill="#a16207" pointer-events="none">
                     <circle cx="200" cy="26" r="3.6" />
                     <circle cx="323" cy="77" r="3.6" />
                     <circle cx="374" cy="200" r="3.6" />
@@ -180,35 +200,51 @@
                   </g>
 
                   <g text-anchor="middle" font-weight="800" fill="#452908">
-                    <g transform="translate(200, 56)">
+                    <g class="clock-zone-hit" data-zone-key="집" transform="translate(200, 56)" onclick="handleClockZoneTap('집')">
+                      <circle class="clock-zone-ring" r="28" cy="3" fill="#fde68a" opacity="0" />
+                      <circle r="34" cy="3" fill="transparent" />
                       <text y="-2" font-size="18">🏡</text>
                       <text y="16" font-size="14">집</text>
                     </g>
-                    <g transform="translate(300, 102)">
+                    <g class="clock-zone-hit" data-zone-key="회사/작업" transform="translate(300, 102)" onclick="handleClockZoneTap('회사/작업')">
+                      <circle class="clock-zone-ring" r="28" cy="3" fill="#fde68a" opacity="0" />
+                      <circle r="34" cy="3" fill="transparent" />
                       <text y="-2" font-size="17">💼</text>
                       <text y="15" font-size="12.5">회사/작업</text>
                     </g>
-                    <g transform="translate(338, 198)">
+                    <g class="clock-zone-hit" data-zone-key="학교/학원" transform="translate(338, 198)" onclick="handleClockZoneTap('학교/학원')">
+                      <circle class="clock-zone-ring" r="28" cy="3" fill="#fde68a" opacity="0" />
+                      <circle r="34" cy="3" fill="transparent" />
                       <text y="-2" font-size="17">🏫</text>
                       <text y="15" font-size="12.5">학교/학원</text>
                     </g>
-                    <g transform="translate(298, 295)">
+                    <g class="clock-zone-hit" data-zone-key="어린이집" transform="translate(298, 295)" onclick="handleClockZoneTap('어린이집')">
+                      <circle class="clock-zone-ring" r="28" cy="3" fill="#fde68a" opacity="0" />
+                      <circle r="34" cy="3" fill="transparent" />
                       <text y="-2" font-size="17">🧸</text>
                       <text y="15" font-size="12.5">어린이집</text>
                     </g>
-                    <g transform="translate(200, 342)">
+                    <g class="clock-zone-hit" data-zone-key="운동/수영" transform="translate(200, 342)" onclick="handleClockZoneTap('운동/수영')">
+                      <circle class="clock-zone-ring" r="28" cy="3" fill="#fde68a" opacity="0" />
+                      <circle r="34" cy="3" fill="transparent" />
                       <text y="-2" font-size="17">🏊</text>
                       <text y="15" font-size="12.5">운동/수영</text>
                     </g>
-                    <g transform="translate(102, 295)">
+                    <g class="clock-zone-hit" data-zone-key="이동 중" transform="translate(102, 295)" onclick="handleClockZoneTap('이동 중')">
+                      <circle class="clock-zone-ring" r="28" cy="3" fill="#fde68a" opacity="0" />
+                      <circle r="34" cy="3" fill="transparent" />
                       <text y="-2" font-size="17">🚗</text>
                       <text y="15" font-size="12.5">이동 중</text>
                     </g>
-                    <g transform="translate(62, 198)">
+                    <g class="clock-zone-hit" data-zone-key="외출 중" transform="translate(62, 198)" onclick="handleClockZoneTap('외출 중')">
+                      <circle class="clock-zone-ring" r="28" cy="3" fill="#fde68a" opacity="0" />
+                      <circle r="34" cy="3" fill="transparent" />
                       <text y="-2" font-size="17">🌿</text>
                       <text y="15" font-size="12.5">외출 중</text>
                     </g>
-                    <g transform="translate(100, 102)">
+                    <g class="clock-zone-hit" data-zone-key="여행/캠핑" transform="translate(100, 102)" onclick="handleClockZoneTap('여행/캠핑')">
+                      <circle class="clock-zone-ring" r="28" cy="3" fill="#fde68a" opacity="0" />
+                      <circle r="34" cy="3" fill="transparent" />
                       <text y="-2" font-size="17">⛺</text>
                       <text y="15" font-size="12.5">여행/캠핑</text>
                     </g>
@@ -216,10 +252,13 @@
 
                   <g id="clock-hands-layer" transform="translate(200, 200)"></g>
 
-                  <circle cx="200" cy="200" r="14" fill="url(#center-cap)" stroke="#fef3c7" stroke-width="2" />
-                  <circle cx="200" cy="200" r="4.5" fill="#fef3c7" />
+                  <circle cx="200" cy="200" r="13" fill="url(#center-cap)" stroke="#fef3c7" stroke-width="2" pointer-events="none" />
+                  <circle cx="200" cy="200" r="4" fill="#fef3c7" pointer-events="none" />
+
+                  <g id="clock-bubbles-layer" pointer-events="none"></g>
                 </svg>
               </div>
+              <div id="clock-interaction-hint" class="mt-2.5 w-full max-w-[440px] min-h-[34px] flex items-center justify-center"></div>
             </div>
 
             <!-- 우측(모바일 하단): 제목 + 내 빠른 위치 변경 + 4명 2x2 요약 카드 -->
@@ -227,7 +266,7 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2 truncate">🧭 가족 위치 시계</h2>
-                  <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-0.5">카드를 눌러 위치·귀가 시간·메모를 변경하세요</p>
+                  <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-0.5">이모티콘을 끌어 옮기거나 카드를 눌러 이동·수정하세요</p>
                 </div>
                 <button
                   type="button"
@@ -725,6 +764,29 @@
               비우기
             </button>
           </div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button
+              type="button"
+              onclick="quickModalEtaAction('add10')"
+              class="min-h-[42px] text-xs sm:text-sm font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-xl px-2 py-2 transition active:scale-95 whitespace-nowrap"
+            >
+              ⏱ +10분
+            </button>
+            <button
+              type="button"
+              onclick="quickModalEtaAction('add30')"
+              class="min-h-[42px] text-xs sm:text-sm font-extrabold bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200 rounded-xl px-2 py-2 transition active:scale-95 whitespace-nowrap"
+            >
+              ⏱ +30분
+            </button>
+            <button
+              type="button"
+              onclick="quickModalEtaAction('leaveNow')"
+              class="min-h-[42px] text-xs sm:text-sm font-extrabold bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-xl px-2 py-2 transition active:scale-95 whitespace-nowrap"
+            >
+              🚗 지금 출발
+            </button>
+          </div>
         </div>
 
         <div class="space-y-1.5">
@@ -782,7 +844,7 @@
       { key: '여행/캠핑', emoji: '⛺', angle: 315 }
     ];
     const CLOCK_LOCATION_KEYS = CLOCK_LOCATIONS.map(item => item.key);
-    const CLOCK_HAND_LENGTHS = { dad: 84, mom: 73, suin: 62, eunsu: 51 };
+    const CLOCK_HAND_LENGTHS = { dad: 92, mom: 76, suin: 60, eunsu: 44 };
 
     const KID_META = {
       suin: { emoji: '👦', accent: '#059669', badgeBg: 'bg-emerald-50 border-emerald-300 text-emerald-800', bar: 'bg-emerald-500' },
@@ -1036,6 +1098,40 @@
       };
     }
 
+    function sanitizeWeeklyHistory(rawHistory, fallbackCompletedDate = null) {
+      const clean = {};
+      if (rawHistory && typeof rawHistory === 'object' && !Array.isArray(rawHistory)) {
+        Object.keys(rawHistory)
+          .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && Boolean(rawHistory[k]))
+          .sort()
+          .slice(-35)
+          .forEach(k => { clean[k] = true; });
+      }
+      if (fallbackCompletedDate && /^\d{4}-\d{2}-\d{2}$/.test(fallbackCompletedDate) && !clean[fallbackCompletedDate]) {
+        clean[fallbackCompletedDate] = true;
+      }
+      return clean;
+    }
+
+    function getCurrentKstWeekDateKeys(referenceDate = new Date()) {
+      const kst = getKstDateInfo(referenceDate);
+      const parts = kst.dateKey.split('-').map(Number);
+      // 일요일(0)이면 방금 끝난 월~토 주간 표시(월요일 = -6일), 월(1)~토(6)면 이번 주 월요일 = -(dow - 1)일
+      const offsetToMonday = kst.dayOfWeek === 0 ? -6 : -(kst.dayOfWeek - 1);
+      const monday = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + offsetToMonday, 12, 0, 0));
+      return ALL_ROUTINE_DAYS.map((dow, idx) => {
+        const dt = new Date(monday.getTime() + idx * 24 * 60 * 60 * 1000);
+        const yy = dt.getUTCFullYear();
+        const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getUTCDate()).padStart(2, '0');
+        return {
+          dow,
+          label: ROUTINE_DAY_LABELS[dow],
+          dateKey: yy + '-' + mm + '-' + dd
+        };
+      });
+    }
+
     function createDefaultFamily() {
       return [
         { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
@@ -1052,6 +1148,8 @@
           streak: 0,
           lastCompletedDate: null,
           prevCompletedDate: null,
+          notifiedDate: null,
+          weeklyHistory: {},
           habits: [
             { id: 's1', title: '구몬한자 5장', done: false, days: [...ALL_ROUTINE_DAYS] },
             { id: 's2', title: '영단어 DAY 1', done: false, days: [...ALL_ROUTINE_DAYS] },
@@ -1064,6 +1162,8 @@
           streak: 0,
           lastCompletedDate: null,
           prevCompletedDate: null,
+          notifiedDate: null,
+          weeklyHistory: {},
           habits: [
             { id: 'e1', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
           ]
@@ -1134,6 +1234,10 @@
           prevKid.streak = Math.max(0, Math.floor(Number(prevKid.streak) || 0));
           if (prevKid.lastCompletedDate === undefined) prevKid.lastCompletedDate = null;
           if (prevKid.prevCompletedDate === undefined) prevKid.prevCompletedDate = null;
+          prevKid.notifiedDate = typeof prevKid.notifiedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prevKid.notifiedDate)
+            ? prevKid.notifiedDate
+            : null;
+          prevKid.weeklyHistory = sanitizeWeeklyHistory(prevKid.weeklyHistory, prevKid.lastCompletedDate);
         });
       }
 
@@ -1161,6 +1265,8 @@
       eunsu: [...ALL_ROUTINE_DAYS]
     };
     let activeTab = 'location';
+    let selectedClockMemberId = null;
+    let clockDragState = null;
     let activeModalMemberId = null;
     let modalSelectedLocation = null;
     let modalLocationChanged = false;
@@ -1625,27 +1731,258 @@
       }) + '까지';
     }
 
-    // === 탭 1: 가족 위치 시계 SVG + 내 빠른 위치 변경 + 요약 카드 + 모달 ===
+    // === 탭 1: 가족 위치 시계 SVG (겹침 방지 · 드래그 이동 · 2-Step 탭 이동 · 말풍선 · 귀가 카운트다운) ===
+    function getKstCurrentMinutes(nowDate = new Date()) {
+      const kst = new Date(nowDate.getTime() + KST_OFFSET_MS);
+      return kst.getUTCHours() * 60 + kst.getUTCMinutes();
+    }
+
+    function formatMinutesToTime(totalMin) {
+      const wrapped = ((Math.round(totalMin) % 1440) + 1440) % 1440;
+      const hh = String(Math.floor(wrapped / 60)).padStart(2, '0');
+      const mm = String(wrapped % 60).padStart(2, '0');
+      return hh + ':' + mm;
+    }
+
+    function computeEtaCountdown(eta, isHome, nowDate = new Date()) {
+      const validEta = normalizeTime(eta);
+      if (!validEta || isHome) return null;
+      const [h, m] = validEta.split(':').map(Number);
+      const etaMin = h * 60 + m;
+      const nowMin = getKstCurrentMinutes(nowDate);
+      const diff = etaMin - nowMin;
+
+      if (diff > 0) {
+        const hrs = Math.floor(diff / 60);
+        const mins = diff % 60;
+        const label = hrs > 0
+          ? ('D-' + hrs + '시간' + (mins > 0 ? ' ' + mins + '분' : ''))
+          : ('D-' + diff + '분');
+        return {
+          text: label,
+          cls: diff <= 20
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : 'bg-sky-100 text-sky-800 border-sky-200'
+        };
+      }
+      if (diff === 0) {
+        return {
+          text: '곧 도착',
+          cls: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        };
+      }
+      const lateMin = Math.abs(diff);
+      return {
+        text: lateMin <= 180 ? ('조금 늦어짐 (+' + lateMin + '분)') : '조금 늦어짐',
+        cls: 'bg-rose-100 text-rose-700 border-rose-200'
+      };
+    }
+
+    function getNearestLocationForAngle(deg) {
+      const normalized = ((deg % 360) + 360) % 360;
+      const idx = Math.round(normalized / 45) % CLOCK_LOCATIONS.length;
+      return CLOCK_LOCATIONS[idx] || CLOCK_LOCATIONS[0];
+    }
+
+    function buildClockSectorPath(centerAngleDeg, radius = 180) {
+      const startRad = ((centerAngleDeg - 22.5) - 90) * Math.PI / 180;
+      const endRad = ((centerAngleDeg + 22.5) - 90) * Math.PI / 180;
+      const x1 = (200 + radius * Math.cos(startRad)).toFixed(1);
+      const y1 = (200 + radius * Math.sin(startRad)).toFixed(1);
+      const x2 = (200 + radius * Math.cos(endRad)).toFixed(1);
+      const y2 = (200 + radius * Math.sin(endRad)).toFixed(1);
+      return 'M 200 200 L ' + x1 + ' ' + y1 + ' A ' + radius + ' ' + radius + ' 0 0 1 ' + x2 + ' ' + y2 + ' Z';
+    }
+
+    function setClockZoneHighlight(locObj) {
+      const pathEl = document.getElementById('clock-zone-highlight');
+      if (!pathEl) return;
+      if (!locObj) {
+        pathEl.setAttribute('opacity', '0');
+        pathEl.setAttribute('d', '');
+        return;
+      }
+      pathEl.setAttribute('d', buildClockSectorPath(locObj.angle, 180));
+      pathEl.setAttribute('opacity', '0.24');
+    }
+
+    function clientPointToClockAngle(clientX, clientY) {
+      const svg = document.getElementById('family-clock-svg');
+      if (!svg) return 0;
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return 0;
+      const sx = ((clientX - rect.left) / rect.width) * 400;
+      const sy = ((clientY - rect.top) / rect.height) * 400;
+      return (Math.atan2(sx - 200, -(sy - 200)) * 180 / Math.PI + 360) % 360;
+    }
+
+    function moveMemberToLocation(memberId, locKey, source = 'tap') {
+      if (!CLOCK_LOCATION_KEYS.includes(locKey)) return;
+      const member = state.family.find(m => m.id === memberId);
+      if (!member) return;
+      if (!canEditFamilyMember(member.id)) {
+        showToast('🔒 ' + getCurrentUser().name + ' 계정은 본인 위치만 변경할 수 있어요');
+        return;
+      }
+
+      const prevEffective = getEffectiveMemberState(member).location;
+      member.location = locKey;
+      applyManualLocationOverride(member);
+      stampMemberUpdate(member);
+      save('family', member.id);
+
+      if (prevEffective !== locKey) {
+        notifyFamilyLocationPush(member, { locationChanged: true, memoChanged: false });
+      }
+      const prefix = source === 'drag' ? '🧲 ' : '📍 ';
+      const suffix = member.manualOverride ? ' (일정 종료 전까지 수동 유지)' : '';
+      showToast(prefix + member.emoji + ' ' + member.shortName + ' 위치를 "' + locKey + '"(으)로 옮겼어요' + suffix);
+    }
+
+    function toggleSelectClockMember(memberId) {
+      const member = state.family.find(m => m.id === memberId);
+      if (!member) return;
+      if (selectedClockMemberId === memberId) {
+        selectedClockMemberId = null;
+      } else {
+        selectedClockMemberId = memberId;
+        if (member.memo) {
+          showToast(member.emoji + ' ' + member.shortName + ': ' + member.memo);
+        }
+      }
+      renderFamilyClock();
+      renderFamilyCards();
+    }
+
+    function clearSelectedClockMember() {
+      if (!selectedClockMemberId) return;
+      selectedClockMemberId = null;
+      renderFamilyClock();
+      renderFamilyCards();
+    }
+
+    function handleClockZoneTap(locKey) {
+      if (clockDragState && clockDragState.moved) return;
+      if (!CLOCK_LOCATION_KEYS.includes(locKey)) return;
+
+      if (!selectedClockMemberId) {
+        // 선택된 구성원이 없으면 안내 토스트 표시 (실수 방지)
+        showToast('👆 먼저 이동할 가족 카드를 선택한 뒤 구역을 누르거나, 시계 이모티콘을 끌어다 놓으세요');
+        return;
+      }
+
+      const targetId = selectedClockMemberId;
+      selectedClockMemberId = null;
+      moveMemberToLocation(targetId, locKey, 'tap');
+    }
+
+    function renderClockInteractionHint() {
+      const el = document.getElementById('clock-interaction-hint');
+      if (!el) return;
+
+      if (selectedClockMemberId) {
+        const m = state.family.find(item => item.id === selectedClockMemberId);
+        if (m) {
+          const editable = canEditFamilyMember(m.id);
+          const safeId = escapeJsArg(m.id);
+          el.innerHTML = '<div class="inline-flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-50 border border-amber-300 text-xs sm:text-sm font-bold text-amber-900 shadow-xs">'
+            + '<span>👆 ' + escapeHtml(m.emoji) + ' ' + escapeHtml(m.shortName) + (editable ? ' 선택됨 · 시계 위 구역을 눌러 이동' : ' (읽기 전용)') + '</span>'
+            + (editable ? '<button type="button" onclick="openMemberModal(\'' + safeId + '\')" class="px-2 py-0.5 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-[11px] font-extrabold transition">✏️ 상세 수정</button>' : '')
+            + '<button type="button" onclick="clearSelectedClockMember()" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold transition">취소</button>'
+            + '</div>';
+          return;
+        }
+      }
+
+      el.innerHTML = '<p class="text-[11px] sm:text-xs font-semibold text-slate-400 text-center">💡 시계 이모티콘을 끌어 옮기거나, 아래 카드 선택 후 구역을 눌러 이동할 수 있어요</p>';
+    }
+
+    let clockDragEventsBound = false;
+    function bindClockDragEventsOnce() {
+      if (clockDragEventsBound) return;
+      const svg = document.getElementById('family-clock-svg');
+      if (!svg) return;
+      clockDragEventsBound = true;
+
+      svg.addEventListener('pointermove', e => {
+        if (!clockDragState || e.pointerId !== clockDragState.pointerId) return;
+        e.preventDefault();
+        const dx = e.clientX - clockDragState.startX;
+        const dy = e.clientY - clockDragState.startY;
+        if (!clockDragState.moved && Math.hypot(dx, dy) >= 8) {
+          clockDragState.moved = true;
+          const handEl = document.getElementById('clock-hand-' + clockDragState.memberId);
+          if (handEl) handEl.classList.add('clock-hand-dragging');
+        }
+        if (!clockDragState.moved) return;
+
+        const deg = clientPointToClockAngle(e.clientX, e.clientY);
+        const prev = clockDragState.currentAngle;
+        const delta = ((deg - prev) % 360 + 540) % 360 - 180;
+        const nextAngle = prev + delta;
+        clockDragState.currentAngle = nextAngle;
+        clockAngles[clockDragState.memberId] = nextAngle;
+
+        const handEl = document.getElementById('clock-hand-' + clockDragState.memberId);
+        const badgeEl = document.getElementById('clock-badge-' + clockDragState.memberId);
+        if (handEl) handEl.style.transform = 'rotate(' + nextAngle + 'deg)';
+        if (badgeEl) badgeEl.style.transform = 'rotate(' + (-nextAngle) + 'deg)';
+
+        const nearest = getNearestLocationForAngle(deg);
+        clockDragState.nearestLoc = nearest;
+        setClockZoneHighlight(nearest);
+      });
+
+      const finishDrag = (e, cancelled = false) => {
+        if (!clockDragState || e.pointerId !== clockDragState.pointerId) return;
+        const drag = clockDragState;
+        clockDragState = null;
+
+        try { svg.releasePointerCapture(e.pointerId); } catch {}
+        const handEl = document.getElementById('clock-hand-' + drag.memberId);
+        if (handEl) handEl.classList.remove('clock-hand-dragging');
+        setClockZoneHighlight(null);
+
+        if (cancelled) {
+          renderFamilyClock();
+          return;
+        }
+
+        if (drag.moved && drag.nearestLoc) {
+          selectedClockMemberId = null;
+          moveMemberToLocation(drag.memberId, drag.nearestLoc.key, 'drag');
+        } else {
+          // 드래그 없이 이모티콘을 가볍게 탭한 경우: 선택 토글 + 메모 표시
+          toggleSelectClockMember(drag.memberId);
+        }
+      };
+
+      svg.addEventListener('pointerup', e => finishDrag(e, false));
+      svg.addEventListener('pointercancel', e => finishDrag(e, true));
+    }
+
     function initClockHandsOnce() {
       const layer = document.getElementById('clock-hands-layer');
       if (!layer || layer.children.length > 0) return;
 
+      bindClockDragEventsOnce();
       const svgNs = 'http://www.w3.org/2000/svg';
       state.family.forEach(member => {
-        const len = CLOCK_HAND_LENGTHS[member.id] || 73;
+        const len = CLOCK_HAND_LENGTHS[member.id] || 76;
 
         const handGroup = document.createElementNS(svgNs, 'g');
         handGroup.setAttribute('id', 'clock-hand-' + member.id);
-        handGroup.setAttribute('class', 'clock-hand-group');
+        handGroup.setAttribute('class', 'clock-hand-group clock-hand-draggable');
+        handGroup.setAttribute('data-member-id', member.id);
 
         const pointer = document.createElementNS(svgNs, 'polygon');
-        pointer.setAttribute('points', '-3.8,8 3.8,8 2,' + (-(len - 14)) + ' -2,' + (-(len - 14)));
+        pointer.setAttribute('points', '-3.2,8 3.2,8 1.8,' + (-(len - 13)) + ' -1.8,' + (-(len - 13)));
         pointer.setAttribute('fill', member.color);
         pointer.setAttribute('opacity', '0.94');
         handGroup.appendChild(pointer);
 
         const tipArrow = document.createElementNS(svgNs, 'polygon');
-        tipArrow.setAttribute('points', '0,' + (-(len + 18)) + ' -5,' + (-(len + 9)) + ' 5,' + (-(len + 9)));
+        tipArrow.setAttribute('points', '0,' + (-(len + 16)) + ' -4.5,' + (-(len + 8)) + ' 4.5,' + (-(len + 8)));
         tipArrow.setAttribute('fill', member.color);
         handGroup.appendChild(tipArrow);
 
@@ -1656,22 +1993,67 @@
         badgeGroup.setAttribute('id', 'clock-badge-' + member.id);
         badgeGroup.setAttribute('class', 'clock-badge-group');
 
+        // 선택 강조 외곽 링
+        const selectHalo = document.createElementNS(svgNs, 'circle');
+        selectHalo.setAttribute('id', 'clock-halo-' + member.id);
+        selectHalo.setAttribute('cx', '0');
+        selectHalo.setAttribute('cy', '0');
+        selectHalo.setAttribute('r', '20');
+        selectHalo.setAttribute('fill', 'none');
+        selectHalo.setAttribute('stroke', '#f59e0b');
+        selectHalo.setAttribute('stroke-width', '3');
+        selectHalo.setAttribute('opacity', '0');
+        badgeGroup.appendChild(selectHalo);
+
+        // 터치하기 편한 넉넉한 투명 히트 영역
+        const hitCircle = document.createElementNS(svgNs, 'circle');
+        hitCircle.setAttribute('cx', '0');
+        hitCircle.setAttribute('cy', '0');
+        hitCircle.setAttribute('r', '22');
+        hitCircle.setAttribute('fill', 'transparent');
+        badgeGroup.appendChild(hitCircle);
+
         const circle = document.createElementNS(svgNs, 'circle');
         circle.setAttribute('cx', '0');
         circle.setAttribute('cy', '0');
-        circle.setAttribute('r', '16.5');
+        circle.setAttribute('r', '15');
         circle.setAttribute('fill', '#ffffff');
         circle.setAttribute('stroke', member.color);
-        circle.setAttribute('stroke-width', '3.2');
+        circle.setAttribute('stroke-width', '3');
         badgeGroup.appendChild(circle);
 
         const emojiText = document.createElementNS(svgNs, 'text');
         emojiText.setAttribute('x', '0');
-        emojiText.setAttribute('y', '6.2');
+        emojiText.setAttribute('y', '5.8');
         emojiText.setAttribute('text-anchor', 'middle');
-        emojiText.setAttribute('font-size', '18.5');
+        emojiText.setAttribute('font-size', '17.5');
         emojiText.textContent = member.emoji;
         badgeGroup.appendChild(emojiText);
+
+        badgeGroup.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          if (!canEditFamilyMember(member.id)) {
+            if (member.memo) {
+              showToast(member.emoji + ' ' + member.shortName + ': ' + member.memo);
+            } else {
+              showToast('🔒 ' + getCurrentUser().name + ' 계정은 본인 위치만 변경할 수 있어요');
+            }
+            return;
+          }
+          const svg = document.getElementById('family-clock-svg');
+          if (svg && svg.setPointerCapture) {
+            try { svg.setPointerCapture(e.pointerId); } catch {}
+          }
+          clockDragState = {
+            memberId: member.id,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            currentAngle: clockAngles[member.id] ?? 0,
+            moved: false,
+            nearestLoc: null
+          };
+        });
 
         badgePos.appendChild(badgeGroup);
         handGroup.appendChild(badgePos);
@@ -1690,6 +2072,14 @@
         grouped[effLoc].push(m.id);
       });
 
+      // 동심원(92, 76, 60, 44) + 좌우 교차 분산 각도: 4명이 한 구역에 모여도 이모티콘 겹침 0%
+      const spreadPatterns = {
+        1: [0],
+        2: [-11, 11],
+        3: [-14, 14, -4],
+        4: [-10, 14, -16, 14]
+      };
+
       const defaultOutObj = CLOCK_LOCATIONS.find(l => l.key === '외출 중') || CLOCK_LOCATIONS[6];
       const targets = {};
       state.family.forEach(m => {
@@ -1698,10 +2088,156 @@
         const siblings = grouped[locObj.key] || [m.id];
         const idx = siblings.indexOf(m.id);
         const count = siblings.length;
-        const spread = count === 1 ? 0 : (idx - (count - 1) / 2) * 13;
+        const pattern = spreadPatterns[count] || [0];
+        const spread = pattern[idx] ?? ((idx - (count - 1) / 2) * 10);
         targets[m.id] = locObj.angle + spread;
       });
       return targets;
+    }
+
+    function truncateBubbleMemo(memo) {
+      const clean = String(memo || '').trim();
+      if (!clean) return '';
+      return clean.length > 10 ? (clean.slice(0, 9) + '…') : clean;
+    }
+
+    function estimateSvgTextWidth(text) {
+      let w = 0;
+      for (const ch of text) {
+        w += /[\u3131-\uD79D]/.test(ch) ? 9.6 : 5.8;
+      }
+      return Math.min(114, Math.max(42, Math.round(w + 14)));
+    }
+
+    function boxesOverlap(a, b, pad = 2) {
+      return a.x < b.x + b.w + pad && a.x + a.w + pad > b.x
+        && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+    }
+
+    function renderClockSpeechBubbles(targetAngles) {
+      const layer = document.getElementById('clock-bubbles-layer');
+      if (!layer) return;
+      layer.innerHTML = '';
+
+      const membersWithMemo = state.family.filter(m => String(m.memo || '').trim().length > 0);
+      if (membersWithMemo.length === 0) return;
+
+      // 4명 이모티콘 배지 + 중앙 캡 + 8개 구역 라벨을 장애물로 등록
+      const emojiBoxes = state.family.map(m => {
+        const ang = targetAngles[m.id] ?? clockAngles[m.id] ?? 0;
+        const len = CLOCK_HAND_LENGTHS[m.id] || 76;
+        const rad = (ang - 90) * Math.PI / 180;
+        const cx = 200 + len * Math.cos(rad);
+        const cy = 200 + len * Math.sin(rad);
+        return { id: m.id, cx, cy, x: cx - 16, y: cy - 16, w: 32, h: 32 };
+      });
+      const zoneBoxes = [
+        { x: 180, y: 38, w: 40, h: 38 },
+        { x: 268, y: 84, w: 64, h: 36 },
+        { x: 306, y: 180, w: 64, h: 36 },
+        { x: 268, y: 277, w: 60, h: 36 },
+        { x: 168, y: 324, w: 64, h: 36 },
+        { x: 72, y: 277, w: 60, h: 36 },
+        { x: 32, y: 180, w: 60, h: 36 },
+        { x: 68, y: 84, w: 64, h: 36 }
+      ];
+      const centerBox = { x: 185, y: 185, w: 30, h: 30 };
+
+      // 선택된 구성원을 먼저 가장 좋은 자리에 배치하고 마지막에 맨 위에 그림
+      const ordered = [...membersWithMemo].sort((a, b) => {
+        if (a.id === selectedClockMemberId) return -1;
+        if (b.id === selectedClockMemberId) return 1;
+        return 0;
+      });
+
+      const svgNs = 'http://www.w3.org/2000/svg';
+      const placedBoxes = [];
+      const renderQueue = [];
+
+      ordered.forEach(member => {
+        const shortText = truncateBubbleMemo(member.memo);
+        if (!shortText) return;
+
+        const own = emojiBoxes.find(e => e.id === member.id);
+        if (!own) return;
+        const bx = own.cx;
+        const by = own.cy;
+        const bw = estimateSvgTextWidth(shortText);
+        const bh = 19;
+
+        const candidates = [
+          { x: bx - bw / 2, y: by + 18 },         // 아래
+          { x: bx - bw / 2, y: by - 18 - bh },    // 위
+          { x: bx + 18, y: by - bh / 2 },         // 오른쪽
+          { x: bx - 18 - bw, y: by - bh / 2 },    // 왼쪽
+          { x: bx + 14, y: by + 15 },             // 우하단
+          { x: bx - 14 - bw, y: by + 15 }         // 좌하단
+        ].map(c => ({
+          x: Math.max(12, Math.min(388 - bw, c.x)),
+          y: Math.max(12, Math.min(388 - bh, c.y)),
+          w: bw,
+          h: bh
+        }));
+
+        let best = candidates[0];
+        let bestScore = Infinity;
+
+        candidates.forEach((cand, idx) => {
+          let score = idx * 4;
+          // 시계판 바깥쪽(r > 175)으로 나가면 감점
+          const cx = cand.x + cand.w / 2;
+          const cy = cand.y + cand.h / 2;
+          if (Math.hypot(cx - 200, cy - 200) > 158) score += 120;
+          if (boxesOverlap(cand, centerBox, 2)) score += 300;
+          emojiBoxes.forEach(eb => {
+            if (boxesOverlap(cand, eb, 2)) score += 1000;
+          });
+          zoneBoxes.forEach(zb => {
+            if (boxesOverlap(cand, zb, 1)) score += 500;
+          });
+          placedBoxes.forEach(pb => {
+            if (boxesOverlap(cand, pb, 2)) score += 700;
+          });
+          if (score < bestScore) {
+            bestScore = score;
+            best = cand;
+          }
+        });
+
+        placedBoxes.push(best);
+        renderQueue.push({ member, shortText, box: best, isSelected: member.id === selectedClockMemberId });
+      });
+
+      // 선택된 구성원의 말풍선이 맨 위에 오도록 그려줌
+      renderQueue.sort((a, b) => (a.isSelected ? 1 : 0) - (b.isSelected ? 1 : 0));
+
+      renderQueue.forEach(({ member, shortText, box, isSelected }) => {
+        const g = document.createElementNS(svgNs, 'g');
+
+        const rect = document.createElementNS(svgNs, 'rect');
+        rect.setAttribute('x', box.x.toFixed(1));
+        rect.setAttribute('y', box.y.toFixed(1));
+        rect.setAttribute('width', String(box.w));
+        rect.setAttribute('height', String(box.h));
+        rect.setAttribute('rx', '9.5');
+        rect.setAttribute('fill', isSelected ? '#fffbeb' : '#ffffff');
+        rect.setAttribute('fill-opacity', '0.94');
+        rect.setAttribute('stroke', member.color);
+        rect.setAttribute('stroke-width', isSelected ? '2.2' : '1.5');
+        g.appendChild(rect);
+
+        const txt = document.createElementNS(svgNs, 'text');
+        txt.setAttribute('x', (box.x + box.w / 2).toFixed(1));
+        txt.setAttribute('y', (box.y + 13).toFixed(1));
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-size', '9.8');
+        txt.setAttribute('font-weight', '700');
+        txt.setAttribute('fill', '#1e293b');
+        txt.textContent = shortText;
+        g.appendChild(txt);
+
+        layer.appendChild(g);
+      });
     }
 
     function renderFamilyClock() {
@@ -1709,6 +2245,10 @@
       const targetAngles = computeTargetAngles();
 
       state.family.forEach(member => {
+        // 드래그 중인 손은 포인터 위치를 유지
+        if (clockDragState && clockDragState.memberId === member.id && clockDragState.moved) {
+          return;
+        }
         const target = targetAngles[member.id] ?? 0;
         let nextAngle;
         if (clockAngles[member.id] === undefined) {
@@ -1722,26 +2262,27 @@
 
         const handEl = document.getElementById('clock-hand-' + member.id);
         const badgeEl = document.getElementById('clock-badge-' + member.id);
+        const haloEl = document.getElementById('clock-halo-' + member.id);
         if (handEl) {
           handEl.style.transform = 'rotate(' + nextAngle + 'deg)';
         }
         if (badgeEl) {
           badgeEl.style.transform = 'rotate(' + (-nextAngle) + 'deg)';
         }
+        if (haloEl) {
+          haloEl.setAttribute('opacity', selectedClockMemberId === member.id ? '0.95' : '0');
+        }
       });
+
+      renderClockSpeechBubbles(targetAngles);
+      renderClockInteractionHint();
     }
 
     function quickChangeMyLocation(locKey) {
       if (!CLOCK_LOCATION_KEYS.includes(locKey)) return;
       const me = state.family.find(m => m.id === currentUserId);
       if (!me) return;
-      me.location = locKey;
-      applyManualLocationOverride(me);
-      stampMemberUpdate(me);
-      save('family', me.id);
-      notifyFamilyLocationPush(me, { locationChanged: true, memoChanged: false });
-      const suffix = me.manualOverride ? ' (일정 종료 전까지 수동 유지)' : '';
-      showToast(me.emoji + ' 내 위치를 "' + locKey + '"(으)로 바꿨어요' + suffix);
+      moveMemberToLocation(me.id, locKey, 'quick');
     }
 
     function renderMyQuickLocationBar() {
@@ -1777,7 +2318,8 @@
 
     function renderFamilyCards() {
       renderMyQuickLocationBar();
-      const nowMs = Date.now();
+      const nowDate = new Date();
+      const nowMs = nowDate.getTime();
       const defaultOutObj = CLOCK_LOCATIONS.find(l => l.key === '외출 중') || CLOCK_LOCATIONS[6];
       const grid = document.getElementById('family-grid');
       grid.innerHTML = state.family.map(m => {
@@ -1787,12 +2329,25 @@
         const locObj = CLOCK_LOCATIONS.find(l => l.key === effective.location) || defaultOutObj;
         const isHome = effective.location === '집';
         const isMe = m.id === currentUserId;
+        const isSelected = m.id === selectedClockMemberId;
         const editable = canEditFamilyMember(m.id);
 
-        const subParts = [];
-        if (timeVal) subParts.push('⏰ ' + escapeHtml(timeVal));
-        if (m.memo) subParts.push(escapeHtml(m.memo));
-        const subText = subParts.length > 0 ? subParts.join(' · ') : (editable ? '눌러서 위치·시간 설정' : '메모 없음');
+        const countdown = computeEtaCountdown(timeVal, isHome, nowDate);
+        const countdownHtml = countdown
+          ? '<span class="inline-flex items-center text-[11px] font-extrabold px-2 py-0.5 rounded-full border whitespace-nowrap ' + countdown.cls + '">⏱ ' + escapeHtml(countdown.text) + '</span>'
+          : '';
+
+        const etaLineHtml = timeVal
+          ? '<div class="flex items-center gap-1.5 flex-wrap">'
+            + '<span class="text-xs sm:text-sm font-bold text-slate-600 whitespace-nowrap">⏰ ' + escapeHtml(timeVal) + '</span>'
+            + countdownHtml
+            + '</div>'
+          : '';
+
+        const memoText = (m.memo || '').trim();
+        const memoHtml = memoText
+          ? '<p class="text-xs sm:text-sm text-slate-600 font-semibold break-words leading-snug">💬 ' + escapeHtml(memoText) + '</p>'
+          : (!timeVal ? '<p class="text-xs sm:text-sm text-slate-400 truncate">' + (editable ? '선택 후 시계 구역 탭 · ✏️ 수정' : '메모 없음') + '</p>' : '');
 
         const updatedTime = formatKstShortTimestamp(m.updatedAt);
         const auditText = m.updatedBy
@@ -1806,29 +2361,42 @@
             + '</div>'
           : '';
 
-        const cardRing = isMe
-          ? 'ring-2 ring-offset-1 shadow-sm bg-amber-50/70 border-amber-300'
-          : (isHome ? 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50' : 'bg-slate-50/90 border-slate-200 hover:bg-amber-50/50');
-        const ringColorStyle = isMe ? '--tw-ring-color:' + escapeHtml(m.color) + ';' : '';
+        const cardRing = isSelected
+          ? 'ring-2 ring-offset-2 shadow-md bg-amber-50 border-amber-400'
+          : (isMe
+            ? 'ring-2 ring-offset-1 shadow-sm bg-amber-50/60 border-amber-300'
+            : (isHome ? 'bg-emerald-50/50 border-emerald-200 hover:bg-emerald-50' : 'bg-slate-50/90 border-slate-200 hover:bg-amber-50/50'));
+        const ringColorStyle = (isSelected || isMe) ? '--tw-ring-color:' + escapeHtml(m.color) + ';' : '';
 
-        return '<button type="button" onclick="openMemberModal(\'' + safeId + '\')" '
-          + 'class="text-left min-w-0 rounded-2xl p-3 sm:p-4 border transition '
-          + (editable ? 'active:scale-[0.98] hover:shadow-md' : 'opacity-90') + ' '
+        const editBtnHtml = editable
+          ? '<button type="button" onclick="event.stopPropagation(); openMemberModal(\'' + safeId + '\')" title="' + escapeHtml(m.shortName) + ' 상세 수정" '
+            + 'class="inline-flex items-center justify-center gap-0.5 px-2 py-1 rounded-xl bg-white/90 hover:bg-amber-100 border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0 transition active:scale-95">✏️<span class="hidden sm:inline"> 수정</span></button>'
+          : '<span class="text-[11px] text-slate-400 shrink-0 px-1" title="읽기 전용">🔒</span>';
+
+        return '<div role="button" tabindex="0" onclick="toggleSelectClockMember(\'' + safeId + '\')" ondblclick="openMemberModal(\'' + safeId + '\')" '
+          + 'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSelectClockMember(\'' + safeId + '\');}" '
+          + 'class="cursor-pointer text-left min-w-0 rounded-2xl p-3 sm:p-3.5 border transition '
+          + (editable ? 'hover:shadow-md' : 'opacity-90') + ' '
           + cardRing + ' space-y-1.5" style="border-top: 4px solid ' + escapeHtml(m.color) + ';' + ringColorStyle + '">'
-          + '<div class="flex flex-col items-start xl:flex-row xl:items-center xl:justify-between gap-1.5 min-w-0">'
-          + '<div class="flex items-center gap-1.5 min-w-0">'
+          + '<div class="flex items-start justify-between gap-1.5 min-w-0">'
+          + '<div class="flex items-center gap-1.5 min-w-0 flex-wrap">'
           + '<span class="text-2xl leading-none shrink-0">' + escapeHtml(m.emoji) + '</span>'
           + '<span class="font-extrabold text-base sm:text-lg text-slate-800 whitespace-nowrap">' + escapeHtml(m.shortName) + '</span>'
           + (isMe ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md text-white shrink-0" style="background-color:' + escapeHtml(m.color) + ';">나</span>' : '')
-          + (!editable ? '<span class="text-[11px] text-slate-400 shrink-0" title="읽기 전용">🔒</span>' : '')
           + '</div>'
+          + editBtnHtml
+          + '</div>'
+          + '<div class="flex items-center gap-1.5 flex-wrap">'
           + '<span class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full text-white shrink-0 whitespace-nowrap" style="background-color:' + escapeHtml(m.color) + ';">'
           + locObj.emoji + ' ' + escapeHtml(effective.location)
-          + '</span></div>'
+          + '</span>'
+          + (isSelected && editable ? '<span class="text-[10px] font-extrabold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full whitespace-nowrap">시계 구역 탭</span>' : '')
+          + '</div>'
           + calendarSyncBadge
-          + '<p class="text-xs sm:text-sm ' + (subParts.length ? 'text-slate-600 font-semibold' : 'text-slate-400') + ' truncate">' + subText + '</p>'
+          + etaLineHtml
+          + memoHtml
           + (auditText ? '<p class="text-[10px] sm:text-[11px] text-slate-400 truncate">' + auditText + '</p>' : '')
-          + '</button>';
+          + '</div>';
       }).join('');
     }
 
@@ -1918,6 +2486,70 @@
       save('family', member.id);
     }
 
+    function quickModalEtaAction(actionType) {
+      const member = state.family.find(m => m.id === activeModalMemberId);
+      if (!member || !canEditFamilyMember(member.id)) return;
+
+      const etaInput = document.getElementById('modal-eta-input');
+      const memoInput = document.getElementById('modal-memo-input');
+      const nowMin = getKstCurrentMinutes();
+      const currentEta = normalizeTime(etaInput ? etaInput.value : member.eta);
+      const currentMemo = memoInput ? memoInput.value.trim() : (member.memo || '');
+
+      let baseMin = nowMin;
+      if (currentEta) {
+        const [ch, cm] = currentEta.split(':').map(Number);
+        baseMin = ch * 60 + cm;
+      }
+
+      if (actionType === 'add10' || actionType === 'add30') {
+        const addMin = actionType === 'add10' ? 10 : 30;
+        const nextEta = formatMinutesToTime(baseMin + addMin);
+        if (etaInput) etaInput.value = nextEta;
+        member.eta = nextEta;
+        member.memo = currentMemo;
+        modalInitialEta = nextEta;
+        modalInitialMemo = currentMemo;
+        stampMemberUpdate(member);
+        save('family', member.id);
+
+        sendPushNotification({
+          title: '⏰ ' + member.emoji + ' ' + member.name + ' 귀가 시간 +' + addMin + '분',
+          body: '귀가 예상 시간이 ' + nextEta + '(으)로 변경되었어요' + (currentMemo ? ' · ' + currentMemo : ''),
+          url: '/',
+          tag: 'family-eta-' + member.id,
+          includeSelf: false
+        });
+        showToast('⏰ ' + member.shortName + ' 귀가 예상 시간을 ' + nextEta + '(으)로 +' + addMin + '분 연장했어요');
+        return;
+      }
+
+      if (actionType === 'leaveNow') {
+        // 지금 출발: '이동 중'으로 전환 + 예상 시간이 비어 있거나 지났으면 현재 +20분으로 자동 설정
+        const nextEta = (currentEta && baseMin > nowMin) ? currentEta : formatMinutesToTime(nowMin + 20);
+        if (etaInput) etaInput.value = nextEta;
+        member.location = '이동 중';
+        member.eta = nextEta;
+        member.memo = currentMemo;
+        applyManualLocationOverride(member);
+        stampMemberUpdate(member);
+        modalSelectedLocation = '이동 중';
+        modalLocationChanged = false;
+        modalPendingPushLocation = false;
+        closeMemberModal(true);
+        save('family', member.id);
+
+        sendPushNotification({
+          title: '🚗 ' + member.emoji + ' ' + member.name + ' 지금 출발해요!',
+          body: '이동 중 · 귀가 예상 ' + nextEta + (currentMemo ? ' · ' + currentMemo : ''),
+          url: '/',
+          tag: 'family-leave-' + member.id,
+          includeSelf: false
+        });
+        showToast('🚗 ' + member.shortName + ' "이동 중" (귀가 예상 ' + nextEta + ')으로 저장했어요');
+      }
+    }
+
     function closeMemberModal(skipPendingPush = false) {
       if (!skipPendingPush && modalPendingPushLocation && activeModalMemberId) {
         const pendingMember = state.family.find(m => m.id === activeModalMemberId);
@@ -1970,12 +2602,26 @@
       }
     });
 
-    // === 탭 2: 수인·은수 매일 할 일 (요일별 필터링 · 체크 전용 · 권한 분리) ===
+    // === 탭 2: 수인·은수 매일 할 일 (주간 도장판 · 요일별 필터링 · 100% 완료 칭찬 푸시) ===
+    function formatKidSubject(name) {
+      const s = String(name || '').trim();
+      if (!s) return '';
+      const lastCode = s.charCodeAt(s.length - 1);
+      if (lastCode >= 0xAC00 && lastCode <= 0xD7A3) {
+        const hasBatchim = (lastCode - 0xAC00) % 28 !== 0;
+        return hasBatchim ? (s + '이가') : (s + '가');
+      }
+      return s + '가';
+    }
+
     function recalculateKidStreak(kid) {
       const kst = getKstDateInfo();
       if (kst.isSunday) return;
       const todayKey = kst.dateKey;
       const todayHabits = getHabitsForDay(kid.habits, kst.dayOfWeek);
+      if (!kid.weeklyHistory || typeof kid.weeklyHistory !== 'object') {
+        kid.weeklyHistory = {};
+      }
 
       if (todayHabits.length === 0) {
         if (kid.lastCompletedDate === todayKey) {
@@ -1983,24 +2629,31 @@
           kid.lastCompletedDate = kid.prevCompletedDate || null;
           kid.prevCompletedDate = null;
         }
+        delete kid.weeklyHistory[todayKey];
         return;
       }
 
       const allDone = todayHabits.every(h => h.done);
 
-      if (allDone && kid.lastCompletedDate !== todayKey) {
-        const prevRoutineKey = getPreviousRoutineDateKey(todayKey, kid.habits);
-        if (kid.lastCompletedDate === prevRoutineKey) {
-          kid.streak = (Number(kid.streak) || 0) + 1;
-        } else {
-          kid.streak = 1;
+      if (allDone) {
+        kid.weeklyHistory[todayKey] = true;
+        if (kid.lastCompletedDate !== todayKey) {
+          const prevRoutineKey = getPreviousRoutineDateKey(todayKey, kid.habits);
+          if (kid.lastCompletedDate === prevRoutineKey) {
+            kid.streak = (Number(kid.streak) || 0) + 1;
+          } else {
+            kid.streak = 1;
+          }
+          kid.prevCompletedDate = kid.lastCompletedDate || null;
+          kid.lastCompletedDate = todayKey;
         }
-        kid.prevCompletedDate = kid.lastCompletedDate || null;
-        kid.lastCompletedDate = todayKey;
-      } else if (!allDone && kid.lastCompletedDate === todayKey) {
-        kid.streak = Math.max(0, (Number(kid.streak) || 0) - 1);
-        kid.lastCompletedDate = kid.prevCompletedDate || null;
-        kid.prevCompletedDate = null;
+      } else {
+        delete kid.weeklyHistory[todayKey];
+        if (kid.lastCompletedDate === todayKey) {
+          kid.streak = Math.max(0, (Number(kid.streak) || 0) - 1);
+          kid.lastCompletedDate = kid.prevCompletedDate || null;
+          kid.prevCompletedDate = null;
+        }
       }
     }
 
@@ -2016,9 +2669,80 @@
       if (!kid) return;
       const h = kid.habits.find(item => item.id === habitId);
       if (!h || !isHabitScheduledOnDay(h, kst.dayOfWeek)) return;
+
+      const todayHabitsBefore = getHabitsForDay(kid.habits, kst.dayOfWeek);
+      const wasAllDone = todayHabitsBefore.length > 0 && todayHabitsBefore.every(item => item.done);
+
       h.done = !h.done;
       recalculateKidStreak(kid);
+
+      const todayHabitsAfter = getHabitsForDay(kid.habits, kst.dayOfWeek);
+      const isNowAllDone = todayHabitsAfter.length > 0 && todayHabitsAfter.every(item => item.done);
+      const shouldSendPraisePush = !wasAllDone && isNowAllDone && kid.notifiedDate !== kst.dateKey;
+
+      if (shouldSendPraisePush) {
+        kid.notifiedDate = kst.dateKey;
+      }
+
       save('kids', kidKey);
+
+      // 오늘 배정된 할 일을 100% 완료한 첫 순간에만 칭찬 푸시 1회 발송
+      if (shouldSendPraisePush) {
+        const subject = formatKidSubject(kid.name);
+        sendPushNotification({
+          title: '🎉 ' + kid.name + ' 오늘 할 일 100% 완료!',
+          body: '🎉 ' + subject + ' 오늘 할 일을 모두 끝냈어요! (🔥 ' + kid.streak + '일 연속)',
+          url: '/#routine',
+          tag: 'kid-complete-' + kidKey + '-' + kst.dateKey,
+          includeSelf: false
+        });
+        showToast('🎉 ' + subject + ' 오늘 할 일을 모두 끝냈어요!');
+      }
+    }
+
+    function renderWeeklyStampBoard(kid, meta, kst, allDoneToday) {
+      const weekDays = getCurrentKstWeekDateKeys();
+      const history = (kid.weeklyHistory && typeof kid.weeklyHistory === 'object') ? kid.weeklyHistory : {};
+      const todayKey = kst.dateKey;
+
+      const slots = weekDays.map(day => {
+        const isToday = day.dateKey === todayKey;
+        const isCompleted = Boolean(history[day.dateKey]) || (isToday && allDoneToday);
+        const hasSchedule = hasHabitsOnDay(kid.habits, day.dow);
+        const isFuture = day.dateKey > todayKey;
+
+        let iconHtml = '<span class="text-xs font-bold text-slate-300">○</span>';
+        let boxCls = 'bg-slate-50 border-slate-200 text-slate-400';
+
+        if (isCompleted) {
+          iconHtml = '<span class="text-sm sm:text-base leading-none">⭐</span>';
+          boxCls = 'bg-amber-50 border-amber-300 text-amber-800 shadow-2xs';
+        } else if (!hasSchedule) {
+          iconHtml = '<span class="text-[10px] font-bold text-slate-300">휴</span>';
+          boxCls = 'bg-slate-50/60 border-dashed border-slate-200 text-slate-300';
+        } else if (isToday) {
+          iconHtml = '<span class="text-xs font-extrabold text-amber-500">○</span>';
+          boxCls = 'bg-white border-amber-400 text-amber-700 ring-1 ring-amber-200';
+        } else if (!isFuture) {
+          iconHtml = '<span class="text-xs font-bold text-slate-300">·</span>';
+          boxCls = 'bg-slate-50/70 border-slate-200/80 text-slate-400';
+        }
+
+        return '<div class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border ' + boxCls + '">'
+          + '<span class="text-[10px] font-extrabold leading-none mb-1">' + day.label + '</span>'
+          + iconHtml
+          + '</div>';
+      }).join('');
+
+      const stampedCount = weekDays.filter(day => Boolean(history[day.dateKey]) || (day.dateKey === todayKey && allDoneToday)).length;
+
+      return '<div class="rounded-2xl bg-slate-50/80 border border-slate-100 p-2.5 space-y-1.5">'
+        + '<div class="flex items-center justify-between text-[11px] font-bold text-slate-500 px-0.5">'
+        + '<span>🏅 이번 주 도장판 (월–토)</span>'
+        + '<span class="text-amber-700 font-extrabold">' + stampedCount + '/6 · 일 휴무</span>'
+        + '</div>'
+        + '<div class="grid grid-cols-6 gap-1.5">' + slots + '</div>'
+        + '</div>';
     }
 
     function renderKidsRoutineTab() {
@@ -2049,6 +2773,8 @@
         const isDayOffBySchedule = !isSunday && kid.habits.length > 0 && total === 0;
         const isMyCard = currentUserId === kidKey;
         const canCheck = canToggleKidRoutine(kidKey);
+
+        const weeklyStampHtml = renderWeeklyStampBoard(kid, meta, kst, allDone);
 
         const sundayBanner = isSunday
           ? '<div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-emerald-800 space-y-1">'
@@ -2125,7 +2851,7 @@
           : (isDayOffBySchedule ? (todayDayLabel + '요일 예정 없음') : ('오늘(' + todayDayLabel + ') 달성 (' + doneCount + '/' + total + ')'));
         const progressRight = isSunday ? '휴식' : (isDayOffBySchedule ? '쉬는 날' : (pct + '%'));
 
-        return '<div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 flex flex-col space-y-4 min-w-0 ' + cardHighlight + '" style="border-top: 4px solid ' + meta.accent + ';' + (isMyCard ? '--tw-ring-color:' + meta.accent + ';' : '') + '">'
+        return '<div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 flex flex-col space-y-3.5 min-w-0 ' + cardHighlight + '" style="border-top: 4px solid ' + meta.accent + ';' + (isMyCard ? '--tw-ring-color:' + meta.accent + ';' : '') + '">'
           + '<div class="flex flex-wrap items-center justify-between gap-2 min-w-0">'
           + '<div class="flex items-center gap-2 min-w-0">'
           + '<span class="text-3xl leading-none shrink-0">' + meta.emoji + '</span>'
@@ -2135,6 +2861,7 @@
           + '<span class="inline-flex items-center gap-1 text-sm sm:text-base tablet:text-lg font-extrabold px-3.5 py-1.5 rounded-full border-2 shadow-sm shrink-0 whitespace-nowrap ' + meta.badgeBg + '">'
           + '🔥 ' + kid.streak + '일 연속'
           + '</span></div>'
+          + weeklyStampHtml
           + '<div class="space-y-2">'
           + '<div class="flex items-center justify-between text-xs sm:text-sm tablet:text-base font-bold text-slate-500">'
           + '<span>' + progressLabel + '</span>'
@@ -3478,6 +4205,9 @@
           const url = String(event.data.url || '/');
           if (url.includes('#chat')) {
             switchTab('chat');
+          } else if (url.includes('#routine')) {
+            switchTab('routine');
+            loadFromServer({ force: true });
           } else {
             switchTab('location');
             loadFromServer({ force: true });
@@ -3490,6 +4220,8 @@
 
     if (window.location.hash === '#chat') {
       activeTab = 'chat';
+    } else if (window.location.hash === '#routine') {
+      activeTab = 'routine';
     }
 
     function render() {

@@ -97,6 +97,8 @@ function createDefaultKids() {
       streak: 0,
       lastCompletedDate: null,
       prevCompletedDate: null,
+      notifiedDate: null,
+      weeklyHistory: {},
       habits: [
         { id: 's1', title: '구몬한자 5장', done: false, days: [...ALL_ROUTINE_DAYS] },
         { id: 's2', title: '영단어 DAY 1', done: false, days: [...ALL_ROUTINE_DAYS] },
@@ -109,6 +111,8 @@ function createDefaultKids() {
       streak: 0,
       lastCompletedDate: null,
       prevCompletedDate: null,
+      notifiedDate: null,
+      weeklyHistory: {},
       habits: [
         { id: 'e1', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
       ]
@@ -135,6 +139,23 @@ function sanitizeManualOverride(raw) {
     untilMs,
     eventId: typeof raw.eventId === 'string' ? raw.eventId.slice(0, 200) : ''
   };
+}
+
+function sanitizeWeeklyHistory(rawHistory, fallbackCompletedDate = null) {
+  const clean = {};
+  if (rawHistory && typeof rawHistory === 'object' && !Array.isArray(rawHistory)) {
+    const validKeys = Object.keys(rawHistory)
+      .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && Boolean(rawHistory[k]))
+      .sort()
+      .slice(-35);
+    for (const k of validKeys) {
+      clean[k] = true;
+    }
+  }
+  if (fallbackCompletedDate && /^\d{4}-\d{2}-\d{2}$/.test(fallbackCompletedDate) && !clean[fallbackCompletedDate]) {
+    clean[fallbackCompletedDate] = true;
+  }
+  return clean;
 }
 
 function sanitizeFamilyMember(prev, def) {
@@ -199,6 +220,13 @@ function sanitizeKidEntry(existingKid, defKid) {
       ? existingKid.prevCompletedDate
       : null;
 
+  const notifiedDate =
+    typeof existingKid.notifiedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(existingKid.notifiedDate)
+      ? existingKid.notifiedDate
+      : null;
+
+  const weeklyHistory = sanitizeWeeklyHistory(existingKid.weeklyHistory, lastCompletedDate);
+
   if ('stars' in existingKid || existingKid.lastCompletedDate === undefined || existingKid.prevCompletedDate === undefined) {
     mutated = true;
   }
@@ -210,6 +238,8 @@ function sanitizeKidEntry(existingKid, defKid) {
       streak,
       lastCompletedDate,
       prevCompletedDate,
+      notifiedDate,
+      weeklyHistory,
       habits
     }
   };
