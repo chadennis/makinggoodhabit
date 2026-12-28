@@ -713,9 +713,9 @@
     };
 
     const CALENDAR_META = {
-      family: { label: '가족', dot: '#7c3aed', badge: 'bg-violet-100 text-violet-800 border-violet-200' },
-      suin: { label: '수인', dot: '#059669', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
-      eunsu: { label: '은수', dot: '#d97706', badge: 'bg-amber-100 text-amber-800 border-amber-200' }
+      family: { label: '가족', dot: '#65a30d', badge: 'bg-lime-100 text-lime-800 border-lime-200' },
+      suin: { label: '수인', dot: '#9333ea', badge: 'bg-purple-100 text-purple-800 border-purple-200' },
+      eunsu: { label: '은수', dot: '#ec4899', badge: 'bg-pink-100 text-pink-800 border-pink-200' }
     };
 
     const ENV_VAR_LABELS = {
@@ -2521,7 +2521,7 @@
             const timeText = ev.allDay
               ? '종일'
               : (ev.startTime + (ev.endTime && ev.endTime !== ev.startTime ? '–' + ev.endTime : ''));
-            return '<div class="flex items-start justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 border border-slate-100 min-w-0">'
+            return '<div class="flex items-start justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50/90 border border-slate-100 min-w-0" style="border-left: 4px solid ' + escapeHtml(meta.dot) + ';">'
               + '<div class="min-w-0 flex-1 space-y-1.5">'
               + '<div class="flex items-center gap-2 flex-wrap">'
               + '<span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ' + meta.badge + '">'
