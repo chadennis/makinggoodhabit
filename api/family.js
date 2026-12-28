@@ -8,6 +8,7 @@ const connectionString =
 const SCHEMA_VERSION = 2;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const CLOCK_LOCATIONS = ['집', '회사/작업', '학교/학원', '어린이집', '운동/수영', '이동 중', '외출 중', '여행/캠핑'];
+const ALL_ROUTINE_DAYS = [1, 2, 3, 4, 5, 6]; // 월(1)~토(6)
 
 function getKstDateInfo(date = new Date()) {
   const safeDate = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
@@ -20,14 +21,37 @@ function getKstDateInfo(date = new Date()) {
   return {
     dateKey: `${year}-${month}-${day}`,
     weekday: weekdays[dayOfWeek],
+    dayOfWeek,
     isSunday: dayOfWeek === 0
   };
 }
 
-function getPreviousRoutineDateKey(dateKey) {
+function sanitizeHabitDays(rawDays) {
+  if (!Array.isArray(rawDays)) return [...ALL_ROUTINE_DAYS];
+  const unique = Array.from(
+    new Set(
+      rawDays
+        .map(d => Number(d))
+        .filter(d => Number.isInteger(d) && d >= 1 && d <= 6)
+    )
+  ).sort((a, b) => a - b);
+  return unique.length > 0 ? unique : [...ALL_ROUTINE_DAYS];
+}
+
+function hasHabitsOnDay(habits, dayOfWeek) {
+  if (dayOfWeek === 0) return false;
+  if (!Array.isArray(habits) || habits.length === 0) return true;
+  return habits.some(h => sanitizeHabitDays(h?.days).includes(dayOfWeek));
+}
+
+function getPreviousRoutineDateKey(dateKey, habits = null) {
   const [y, m, d] = dateKey.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d - 1, 12, 0, 0));
-  if (dt.getUTCDay() === 0) {
+  for (let step = 0; step < 7; step += 1) {
+    const dow = dt.getUTCDay();
+    if (dow !== 0 && (!Array.isArray(habits) || habits.length === 0 || hasHabitsOnDay(habits, dow))) {
+      break;
+    }
     dt.setUTCDate(dt.getUTCDate() - 1);
   }
   const yy = dt.getUTCFullYear();
@@ -36,12 +60,12 @@ function getPreviousRoutineDateKey(dateKey) {
   return `${yy}-${mm}-${dd}`;
 }
 
-function isStreakStillAlive(lastCompletedDate, todayKey) {
+function isStreakStillAlive(lastCompletedDate, todayKey, habits = null) {
   if (typeof lastCompletedDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(lastCompletedDate)) {
     return false;
   }
   if (lastCompletedDate === todayKey) return true;
-  return lastCompletedDate === getPreviousRoutineDateKey(todayKey);
+  return lastCompletedDate === getPreviousRoutineDateKey(todayKey, habits);
 }
 
 function mapLegacyLocation(rawLocation, rawStatus) {
@@ -74,10 +98,10 @@ function createDefaultKids() {
       lastCompletedDate: null,
       prevCompletedDate: null,
       habits: [
-        { id: 's1', title: '구몬한자 5장', done: false },
-        { id: 's2', title: '영단어 DAY 1', done: false },
-        { id: 's3', title: '수학문제집 1장', done: false },
-        { id: 's4', title: '책 읽기', done: false }
+        { id: 's1', title: '구몬한자 5장', done: false, days: [...ALL_ROUTINE_DAYS] },
+        { id: 's2', title: '영단어 DAY 1', done: false, days: [...ALL_ROUTINE_DAYS] },
+        { id: 's3', title: '수학문제집 1장', done: false, days: [...ALL_ROUTINE_DAYS] },
+        { id: 's4', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
       ]
     },
     eunsu: {
@@ -86,7 +110,7 @@ function createDefaultKids() {
       lastCompletedDate: null,
       prevCompletedDate: null,
       habits: [
-        { id: 'e1', title: '책 읽기', done: false }
+        { id: 'e1', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
       ]
     }
   };
@@ -155,7 +179,8 @@ function sanitizeKidEntry(existingKid, defKid) {
         .map((h, idx) => ({
           id: typeof h.id === 'string' && h.id ? h.id : `h_${idx}`,
           title: h.title.trim().slice(0, 120),
-          done: Boolean(h.done)
+          done: Boolean(h.done),
+          days: sanitizeHabitDays(h.days)
         }))
     : (mutated = true, JSON.parse(JSON.stringify(defKid.habits)));
 
@@ -271,7 +296,7 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
         });
       }
       kid.prevCompletedDate = null;
-      if (!isStreakStillAlive(kid.lastCompletedDate, todayKey)) {
+      if (!isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits)) {
         kid.streak = 0;
       }
     });
@@ -286,7 +311,7 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
       changed = true;
     }
     Object.values(state.kids).forEach(kid => {
-      if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey)) {
+      if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits)) {
         kid.streak = 0;
         changed = true;
       }

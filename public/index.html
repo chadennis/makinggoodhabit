@@ -915,6 +915,9 @@
 
     // === KST 날짜 & 스트릭 헬퍼 (UTC+9 고정, 기기 로케일/타임존 오차 방지) ===
     const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+    const ALL_ROUTINE_DAYS = [1, 2, 3, 4, 5, 6]; // 월(1)~토(6)
+    const ROUTINE_DAY_LABELS = { 1: '월', 2: '화', 3: '수', 4: '목', 5: '금', 6: '토' };
+
     function getKstDateInfo(date = new Date()) {
       const safeDate = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
       const kst = new Date(safeDate.getTime() + KST_OFFSET_MS);
@@ -926,8 +929,43 @@
       return {
         dateKey: year + '-' + month + '-' + day,
         weekday: weekdays[dayOfWeek],
+        dayOfWeek,
         isSunday: dayOfWeek === 0
       };
+    }
+
+    function sanitizeHabitDays(rawDays) {
+      if (!Array.isArray(rawDays)) return [...ALL_ROUTINE_DAYS];
+      const unique = Array.from(
+        new Set(
+          rawDays
+            .map(d => Number(d))
+            .filter(d => Number.isInteger(d) && d >= 1 && d <= 6)
+        )
+      ).sort((a, b) => a - b);
+      return unique.length > 0 ? unique : [...ALL_ROUTINE_DAYS];
+    }
+
+    function formatHabitDaysLabel(rawDays) {
+      const days = sanitizeHabitDays(rawDays);
+      if (days.length === ALL_ROUTINE_DAYS.length) return '매일 (월–토)';
+      return days.map(d => ROUTINE_DAY_LABELS[d]).join('·');
+    }
+
+    function isHabitScheduledOnDay(habit, dayOfWeek) {
+      if (dayOfWeek === 0) return false;
+      return sanitizeHabitDays(habit?.days).includes(dayOfWeek);
+    }
+
+    function getHabitsForDay(habits, dayOfWeek) {
+      if (!Array.isArray(habits) || dayOfWeek === 0) return [];
+      return habits.filter(h => isHabitScheduledOnDay(h, dayOfWeek));
+    }
+
+    function hasHabitsOnDay(habits, dayOfWeek) {
+      if (dayOfWeek === 0) return false;
+      if (!Array.isArray(habits) || habits.length === 0) return true;
+      return habits.some(h => isHabitScheduledOnDay(h, dayOfWeek));
     }
 
     function formatKstShortTimestamp(isoString) {
@@ -951,10 +989,14 @@
       return dateStr + ' ' + timeStr;
     }
 
-    function getPreviousRoutineDateKey(dateKey) {
+    function getPreviousRoutineDateKey(dateKey, habits = null) {
       const parts = dateKey.split('-').map(Number);
       const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] - 1, 12, 0, 0));
-      if (dt.getUTCDay() === 0) {
+      for (let step = 0; step < 7; step += 1) {
+        const dow = dt.getUTCDay();
+        if (dow !== 0 && (!Array.isArray(habits) || habits.length === 0 || hasHabitsOnDay(habits, dow))) {
+          break;
+        }
         dt.setUTCDate(dt.getUTCDate() - 1);
       }
       const yy = dt.getUTCFullYear();
@@ -963,12 +1005,12 @@
       return yy + '-' + mm + '-' + dd;
     }
 
-    function isStreakStillAlive(lastCompletedDate, todayKey) {
+    function isStreakStillAlive(lastCompletedDate, todayKey, habits = null) {
       if (typeof lastCompletedDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(lastCompletedDate)) {
         return false;
       }
       if (lastCompletedDate === todayKey) return true;
-      return lastCompletedDate === getPreviousRoutineDateKey(todayKey);
+      return lastCompletedDate === getPreviousRoutineDateKey(todayKey, habits);
     }
 
     function mapLegacyLocation(rawLocation, rawStatus) {
@@ -1011,10 +1053,10 @@
           lastCompletedDate: null,
           prevCompletedDate: null,
           habits: [
-            { id: 's1', title: '구몬한자 5장', done: false },
-            { id: 's2', title: '영단어 DAY 1', done: false },
-            { id: 's3', title: '수학문제집 1장', done: false },
-            { id: 's4', title: '책 읽기', done: false }
+            { id: 's1', title: '구몬한자 5장', done: false, days: [...ALL_ROUTINE_DAYS] },
+            { id: 's2', title: '영단어 DAY 1', done: false, days: [...ALL_ROUTINE_DAYS] },
+            { id: 's3', title: '수학문제집 1장', done: false, days: [...ALL_ROUTINE_DAYS] },
+            { id: 's4', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
           ]
         },
         eunsu: {
@@ -1023,7 +1065,7 @@
           lastCompletedDate: null,
           prevCompletedDate: null,
           habits: [
-            { id: 'e1', title: '책 읽기', done: false }
+            { id: 'e1', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
           ]
         }
       };
@@ -1085,7 +1127,8 @@
             prevKid.habits = prevKid.habits.map(h => ({
               id: h.id,
               title: h.title,
-              done: Boolean(h.done)
+              done: Boolean(h.done),
+              days: sanitizeHabitDays(h.days)
             }));
           }
           prevKid.streak = Math.max(0, Math.floor(Number(prevKid.streak) || 0));
@@ -1113,6 +1156,10 @@
     let hasUnsavedChanges = false;
     let lastLocalSaveCompletedAt = 0;
     const pendingSaveScopes = new Map();
+    const newHabitDraftDays = {
+      suin: [...ALL_ROUTINE_DAYS],
+      eunsu: [...ALL_ROUTINE_DAYS]
+    };
     let activeTab = 'location';
     let activeModalMemberId = null;
     let modalSelectedLocation = null;
@@ -1233,7 +1280,7 @@
             });
           }
           kid.prevCompletedDate = null;
-          if (!isStreakStillAlive(kid.lastCompletedDate, todayKey)) {
+          if (!isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits)) {
             kid.streak = 0;
           }
         });
@@ -1241,7 +1288,7 @@
         changed = true;
       } else {
         Object.values(state.kids).forEach(kid => {
-          if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey)) {
+          if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits)) {
             kid.streak = 0;
             changed = true;
           }
@@ -1923,15 +1970,26 @@
       }
     });
 
-    // === 탭 2: 수인·은수 매일 할 일 (체크 전용 · 개인화 강조 & 권한 분리) ===
+    // === 탭 2: 수인·은수 매일 할 일 (요일별 필터링 · 체크 전용 · 권한 분리) ===
     function recalculateKidStreak(kid) {
       const kst = getKstDateInfo();
       if (kst.isSunday) return;
       const todayKey = kst.dateKey;
-      const allDone = kid.habits.length > 0 && kid.habits.every(h => h.done);
+      const todayHabits = getHabitsForDay(kid.habits, kst.dayOfWeek);
+
+      if (todayHabits.length === 0) {
+        if (kid.lastCompletedDate === todayKey) {
+          kid.streak = Math.max(0, (Number(kid.streak) || 0) - 1);
+          kid.lastCompletedDate = kid.prevCompletedDate || null;
+          kid.prevCompletedDate = null;
+        }
+        return;
+      }
+
+      const allDone = todayHabits.every(h => h.done);
 
       if (allDone && kid.lastCompletedDate !== todayKey) {
-        const prevRoutineKey = getPreviousRoutineDateKey(todayKey);
+        const prevRoutineKey = getPreviousRoutineDateKey(todayKey, kid.habits);
         if (kid.lastCompletedDate === prevRoutineKey) {
           kid.streak = (Number(kid.streak) || 0) + 1;
         } else {
@@ -1957,7 +2015,7 @@
       const kid = state.kids[kidKey];
       if (!kid) return;
       const h = kid.habits.find(item => item.id === habitId);
-      if (!h) return;
+      if (!h || !isHabitScheduledOnDay(h, kst.dayOfWeek)) return;
       h.done = !h.done;
       recalculateKidStreak(kid);
       save('kids', kidKey);
@@ -1966,6 +2024,8 @@
     function renderKidsRoutineTab() {
       const kst = getKstDateInfo();
       const isSunday = kst.isSunday;
+      const todayDow = kst.dayOfWeek;
+      const todayDayLabel = ROUTINE_DAY_LABELS[todayDow] || '일';
       const container = document.getElementById('kids-routine-grid');
 
       // 수인/은수 개인 사용 시 본인 카드를 첫 번째로 우선 정렬
@@ -1978,10 +2038,15 @@
         const kid = state.kids[kidKey];
         const meta = KID_META[kidKey] || { emoji: '🌟', accent: '#f59e0b', badgeBg: 'bg-amber-50 border-amber-300 text-amber-800', bar: 'bg-amber-500' };
         const safeKidKey = escapeJsArg(kidKey);
-        const doneCount = kid.habits.filter(h => h.done).length;
-        const total = kid.habits.length;
+
+        const todayHabits = isSunday ? kid.habits : getHabitsForDay(kid.habits, todayDow);
+        const otherDayHabits = isSunday ? [] : kid.habits.filter(h => !isHabitScheduledOnDay(h, todayDow));
+
+        const doneCount = todayHabits.filter(h => h.done).length;
+        const total = todayHabits.length;
         const pct = total ? Math.round((doneCount / total) * 100) : 0;
         const allDone = !isSunday && total > 0 && doneCount === total;
+        const isDayOffBySchedule = !isSunday && kid.habits.length > 0 && total === 0;
         const isMyCard = currentUserId === kidKey;
         const canCheck = canToggleKidRoutine(kidKey);
 
@@ -2001,11 +2066,20 @@
           : '';
 
         let listHtml = '';
-        if (total === 0) {
+        if (kid.habits.length === 0) {
           listHtml = '<div class="text-center text-sm sm:text-base text-slate-400 py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록된 할 일이 없어요.<br><span class="text-xs">부모님 계정 → ⚙️ 설정 탭에서 추가할 수 있어요.</span></div>';
+        } else if (isDayOffBySchedule) {
+          listHtml = '<div class="text-center text-sm sm:text-base text-emerald-700 py-8 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-1">'
+            + '<p class="font-extrabold">🌿 오늘(' + todayDayLabel + '요일)은 예정된 할 일이 없는 날이에요!</p>'
+            + '<p class="text-xs text-emerald-600">쉬어도 연속 달성 기록은 그대로 유지돼요.</p>'
+            + '</div>';
         } else {
-          listHtml = kid.habits.map(h => {
+          listHtml = todayHabits.map(h => {
             const safeId = escapeJsArg(h.id);
+            const days = sanitizeHabitDays(h.days);
+            const dayTag = days.length < ALL_ROUTINE_DAYS.length
+              ? '<span class="ml-auto text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 shrink-0 whitespace-nowrap">' + escapeHtml(formatHabitDaysLabel(days)) + '</span>'
+              : '';
             if (isSunday || !canCheck) {
               return '<div class="flex items-center gap-3.5 px-4 py-4 rounded-2xl border '
                 + (h.done ? 'bg-amber-50/50 border-amber-200' : 'bg-slate-50 border-slate-200/80')
@@ -2013,7 +2087,8 @@
                 + '<span class="w-9 h-9 rounded-full border-2 flex items-center justify-center text-base shrink-0 '
                 + (h.done ? 'bg-amber-400 border-amber-400 text-white' : 'border-slate-300 bg-slate-100 text-slate-400') + '">'
                 + (isSunday ? '🔒' : (h.done ? '✓' : '·')) + '</span>'
-                + '<span class="text-lg sm:text-xl font-bold break-words ' + (h.done ? 'line-through text-slate-400' : 'text-slate-500') + '">' + escapeHtml(h.title) + '</span>'
+                + '<span class="text-lg sm:text-xl font-bold break-words min-w-0 flex-1 ' + (h.done ? 'line-through text-slate-400' : 'text-slate-500') + '">' + escapeHtml(h.title) + '</span>'
+                + dayTag
                 + '</div>';
             }
             return '<button type="button" onclick="toggleHabit(\'' + safeKidKey + '\', \'' + safeId + '\')" '
@@ -2022,14 +2097,33 @@
               + '<span class="w-9 h-9 rounded-full border-2 flex items-center justify-center text-lg font-extrabold shrink-0 transition '
               + (h.done ? 'bg-amber-500 border-amber-500 text-white shadow-sm' : 'border-slate-300 bg-white') + '">'
               + (h.done ? '✓' : '') + '</span>'
-              + '<span class="text-lg sm:text-xl font-bold break-words ' + (h.done ? 'line-through text-slate-400' : 'text-slate-800') + '">' + escapeHtml(h.title) + '</span>'
+              + '<span class="text-lg sm:text-xl font-bold break-words min-w-0 flex-1 ' + (h.done ? 'line-through text-slate-400' : 'text-slate-800') + '">' + escapeHtml(h.title) + '</span>'
+              + dayTag
               + '</button>';
           }).join('');
         }
 
+        const otherDaySummary = otherDayHabits.length > 0
+          ? '<div class="rounded-2xl bg-slate-50/90 border border-slate-200/70 px-3.5 py-2.5 space-y-1.5">'
+            + '<p class="text-[11px] sm:text-xs font-extrabold text-slate-400">📅 다른 요일 예정 (' + otherDayHabits.length + ')</p>'
+            + '<div class="flex flex-wrap gap-1.5">'
+            + otherDayHabits.map(h =>
+                '<span class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 bg-white border border-slate-200 rounded-full px-2.5 py-0.5">'
+                + '<span>' + escapeHtml(h.title) + '</span>'
+                + '<span class="text-[10px] font-extrabold text-slate-400">(' + escapeHtml(formatHabitDaysLabel(h.days)) + ')</span>'
+                + '</span>'
+              ).join('')
+            + '</div></div>'
+          : '';
+
         const cardHighlight = isMyCard
           ? 'ring-2 ring-offset-1 shadow-md'
           : (!canCheck ? 'opacity-85' : '');
+
+        const progressLabel = isSunday
+          ? '일요일 휴식'
+          : (isDayOffBySchedule ? (todayDayLabel + '요일 예정 없음') : ('오늘(' + todayDayLabel + ') 달성 (' + doneCount + '/' + total + ')'));
+        const progressRight = isSunday ? '휴식' : (isDayOffBySchedule ? '쉬는 날' : (pct + '%'));
 
         return '<div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 flex flex-col space-y-4 min-w-0 ' + cardHighlight + '" style="border-top: 4px solid ' + meta.accent + ';' + (isMyCard ? '--tw-ring-color:' + meta.accent + ';' : '') + '">'
           + '<div class="flex flex-wrap items-center justify-between gap-2 min-w-0">'
@@ -2043,8 +2137,8 @@
           + '</span></div>'
           + '<div class="space-y-2">'
           + '<div class="flex items-center justify-between text-xs sm:text-sm tablet:text-base font-bold text-slate-500">'
-          + '<span>' + (isSunday ? '일요일 휴식' : ('오늘 달성 (' + doneCount + '/' + total + ')')) + '</span>'
-          + '<span class="text-slate-800">' + (isSunday ? '휴식' : (pct + '%')) + '</span>'
+          + '<span>' + progressLabel + '</span>'
+          + '<span class="text-slate-800">' + progressRight + '</span>'
           + '</div>'
           + '<div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">'
           + '<div class="h-full rounded-full transition-all duration-300 ' + meta.bar + '" style="width:' + (isSunday ? 0 : pct) + '%"></div>'
@@ -2053,6 +2147,7 @@
           + sundayBanner
           + completeBanner
           + '<div class="flex-1 space-y-3">' + listHtml + '</div>'
+          + otherDaySummary
           + '</div>';
       }).join('');
     }
@@ -2281,6 +2376,48 @@
       save('kids', kidKey);
     }
 
+    function toggleHabitDay(kidKey, habitId, dayNum) {
+      if (!isParentUser()) {
+        showToast('🔒 부모님 계정에서만 요일을 변경할 수 있어요');
+        return;
+      }
+      const kid = state.kids[kidKey];
+      if (!kid) return;
+      const habit = kid.habits.find(item => item.id === habitId);
+      if (!habit) return;
+
+      const current = sanitizeHabitDays(habit.days);
+      const exists = current.includes(dayNum);
+      if (exists && current.length <= 1) {
+        showToast('최소 1개 요일은 선택되어 있어야 해요');
+        return;
+      }
+      habit.days = exists
+        ? current.filter(d => d !== dayNum)
+        : [...current, dayNum].sort((a, b) => a - b);
+
+      recalculateKidStreak(kid);
+      save('kids', kidKey);
+    }
+
+    function toggleNewHabitDraftDay(kidKey, dayNum) {
+      const current = sanitizeHabitDays(newHabitDraftDays[kidKey]);
+      const exists = current.includes(dayNum);
+      if (exists && current.length <= 1) {
+        showToast('최소 1개 요일은 선택되어 있어야 해요');
+        return;
+      }
+      newHabitDraftDays[kidKey] = exists
+        ? current.filter(d => d !== dayNum)
+        : [...current, dayNum].sort((a, b) => a - b);
+      renderSettingsTab();
+    }
+
+    function setNewHabitDraftPreset(kidKey, presetDays) {
+      newHabitDraftDays[kidKey] = sanitizeHabitDays(presetDays);
+      renderSettingsTab();
+    }
+
     function submitNewHabit(kidKey, event) {
       event.preventDefault();
       if (!isParentUser()) {
@@ -2293,9 +2430,16 @@
       if (!title) return;
       const kid = state.kids[kidKey];
       if (!kid) return;
-      kid.habits.push({ id: 'h' + Date.now() + Math.floor(Math.random() * 100), title: title, done: false });
+      const days = sanitizeHabitDays(newHabitDraftDays[kidKey]);
+      kid.habits.push({
+        id: 'h' + Date.now() + Math.floor(Math.random() * 100),
+        title: title,
+        done: false,
+        days
+      });
       recalculateKidStreak(kid);
       input.value = '';
+      newHabitDraftDays[kidKey] = [...ALL_ROUTINE_DAYS];
       save('kids', kidKey);
     }
 
@@ -2355,6 +2499,13 @@
       if (parentContent) parentContent.classList.toggle('hidden', !parent);
       if (!parent) return;
 
+      // 입력 중인 새 할 일 텍스트 보존 (요일 버튼 클릭 시 입력값이 날아가지 않도록)
+      const preservedInputs = {};
+      Object.keys(state.kids).forEach(k => {
+        const el = document.getElementById('settings-habit-input-' + k);
+        if (el && el.value) preservedInputs[k] = el.value;
+      });
+
       const kidsGrid = document.getElementById('settings-kids-grid');
       kidsGrid.innerHTML = Object.keys(state.kids).map(kidKey => {
         const kid = state.kids[kidKey];
@@ -2365,11 +2516,41 @@
           ? '<div class="text-center text-sm text-slate-400 py-4 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록된 할 일이 없습니다. 아래에서 추가해 주세요.</div>'
           : kid.habits.map(h => {
               const safeId = escapeJsArg(h.id);
-              return '<div class="flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl bg-slate-50 border border-slate-200/80 min-w-0">'
-                + '<span class="text-sm sm:text-base font-bold text-slate-700 break-words min-w-0 flex-1">' + escapeHtml(h.title) + '</span>'
+              const days = sanitizeHabitDays(h.days);
+              const dayBtns = ALL_ROUTINE_DAYS.map(d => {
+                const active = days.includes(d);
+                const styleAttr = active
+                  ? 'style="background-color:' + meta.accent + ';border-color:' + meta.accent + ';"'
+                  : '';
+                return '<button type="button" onclick="toggleHabitDay(\'' + safeKidKey + '\', \'' + safeId + '\', ' + d + ')" ' + styleAttr
+                  + ' class="w-8 h-8 rounded-full text-xs font-extrabold border transition active:scale-90 '
+                  + (active ? 'text-white shadow-xs' : 'bg-white border-slate-200 text-slate-400 hover:border-amber-300 hover:text-slate-600')
+                  + '">' + ROUTINE_DAY_LABELS[d] + '</button>';
+              }).join('');
+
+              return '<div class="px-3.5 py-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5 min-w-0">'
+                + '<div class="flex items-center justify-between gap-2 min-w-0">'
+                + '<div class="min-w-0 flex-1 flex items-center gap-2 flex-wrap">'
+                + '<span class="text-sm sm:text-base font-bold text-slate-700 break-words">' + escapeHtml(h.title) + '</span>'
+                + '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-500 whitespace-nowrap">' + escapeHtml(formatHabitDaysLabel(days)) + '</span>'
+                + '</div>'
                 + '<button type="button" onclick="deleteHabit(\'' + safeKidKey + '\', \'' + safeId + '\')" class="text-xs sm:text-sm text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl px-3 py-1.5 font-bold shrink-0 whitespace-nowrap transition active:scale-95">삭제</button>'
+                + '</div>'
+                + '<div class="flex items-center gap-1.5 flex-wrap">' + dayBtns + '</div>'
                 + '</div>';
             }).join('');
+
+        const draftDays = sanitizeHabitDays(newHabitDraftDays[kidKey]);
+        const draftDayBtns = ALL_ROUTINE_DAYS.map(d => {
+          const active = draftDays.includes(d);
+          const styleAttr = active
+            ? 'style="background-color:' + meta.accent + ';border-color:' + meta.accent + ';"'
+            : '';
+          return '<button type="button" onclick="toggleNewHabitDraftDay(\'' + safeKidKey + '\', ' + d + ')" ' + styleAttr
+            + ' class="w-8 h-8 rounded-full text-xs font-extrabold border transition active:scale-90 '
+            + (active ? 'text-white shadow-xs' : 'bg-white border-slate-200 text-slate-400 hover:border-amber-300')
+            + '">' + ROUTINE_DAY_LABELS[d] + '</button>';
+        }).join('');
 
         return '<div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 space-y-4 min-w-0" style="border-top: 4px solid ' + meta.accent + ';">'
           + '<div class="flex flex-wrap items-center justify-between gap-2">'
@@ -2381,10 +2562,19 @@
           + '<span class="text-xs sm:text-sm font-extrabold px-3 py-1 rounded-full border ' + meta.badgeBg + '">🔥 ' + kid.streak + '일</span>'
           + '<button type="button" onclick="resetKidStreak(\'' + safeKidKey + '\')" class="text-xs font-bold text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1 rounded-full transition whitespace-nowrap">초기화</button>'
           + '</div></div>'
-          + '<div class="space-y-2">' + rows + '</div>'
-          + '<form onsubmit="submitNewHabit(\'' + safeKidKey + '\', event)" class="flex gap-2 pt-1 min-w-0">'
-          + '<input id="settings-habit-input-' + escapeHtml(kidKey) + '" type="text" placeholder="새 할 일 입력 (예: 영어 듣기 15분)" class="flex-1 min-w-0 rounded-2xl border border-slate-200 px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+          + '<div class="space-y-2.5">' + rows + '</div>'
+          + '<form onsubmit="submitNewHabit(\'' + safeKidKey + '\', event)" class="rounded-2xl bg-amber-50/50 border border-amber-200/70 p-3 space-y-2.5 min-w-0">'
+          + '<div class="flex gap-2 min-w-0">'
+          + '<input id="settings-habit-input-' + escapeHtml(kidKey) + '" type="text" value="' + escapeHtml(preservedInputs[kidKey] || '') + '" placeholder="새 할 일 입력 (예: 영어 듣기 15분)" class="flex-1 min-w-0 bg-white rounded-2xl border border-slate-200 px-3.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
           + '<button type="submit" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-bold px-4 sm:px-5 py-2.5 rounded-2xl transition shrink-0 whitespace-nowrap">추가</button>'
+          + '</div>'
+          + '<div class="flex flex-wrap items-center justify-between gap-2">'
+          + '<div class="flex items-center gap-1.5 flex-wrap">' + draftDayBtns + '</div>'
+          + '<div class="flex items-center gap-1 text-[11px] font-bold">'
+          + '<button type="button" onclick="setNewHabitDraftPreset(\'' + safeKidKey + '\', [1,2,3,4,5,6])" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-amber-100 transition">매일</button>'
+          + '<button type="button" onclick="setNewHabitDraftPreset(\'' + safeKidKey + '\', [1,3,5])" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-amber-100 transition">월수금</button>'
+          + '<button type="button" onclick="setNewHabitDraftPreset(\'' + safeKidKey + '\', [2,4,6])" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-amber-100 transition">화목토</button>'
+          + '</div></div>'
           + '</form></div>';
       }).join('');
 
@@ -2715,9 +2905,11 @@
           return m.name + ': ' + eff.location + syncInfo + (m.eta ? ' (귀가예상 ' + m.eta + ')' : '') + (m.memo ? ' - ' + m.memo : '');
         })
         .join(' | ');
+      const todayDow = getKstDateInfo().dayOfWeek;
       const kidSummary = Object.values(state.kids).map(k => {
-        const done = k.habits.filter(h => h.done).length;
-        return k.name + ': 할 일 ' + done + '/' + k.habits.length + ' 완료, 연속 달성 ' + k.streak + '일';
+        const todayList = todayDow === 0 ? k.habits : getHabitsForDay(k.habits, todayDow);
+        const done = todayList.filter(h => h.done).length;
+        return k.name + ': 오늘 할 일 ' + done + '/' + todayList.length + ' 완료, 연속 달성 ' + k.streak + '일';
       }).join(' | ');
       return '너는 따뜻하고 친근한 우리 가족 AI 도우미야. 현재 질문자는 ' + getCurrentUser().fullName + '이야. 아래 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘. [가족 위치 현황] ' + famSummary + ' [아이들 루틴 현황] ' + kidSummary + ' [질문] ' + userPrompt;
     }
