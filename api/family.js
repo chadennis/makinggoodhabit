@@ -44,13 +44,66 @@ function hasHabitsOnDay(habits, dayOfWeek) {
   return habits.some(h => sanitizeHabitDays(h?.days).includes(dayOfWeek));
 }
 
-function getPreviousRoutineDateKey(dateKey, habits = null) {
+function createDefaultTravelMode() {
+  return {
+    enabled: false,
+    destination: '',
+    startDate: '',
+    endDate: '',
+    lat: null,
+    lon: null
+  };
+}
+
+function sanitizeTravelMode(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return createDefaultTravelMode();
+  }
+  const enabled = Boolean(raw.enabled);
+  const destination = typeof raw.destination === 'string' ? raw.destination.trim().slice(0, 40) : '';
+  const startDate = typeof raw.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.startDate)
+    ? raw.startDate
+    : '';
+  const endDate = typeof raw.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.endDate)
+    ? raw.endDate
+    : '';
+  const hasLat = raw.lat !== null && raw.lat !== undefined && raw.lat !== '';
+  const parsedLat = hasLat ? Number(raw.lat) : NaN;
+  const lat = Number.isFinite(parsedLat) && parsedLat >= -90 && parsedLat <= 90
+    ? Math.round(parsedLat * 10000) / 10000
+    : null;
+  const hasLon = raw.lon !== null && raw.lon !== undefined && raw.lon !== '';
+  const parsedLon = hasLon ? Number(raw.lon) : NaN;
+  const lon = Number.isFinite(parsedLon) && parsedLon >= -180 && parsedLon <= 180
+    ? Math.round(parsedLon * 10000) / 10000
+    : null;
+  return { enabled, destination, startDate, endDate, lat, lon };
+}
+
+function isDateInTravelMode(dateKey, travelMode) {
+  if (!travelMode || travelMode.enabled !== true) return false;
+  if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return false;
+  if (typeof travelMode.startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(travelMode.startDate)) return false;
+  if (typeof travelMode.endDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(travelMode.endDate)) return false;
+  if (travelMode.startDate > travelMode.endDate) return false;
+  return dateKey >= travelMode.startDate && dateKey <= travelMode.endDate;
+}
+
+function getPreviousRoutineDateKey(dateKey, habits = null, travelMode = null) {
   const [y, m, d] = dateKey.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d - 1, 12, 0, 0));
-  for (let step = 0; step < 7; step += 1) {
+  for (let step = 0; step < 60; step += 1) {
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
+    const stepKey = `${yy}-${mm}-${dd}`;
     const dow = dt.getUTCDay();
-    if (dow !== 0 && (!Array.isArray(habits) || habits.length === 0 || hasHabitsOnDay(habits, dow))) {
-      break;
+    if (
+      dow !== 0 &&
+      !isDateInTravelMode(stepKey, travelMode) &&
+      (!Array.isArray(habits) || habits.length === 0 || hasHabitsOnDay(habits, dow))
+    ) {
+      return stepKey;
     }
     dt.setUTCDate(dt.getUTCDate() - 1);
   }
@@ -60,12 +113,14 @@ function getPreviousRoutineDateKey(dateKey, habits = null) {
   return `${yy}-${mm}-${dd}`;
 }
 
-function isStreakStillAlive(lastCompletedDate, todayKey, habits = null) {
+function isStreakStillAlive(lastCompletedDate, todayKey, habits = null, travelMode = null) {
   if (typeof lastCompletedDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(lastCompletedDate)) {
     return false;
   }
   if (lastCompletedDate === todayKey) return true;
-  return lastCompletedDate === getPreviousRoutineDateKey(todayKey, habits);
+  if (lastCompletedDate > todayKey) return false;
+  const prevRoutineKey = getPreviousRoutineDateKey(todayKey, habits, travelMode);
+  return lastCompletedDate >= prevRoutineKey;
 }
 
 function mapLegacyLocation(rawLocation, rawStatus) {
@@ -127,7 +182,8 @@ function createDefaultState(todayKey = getKstDateInfo().dateKey) {
     lastResetDate: todayKey,
     family: createDefaultFamily(),
     activeKid: 'suin',
-    kids: createDefaultKids()
+    kids: createDefaultKids(),
+    travelMode: createDefaultTravelMode()
   };
 }
 
@@ -299,6 +355,9 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
     changed = true;
   }
 
+  // Normalize travelMode in-memory without marking legacy rows as changed on GET
+  state.travelMode = sanitizeTravelMode(state.travelMode);
+
   if (isLegacySchema) {
     state.schemaVersion = SCHEMA_VERSION;
     changed = true;
@@ -326,7 +385,7 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
         });
       }
       kid.prevCompletedDate = null;
-      if (!isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits)) {
+      if (!isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits, state.travelMode)) {
         kid.streak = 0;
       }
     });
@@ -341,7 +400,7 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
       changed = true;
     }
     Object.values(state.kids).forEach(kid => {
-      if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits)) {
+      if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits, state.travelMode)) {
         kid.streak = 0;
         changed = true;
       }
@@ -380,6 +439,9 @@ function mergeScopedUpdate(baseState, incomingState, scope, targetId, todayKey) 
       if (!inc) return existing;
       return sanitizeFamilyMember(inc, def).member;
     });
+    merged.lastResetDate = todayKey;
+  } else if (scope === 'travel') {
+    merged.travelMode = sanitizeTravelMode(incomingState.travelMode);
     merged.lastResetDate = todayKey;
   } else {
     // Full-state replacement (legacy clients or daily reset sync)

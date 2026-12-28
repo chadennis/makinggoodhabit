@@ -98,21 +98,34 @@
       <p id="today-date" class="text-xs sm:text-base tablet:text-lg font-bold text-slate-700 truncate"></p>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <!-- 여행 모드 활성 배지 (태블릿/데스크톱 헤더 인라인) -->
+      <button
+        type="button"
+        id="header-travel-badge"
+        onclick="switchTab('calendar')"
+        title="여행 모드 활성 중 · 여행지 날씨 보기"
+        class="hidden items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs tablet:text-sm font-extrabold transition active:scale-95 whitespace-nowrap max-w-[210px]"
+      >
+        <span class="shrink-0">✈️</span>
+        <span id="header-travel-name" class="truncate">여행</span>
+        <span class="shrink-0">여행 중</span>
+      </button>
+
       <!-- 현재 사용자 선택/전환 버튼 -->
       <button
         type="button"
         id="current-user-btn"
         onclick="openUserPicker()"
         title="현재 사용자 변경"
-        class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 text-slate-800 text-xs sm:text-sm tablet:text-base font-extrabold transition active:scale-95 whitespace-nowrap"
+        class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 text-slate-800 text-xs sm:text-sm tablet:text-base font-extrabold transition active:scale-95 whitespace-nowrap"
       >
         <span id="current-user-emoji">📺</span>
         <span id="current-user-name">공용</span>
         <span class="text-[10px] text-slate-400">▾</span>
       </button>
 
-      <!-- 학의동 현재 기온 배지 -->
+      <!-- 현재 기온 배지 (기본 학의동 / 여행 중에는 여행지) -->
       <button
         type="button"
         id="header-weather-pill"
@@ -121,7 +134,7 @@
         class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 border border-sky-200 text-slate-700 text-xs sm:text-sm tablet:text-base font-bold transition active:scale-95 whitespace-nowrap"
       >
         <span id="header-weather-icon">🌤️</span>
-        <span class="hidden sm:inline text-slate-500 font-semibold">학의동</span>
+        <span id="header-weather-place" class="hidden sm:inline text-slate-500 font-semibold max-w-[96px] truncate">학의동</span>
         <span id="header-weather-temp" class="tabular-nums">--°</span>
       </button>
 
@@ -131,6 +144,17 @@
       </span>
     </div>
   </header>
+
+  <!-- 모바일 전용 여행 모드 슬림 배지 스트립 (360px 헤더 날짜 잘림 방지) -->
+  <button
+    type="button"
+    id="mobile-travel-banner"
+    onclick="switchTab('calendar')"
+    class="hidden w-full shrink-0 bg-indigo-50/95 hover:bg-indigo-100/90 border-b border-indigo-200/80 px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-extrabold text-indigo-800 transition"
+  >
+    <span id="mobile-travel-text" class="truncate">✈️ 여행 중</span>
+    <span class="text-[11px] font-bold text-indigo-600 shrink-0 whitespace-nowrap">여행지 날씨 ▸</span>
+  </button>
 
   <!-- 알림 토스트 (권한 안내 등) -->
   <div id="app-toast" class="hidden fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-40 bg-slate-800/95 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap max-w-[92vw] truncate"></div>
@@ -291,7 +315,7 @@
         <div class="flex items-center justify-between gap-2 px-1 shrink-0">
           <div class="min-w-0">
             <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2 truncate">✅ 수인·은수 매일 할 일</h2>
-            <p class="text-xs sm:text-sm tablet:text-base font-semibold text-slate-500 mt-0.5">월–토 루틴 · 일요일은 쉬어도 연속 달성 유지</p>
+            <p id="routine-tab-subtitle" class="text-xs sm:text-sm tablet:text-base font-semibold text-slate-500 mt-0.5">월–토 루틴 · 일요일은 쉬어도 연속 달성 유지</p>
           </div>
           <button
             type="button"
@@ -373,8 +397,8 @@
         <div class="tablet:col-span-5 tablet:sticky tablet:top-0 bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 flex flex-col space-y-3.5 min-w-0">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <h2 class="text-lg sm:text-xl tablet:text-2xl font-extrabold text-slate-800 truncate">🌤️ 의왕시 학의동 날씨</h2>
-              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">현재 기온 및 앞으로 7일 주간 예보</p>
+              <h2 id="weather-card-title" class="text-lg sm:text-xl tablet:text-2xl font-extrabold text-slate-800 truncate">🌤️ 의왕시 학의동 날씨</h2>
+              <p id="weather-card-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">현재 기온 및 앞으로 7일 주간 예보</p>
             </div>
             <button
               type="button"
@@ -579,6 +603,133 @@
 
         <!-- 부모님 전용 관리 패널 (명호/현정일 때만 표시) -->
         <div id="settings-parent-content" class="space-y-5">
+          <!-- 0. ✈️ 여행 모드 관리 (날씨 자동 전환 · 아이들 할 일 휴식 & 스트릭 보호 · 가족 위치 일괄 변경) -->
+          <div id="travel-settings-card" class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-indigo-100 space-y-4 min-w-0" style="border-top: 4px solid #6366f1;">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">✈️ 여행 모드 관리</h3>
+                  <span id="travel-mode-status-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 whitespace-nowrap">꺼짐</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">여행 기간 중 날씨를 여행지 기준으로 바꾸고 아이들 할 일 스트릭을 안전하게 보호해요</p>
+              </div>
+              <button
+                type="button"
+                id="travel-enabled-toggle"
+                role="switch"
+                aria-checked="false"
+                onclick="toggleTravelModeSwitch()"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border-2 border-slate-200 bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold transition active:scale-95 shrink-0 whitespace-nowrap"
+              >
+                <span id="travel-toggle-track" class="w-9 h-5 rounded-full bg-slate-300 relative inline-flex items-center transition-colors">
+                  <span id="travel-toggle-knob" class="w-4 h-4 rounded-full bg-white shadow-xs transform translate-x-0.5 transition-transform"></span>
+                </span>
+                <span id="travel-toggle-label">OFF</span>
+              </button>
+            </div>
+
+            <!-- 여행지 검색 (Open-Meteo Geocoding API) -->
+            <div class="space-y-2 min-w-0">
+              <label for="travel-destination-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행지 이름 &amp; 위치 자동 검색</label>
+              <div class="flex gap-2 min-w-0">
+                <input
+                  id="travel-destination-input"
+                  type="text"
+                  maxlength="40"
+                  placeholder="예: 제주도, 서귀포, 부산, 강릉"
+                  oninput="markTravelFormDirty()"
+                  onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); searchTravelDestination(); }"
+                  class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                />
+                <button
+                  type="button"
+                  id="travel-geocode-btn"
+                  onclick="searchTravelDestination()"
+                  class="bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-800 border border-indigo-200 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl transition shrink-0 whitespace-nowrap"
+                >
+                  🔍 검색
+                </button>
+              </div>
+              <p id="travel-geocode-status" class="hidden text-xs font-semibold text-slate-500 px-1"></p>
+              <div id="travel-geocode-results" class="hidden space-y-1.5"></div>
+            </div>
+
+            <!-- 여행 기간 (KST 기준) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+              <div class="space-y-1.5 min-w-0">
+                <label for="travel-start-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행 시작일 (KST)</label>
+                <input
+                  id="travel-start-input"
+                  type="date"
+                  oninput="markTravelFormDirty()"
+                  onchange="markTravelFormDirty()"
+                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                />
+              </div>
+              <div class="space-y-1.5 min-w-0">
+                <label for="travel-end-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행 종료일 (KST)</label>
+                <input
+                  id="travel-end-input"
+                  type="date"
+                  oninput="markTravelFormDirty()"
+                  onchange="markTravelFormDirty()"
+                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                />
+              </div>
+            </div>
+
+            <!-- 위도/경도 보조 입력 -->
+            <div class="grid grid-cols-2 gap-3 min-w-0">
+              <div class="space-y-1 min-w-0">
+                <label for="travel-lat-input" class="text-[11px] sm:text-xs font-bold text-slate-500 block">위도 (Latitude)</label>
+                <input
+                  id="travel-lat-input"
+                  type="number"
+                  step="0.0001"
+                  min="-90"
+                  max="90"
+                  placeholder="예: 33.4996"
+                  oninput="markTravelFormDirty()"
+                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 min-h-[40px] text-base sm:text-sm tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                />
+              </div>
+              <div class="space-y-1 min-w-0">
+                <label for="travel-lon-input" class="text-[11px] sm:text-xs font-bold text-slate-500 block">경도 (Longitude)</label>
+                <input
+                  id="travel-lon-input"
+                  type="number"
+                  step="0.0001"
+                  min="-180"
+                  max="180"
+                  placeholder="예: 126.5312"
+                  oninput="markTravelFormDirty()"
+                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 min-h-[40px] text-base sm:text-sm tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                />
+              </div>
+            </div>
+
+            <!-- 저장 + 가족 위치 일괄 변경 편의 버튼 -->
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                id="travel-save-btn"
+                onclick="saveTravelModeSettings()"
+                class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-2xl shadow-sm transition whitespace-nowrap"
+              >
+                💾 여행 설정 저장
+              </button>
+              <button
+                type="button"
+                id="travel-set-family-btn"
+                onclick="setAllFamilyToTravelLocation()"
+                class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 border border-amber-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+              >
+                ⛺ 온 가족 위치를 '여행/캠핑'으로 변경
+              </button>
+            </div>
+            <p id="travel-family-location-hint" class="text-[11px] sm:text-xs text-slate-400 leading-relaxed"></p>
+          </div>
+
           <!-- 1. 수인·은수 할 일 및 스트릭 관리 -->
           <div id="settings-kids-grid" class="grid grid-cols-1 tablet:grid-cols-2 gap-4 sm:gap-5 items-start"></div>
 
@@ -1051,13 +1202,108 @@
       return dateStr + ' ' + timeStr;
     }
 
-    function getPreviousRoutineDateKey(dateKey, habits = null) {
+    const DEFAULT_WEATHER_TARGET = {
+      name: '학의동',
+      fullTitle: '의왕시 학의동',
+      lat: 37.392,
+      lon: 127.002,
+      isTravel: false
+    };
+
+    function createDefaultTravelMode() {
+      return {
+        enabled: false,
+        destination: '',
+        startDate: '',
+        endDate: '',
+        lat: null,
+        lon: null
+      };
+    }
+
+    function sanitizeTravelMode(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return createDefaultTravelMode();
+      }
+      const enabled = Boolean(raw.enabled);
+      const destination = typeof raw.destination === 'string' ? raw.destination.trim().slice(0, 40) : '';
+      const startDate = typeof raw.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.startDate)
+        ? raw.startDate
+        : '';
+      const endDate = typeof raw.endDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.endDate)
+        ? raw.endDate
+        : '';
+      const hasLat = raw.lat !== null && raw.lat !== undefined && raw.lat !== '';
+      const parsedLat = hasLat ? Number(raw.lat) : NaN;
+      const lat = Number.isFinite(parsedLat) && parsedLat >= -90 && parsedLat <= 90
+        ? Math.round(parsedLat * 10000) / 10000
+        : null;
+      const hasLon = raw.lon !== null && raw.lon !== undefined && raw.lon !== '';
+      const parsedLon = hasLon ? Number(raw.lon) : NaN;
+      const lon = Number.isFinite(parsedLon) && parsedLon >= -180 && parsedLon <= 180
+        ? Math.round(parsedLon * 10000) / 10000
+        : null;
+      return { enabled, destination, startDate, endDate, lat, lon };
+    }
+
+    function isDateInTravelMode(dateKey, travelMode = (typeof state !== 'undefined' ? state.travelMode : null)) {
+      if (!travelMode || travelMode.enabled !== true) return false;
+      if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return false;
+      if (typeof travelMode.startDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(travelMode.startDate)) return false;
+      if (typeof travelMode.endDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(travelMode.endDate)) return false;
+      if (travelMode.startDate > travelMode.endDate) return false;
+      return dateKey >= travelMode.startDate && dateKey <= travelMode.endDate;
+    }
+
+    function isTravelModeActive(referenceDate = new Date(), travelMode = (typeof state !== 'undefined' ? state.travelMode : null)) {
+      return isDateInTravelMode(getKstDateInfo(referenceDate).dateKey, travelMode);
+    }
+
+    function getTravelDisplayName(travelMode = (typeof state !== 'undefined' ? state.travelMode : null)) {
+      return (travelMode && typeof travelMode.destination === 'string' && travelMode.destination.trim())
+        ? travelMode.destination.trim()
+        : '여행지';
+    }
+
+    function getActiveWeatherTarget(referenceDate = new Date(), travelMode = (typeof state !== 'undefined' ? state.travelMode : null)) {
+      if (
+        isTravelModeActive(referenceDate, travelMode) &&
+        typeof travelMode.lat === 'number' &&
+        Number.isFinite(travelMode.lat) &&
+        typeof travelMode.lon === 'number' &&
+        Number.isFinite(travelMode.lon)
+      ) {
+        const name = getTravelDisplayName(travelMode);
+        return {
+          name,
+          fullTitle: name,
+          lat: travelMode.lat,
+          lon: travelMode.lon,
+          isTravel: true
+        };
+      }
+      return DEFAULT_WEATHER_TARGET;
+    }
+
+    function getWeatherTargetKey(target = getActiveWeatherTarget()) {
+      return [target.isTravel ? '1' : '0', target.lat, target.lon, target.name].join('|');
+    }
+
+    function getPreviousRoutineDateKey(dateKey, habits = null, travelMode = null) {
       const parts = dateKey.split('-').map(Number);
       const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] - 1, 12, 0, 0));
-      for (let step = 0; step < 7; step += 1) {
+      for (let step = 0; step < 60; step += 1) {
+        const yy = dt.getUTCFullYear();
+        const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getUTCDate()).padStart(2, '0');
+        const stepKey = yy + '-' + mm + '-' + dd;
         const dow = dt.getUTCDay();
-        if (dow !== 0 && (!Array.isArray(habits) || habits.length === 0 || hasHabitsOnDay(habits, dow))) {
-          break;
+        if (
+          dow !== 0 &&
+          !isDateInTravelMode(stepKey, travelMode) &&
+          (!Array.isArray(habits) || habits.length === 0 || hasHabitsOnDay(habits, dow))
+        ) {
+          return stepKey;
         }
         dt.setUTCDate(dt.getUTCDate() - 1);
       }
@@ -1067,12 +1313,14 @@
       return yy + '-' + mm + '-' + dd;
     }
 
-    function isStreakStillAlive(lastCompletedDate, todayKey, habits = null) {
+    function isStreakStillAlive(lastCompletedDate, todayKey, habits = null, travelMode = null) {
       if (typeof lastCompletedDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(lastCompletedDate)) {
         return false;
       }
       if (lastCompletedDate === todayKey) return true;
-      return lastCompletedDate === getPreviousRoutineDateKey(todayKey, habits);
+      if (lastCompletedDate > todayKey) return false;
+      const prevRoutineKey = getPreviousRoutineDateKey(todayKey, habits, travelMode);
+      return lastCompletedDate >= prevRoutineKey;
     }
 
     function mapLegacyLocation(rawLocation, rawStatus) {
@@ -1178,7 +1426,8 @@
         lastResetDate: getKstDateInfo().dateKey,
         family: createDefaultFamily(),
         activeKid: 'suin',
-        kids: createDefaultKids()
+        kids: createDefaultKids(),
+        travelMode: createDefaultTravelMode()
       };
     }
 
@@ -1245,6 +1494,8 @@
         next.activeKid = 'suin';
       }
 
+      next.travelMode = sanitizeTravelMode(next.travelMode);
+
       next.schemaVersion = SCHEMA_VERSION;
       next.revision = Number.isFinite(Number(next.revision)) && Number(next.revision) >= 0 ? Math.floor(Number(next.revision)) : 1;
       if (typeof next.lastResetDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(next.lastResetDate)) {
@@ -1273,6 +1524,10 @@
     let modalInitialEta = '';
     let modalInitialMemo = '';
     let modalPendingPushLocation = false;
+    let travelFormDirty = false;
+    let travelDraftEnabled = false;
+    let travelGeocodeResults = [];
+    let lastLoadedWeatherTargetKey = '';
 
     let calendarState = {
       loading: true,
@@ -1386,7 +1641,7 @@
             });
           }
           kid.prevCompletedDate = null;
-          if (!isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits)) {
+          if (!isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits, state.travelMode)) {
             kid.streak = 0;
           }
         });
@@ -1394,7 +1649,7 @@
         changed = true;
       } else {
         Object.values(state.kids).forEach(kid => {
-          if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits)) {
+          if (kid && kid.streak > 0 && !isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits, state.travelMode)) {
             kid.streak = 0;
             changed = true;
           }
@@ -1421,6 +1676,7 @@
       midnightTimerId = setTimeout(() => {
         const didReset = resetDailyHabitsIfNeeded(true);
         if (!didReset) render();
+        ensureWeatherTargetSynced(false);
         scheduleMidnightReset();
       }, delay);
     }
@@ -1469,6 +1725,7 @@
                 state = serverState;
                 hasLoadedFromServer = true;
                 render();
+                ensureWeatherTargetSynced(false);
               } else {
                 state.revision = Math.max(state.revision || 0, serverState.revision || 0);
                 state.lastResetDate = serverState.lastResetDate;
@@ -1555,11 +1812,50 @@
           setSyncBadge('☁️ 연동됨', true);
           render();
         }
+        ensureWeatherTargetSynced(false);
       } catch (err) {
         console.error('[family load failed]', err);
         resetDailyHabitsIfNeeded(false);
         setSyncBadge('오프라인', false);
         render();
+      }
+    }
+
+    function renderHeaderTravelBadge() {
+      const badgeEl = document.getElementById('header-travel-badge');
+      const nameEl = document.getElementById('header-travel-name');
+      const mobileBannerEl = document.getElementById('mobile-travel-banner');
+      const mobileTextEl = document.getElementById('mobile-travel-text');
+      const weatherPlaceEl = document.getElementById('header-weather-place');
+      const active = isTravelModeActive();
+      const target = getActiveWeatherTarget();
+      const placeName = getTravelDisplayName();
+
+      if (badgeEl) {
+        if (active) {
+          if (nameEl) nameEl.textContent = placeName;
+          badgeEl.title = placeName + ' 여행 중 (' + state.travelMode.startDate + ' ~ ' + state.travelMode.endDate + ') · 날씨 보기';
+          badgeEl.classList.add('hidden', 'sm:inline-flex');
+        } else {
+          badgeEl.classList.add('hidden');
+          badgeEl.classList.remove('sm:inline-flex');
+        }
+      }
+      if (mobileBannerEl) {
+        if (active) {
+          const periodText = (state.travelMode.startDate && state.travelMode.endDate)
+            ? (' (' + state.travelMode.startDate.slice(5).replace('-', '/') + '~' + state.travelMode.endDate.slice(5).replace('-', '/') + ')')
+            : '';
+          if (mobileTextEl) mobileTextEl.textContent = '✈️ ' + placeName + ' 여행 중' + periodText;
+          mobileBannerEl.classList.remove('hidden');
+          mobileBannerEl.classList.add('flex', 'sm:hidden');
+        } else {
+          mobileBannerEl.classList.add('hidden');
+          mobileBannerEl.classList.remove('flex', 'sm:hidden');
+        }
+      }
+      if (weatherPlaceEl) {
+        weatherPlaceEl.textContent = target.isTravel ? ('✈️ ' + target.name) : target.name;
       }
     }
 
@@ -1583,6 +1879,7 @@
           hour12: false
         });
       }
+      renderHeaderTravelBadge();
     }
 
     function stampMemberUpdate(member) {
@@ -2616,7 +2913,7 @@
 
     function recalculateKidStreak(kid) {
       const kst = getKstDateInfo();
-      if (kst.isSunday) return;
+      if (kst.isSunday || isTravelModeActive()) return;
       const todayKey = kst.dateKey;
       const todayHabits = getHabitsForDay(kid.habits, kst.dayOfWeek);
       if (!kid.weeklyHistory || typeof kid.weeklyHistory !== 'object') {
@@ -2638,8 +2935,8 @@
       if (allDone) {
         kid.weeklyHistory[todayKey] = true;
         if (kid.lastCompletedDate !== todayKey) {
-          const prevRoutineKey = getPreviousRoutineDateKey(todayKey, kid.habits);
-          if (kid.lastCompletedDate === prevRoutineKey) {
+          const prevRoutineKey = getPreviousRoutineDateKey(todayKey, kid.habits, state.travelMode);
+          if (kid.lastCompletedDate && kid.lastCompletedDate >= prevRoutineKey && kid.lastCompletedDate < todayKey) {
             kid.streak = (Number(kid.streak) || 0) + 1;
           } else {
             kid.streak = 1;
@@ -2663,6 +2960,10 @@
         return;
       }
       const kst = getKstDateInfo();
+      if (isTravelModeActive()) {
+        showToast('✈️ ' + getTravelDisplayName() + ' 여행 중에는 쉬어가는 날이에요!');
+        return;
+      }
       if (kst.isSunday) return;
       resetDailyHabitsIfNeeded(false);
       const kid = state.kids[kidKey];
@@ -2704,42 +3005,57 @@
       const weekDays = getCurrentKstWeekDateKeys();
       const history = (kid.weeklyHistory && typeof kid.weeklyHistory === 'object') ? kid.weeklyHistory : {};
       const todayKey = kst.dateKey;
+      let travelDayCount = 0;
 
       const slots = weekDays.map(day => {
         const isToday = day.dateKey === todayKey;
         const isCompleted = Boolean(history[day.dateKey]) || (isToday && allDoneToday);
+        const isTravelDay = isDateInTravelMode(day.dateKey, state.travelMode);
         const hasSchedule = hasHabitsOnDay(kid.habits, day.dow);
         const isFuture = day.dateKey > todayKey;
 
+        if (isTravelDay) travelDayCount += 1;
+
         let iconHtml = '<span class="text-xs font-bold text-slate-300">○</span>';
         let boxCls = 'bg-slate-50 border-slate-200 text-slate-400';
+        let titleText = day.label + '요일';
 
         if (isCompleted) {
           iconHtml = '<span class="text-sm sm:text-base leading-none">⭐</span>';
           boxCls = 'bg-amber-50 border-amber-300 text-amber-800 shadow-2xs';
+          titleText = day.label + '요일 · 완료';
+        } else if (isTravelDay) {
+          iconHtml = '<span class="text-sm sm:text-base leading-none">✈️</span>';
+          boxCls = 'bg-sky-50 border-sky-300 text-sky-700' + (isToday ? ' ring-1 ring-sky-300 shadow-2xs' : '');
+          titleText = day.label + '요일 · 여행 휴무';
         } else if (!hasSchedule) {
           iconHtml = '<span class="text-[10px] font-bold text-slate-300">휴</span>';
           boxCls = 'bg-slate-50/60 border-dashed border-slate-200 text-slate-300';
+          titleText = day.label + '요일 · 예정 없음';
         } else if (isToday) {
           iconHtml = '<span class="text-xs font-extrabold text-amber-500">○</span>';
           boxCls = 'bg-white border-amber-400 text-amber-700 ring-1 ring-amber-200';
+          titleText = '오늘 · 진행 중';
         } else if (!isFuture) {
           iconHtml = '<span class="text-xs font-bold text-slate-300">·</span>';
           boxCls = 'bg-slate-50/70 border-slate-200/80 text-slate-400';
         }
 
-        return '<div class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border ' + boxCls + '">'
+        return '<div title="' + escapeHtml(titleText) + '" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border ' + boxCls + '">'
           + '<span class="text-[10px] font-extrabold leading-none mb-1">' + day.label + '</span>'
           + iconHtml
           + '</div>';
       }).join('');
 
       const stampedCount = weekDays.filter(day => Boolean(history[day.dateKey]) || (day.dateKey === todayKey && allDoneToday)).length;
+      const rightSummary = travelDayCount > 0
+        ? (stampedCount + '/6 · ✈️ 여행 휴무 ' + travelDayCount + '일')
+        : (stampedCount + '/6 · 일 휴무');
 
       return '<div class="rounded-2xl bg-slate-50/80 border border-slate-100 p-2.5 space-y-1.5">'
-        + '<div class="flex items-center justify-between text-[11px] font-bold text-slate-500 px-0.5">'
-        + '<span>🏅 이번 주 도장판 (월–토)</span>'
-        + '<span class="text-amber-700 font-extrabold">' + stampedCount + '/6 · 일 휴무</span>'
+        + '<div class="flex items-center justify-between text-[11px] font-bold text-slate-500 px-0.5 gap-2">'
+        + '<span class="truncate">🏅 이번 주 도장판 (월–토)</span>'
+        + '<span class="' + (travelDayCount > 0 ? 'text-sky-700' : 'text-amber-700') + ' font-extrabold shrink-0 whitespace-nowrap">' + rightSummary + '</span>'
         + '</div>'
         + '<div class="grid grid-cols-6 gap-1.5">' + slots + '</div>'
         + '</div>';
@@ -2748,9 +3064,18 @@
     function renderKidsRoutineTab() {
       const kst = getKstDateInfo();
       const isSunday = kst.isSunday;
+      const isTravel = isTravelModeActive();
+      const travelPlace = getTravelDisplayName();
       const todayDow = kst.dayOfWeek;
       const todayDayLabel = ROUTINE_DAY_LABELS[todayDow] || '일';
       const container = document.getElementById('kids-routine-grid');
+      const subtitleEl = document.getElementById('routine-tab-subtitle');
+
+      if (subtitleEl) {
+        subtitleEl.textContent = isTravel
+          ? ('✈️ ' + travelPlace + ' 가족 여행 중 · 여행 기간엔 쉬어도 연속 달성 유지')
+          : '월–토 루틴 · 일요일은 쉬어도 연속 달성 유지';
+      }
 
       // 수인/은수 개인 사용 시 본인 카드를 첫 번째로 우선 정렬
       let kidKeys = Object.keys(state.kids);
@@ -2763,20 +3088,20 @@
         const meta = KID_META[kidKey] || { emoji: '🌟', accent: '#f59e0b', badgeBg: 'bg-amber-50 border-amber-300 text-amber-800', bar: 'bg-amber-500' };
         const safeKidKey = escapeJsArg(kidKey);
 
-        const todayHabits = isSunday ? kid.habits : getHabitsForDay(kid.habits, todayDow);
-        const otherDayHabits = isSunday ? [] : kid.habits.filter(h => !isHabitScheduledOnDay(h, todayDow));
+        const todayHabits = (isSunday || isTravel) ? kid.habits : getHabitsForDay(kid.habits, todayDow);
+        const otherDayHabits = (isSunday || isTravel) ? [] : kid.habits.filter(h => !isHabitScheduledOnDay(h, todayDow));
 
         const doneCount = todayHabits.filter(h => h.done).length;
         const total = todayHabits.length;
         const pct = total ? Math.round((doneCount / total) * 100) : 0;
-        const allDone = !isSunday && total > 0 && doneCount === total;
-        const isDayOffBySchedule = !isSunday && kid.habits.length > 0 && total === 0;
+        const allDone = !isSunday && !isTravel && total > 0 && doneCount === total;
+        const isDayOffBySchedule = !isSunday && !isTravel && kid.habits.length > 0 && total === 0;
         const isMyCard = currentUserId === kidKey;
         const canCheck = canToggleKidRoutine(kidKey);
 
         const weeklyStampHtml = renderWeeklyStampBoard(kid, meta, kst, allDone);
 
-        const sundayBanner = isSunday
+        const sundayBanner = (!isTravel && isSunday)
           ? '<div class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-emerald-800 space-y-1">'
             + '<p class="text-sm sm:text-base font-extrabold">🌿 오늘은 일요일! 푹 쉬는 날이에요</p>'
             + '<p class="text-xs sm:text-sm text-emerald-700 leading-snug">내일 체크가 열리며, 쉬어도 연속 달성 기록은 그대로 유지돼요!</p>'
@@ -2787,12 +3112,22 @@
           ? '<div class="rounded-2xl bg-orange-50 border border-orange-200 px-4 py-3 text-sm sm:text-base font-extrabold text-orange-800">🎉 오늘 할 일을 모두 완료했어요!</div>'
           : '';
 
-        const readOnlyNotice = !canCheck
+        const readOnlyNotice = (!isTravel && !canCheck)
           ? '<div class="rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-500">👀 ' + escapeHtml(kid.name) + '의 할 일 현황 (읽기 전용)</div>'
           : '';
 
         let listHtml = '';
-        if (kid.habits.length === 0) {
+        if (isTravel) {
+          const periodLabel = (state.travelMode.startDate && state.travelMode.endDate)
+            ? (state.travelMode.startDate + ' ~ ' + state.travelMode.endDate)
+            : '';
+          listHtml = '<div class="flex-1 flex flex-col items-center justify-center text-center rounded-2xl bg-gradient-to-br from-sky-50 via-indigo-50/70 to-amber-50/50 border-2 border-sky-200 px-5 py-8 space-y-2.5">'
+            + '<div class="text-4xl sm:text-5xl leading-none">✈️</div>'
+            + '<p class="text-base sm:text-lg tablet:text-xl font-extrabold text-sky-900 break-words">✈️ ' + escapeHtml(travelPlace) + ' 가족 여행 중! 즐거운 시간 보내요 😊</p>'
+            + '<p class="text-xs sm:text-sm text-sky-700/90 leading-relaxed max-w-sm">여행 기간에는 할 일 체크가 잠기며, 쉬어도 <strong>🔥 ' + kid.streak + '일 연속 달성 기록</strong>은 깨지지 않고 그대로 유지돼요!</p>'
+            + (periodLabel ? '<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/90 border border-sky-200 text-xs font-bold text-sky-700">🗓️ ' + escapeHtml(periodLabel) + '</span>' : '')
+            + '</div>';
+        } else if (kid.habits.length === 0) {
           listHtml = '<div class="text-center text-sm sm:text-base text-slate-400 py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록된 할 일이 없어요.<br><span class="text-xs">부모님 계정 → ⚙️ 설정 탭에서 추가할 수 있어요.</span></div>';
         } else if (isDayOffBySchedule) {
           listHtml = '<div class="text-center text-sm sm:text-base text-emerald-700 py-8 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-1">'
@@ -2844,12 +3179,14 @@
 
         const cardHighlight = isMyCard
           ? 'ring-2 ring-offset-1 shadow-md'
-          : (!canCheck ? 'opacity-85' : '');
+          : (!canCheck && !isTravel ? 'opacity-85' : '');
 
-        const progressLabel = isSunday
-          ? '일요일 휴식'
-          : (isDayOffBySchedule ? (todayDayLabel + '요일 예정 없음') : ('오늘(' + todayDayLabel + ') 달성 (' + doneCount + '/' + total + ')'));
-        const progressRight = isSunday ? '휴식' : (isDayOffBySchedule ? '쉬는 날' : (pct + '%'));
+        const progressLabel = isTravel
+          ? ('✈️ ' + travelPlace + ' 여행 휴무')
+          : (isSunday
+              ? '일요일 휴식'
+              : (isDayOffBySchedule ? (todayDayLabel + '요일 예정 없음') : ('오늘(' + todayDayLabel + ') 달성 (' + doneCount + '/' + total + ')')));
+        const progressRight = isTravel ? '✈️ 휴식' : (isSunday ? '휴식' : (isDayOffBySchedule ? '쉬는 날' : (pct + '%')));
 
         return '<div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 flex flex-col space-y-3.5 min-w-0 ' + cardHighlight + '" style="border-top: 4px solid ' + meta.accent + ';' + (isMyCard ? '--tw-ring-color:' + meta.accent + ';' : '') + '">'
           + '<div class="flex flex-wrap items-center justify-between gap-2 min-w-0">'
@@ -2865,15 +3202,15 @@
           + '<div class="space-y-2">'
           + '<div class="flex items-center justify-between text-xs sm:text-sm tablet:text-base font-bold text-slate-500">'
           + '<span>' + progressLabel + '</span>'
-          + '<span class="text-slate-800">' + progressRight + '</span>'
+          + '<span class="' + (isTravel ? 'text-sky-700' : 'text-slate-800') + '">' + progressRight + '</span>'
           + '</div>'
           + '<div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">'
-          + '<div class="h-full rounded-full transition-all duration-300 ' + meta.bar + '" style="width:' + (isSunday ? 0 : pct) + '%"></div>'
+          + '<div class="h-full rounded-full transition-all duration-300 ' + meta.bar + '" style="width:' + ((isSunday || isTravel) ? 0 : pct) + '%"></div>'
           + '</div></div>'
           + readOnlyNotice
           + sundayBanner
           + completeBanner
-          + '<div class="flex-1 space-y-3">' + listHtml + '</div>'
+          + '<div class="flex-1 flex flex-col space-y-3">' + listHtml + '</div>'
           + otherDaySummary
           + '</div>';
       }).join('');
@@ -3218,6 +3555,306 @@
       }
     }
 
+    // === 설정 탭: ✈️ 여행 모드 관리 (Open-Meteo Geocoding + 가족 위치 일괄 변경) ===
+    function updateTravelToggleUi(enabled) {
+      const btn = document.getElementById('travel-enabled-toggle');
+      const track = document.getElementById('travel-toggle-track');
+      const knob = document.getElementById('travel-toggle-knob');
+      const label = document.getElementById('travel-toggle-label');
+      if (!btn || !track || !knob || !label) return;
+      btn.setAttribute('aria-checked', enabled ? 'true' : 'false');
+      if (enabled) {
+        btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-full border-2 border-indigo-300 bg-indigo-50 text-indigo-800 text-xs sm:text-sm font-extrabold transition active:scale-95 shrink-0 whitespace-nowrap';
+        track.className = 'w-9 h-5 rounded-full bg-indigo-600 relative inline-flex items-center transition-colors';
+        knob.className = 'w-4 h-4 rounded-full bg-white shadow-xs transform translate-x-4 transition-transform';
+        label.textContent = 'ON';
+      } else {
+        btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-full border-2 border-slate-200 bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold transition active:scale-95 shrink-0 whitespace-nowrap';
+        track.className = 'w-9 h-5 rounded-full bg-slate-300 relative inline-flex items-center transition-colors';
+        knob.className = 'w-4 h-4 rounded-full bg-white shadow-xs transform translate-x-0.5 transition-transform';
+        label.textContent = 'OFF';
+      }
+    }
+
+    function markTravelFormDirty() {
+      travelFormDirty = true;
+    }
+
+    function toggleTravelModeSwitch() {
+      if (!isParentUser()) return;
+      travelDraftEnabled = !travelDraftEnabled;
+      travelFormDirty = true;
+      updateTravelToggleUi(travelDraftEnabled);
+
+      // 여행 모드를 처음 켤 때 시작일/종료일이 비어 있으면 오늘~2박3일로 기본 채움 (사용자 편의)
+      if (travelDraftEnabled) {
+        const startEl = document.getElementById('travel-start-input');
+        const endEl = document.getElementById('travel-end-input');
+        if (startEl && !startEl.value) {
+          const todayKey = getKstDateInfo().dateKey;
+          startEl.value = todayKey;
+          if (endEl && !endEl.value) {
+            const p = todayKey.split('-').map(Number);
+            const endDt = new Date(Date.UTC(p[0], p[1] - 1, p[2] + 2, 12, 0, 0));
+            endEl.value = endDt.getUTCFullYear() + '-' + String(endDt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(endDt.getUTCDate()).padStart(2, '0');
+          }
+        }
+      }
+    }
+
+    function renderTravelModeSettings(forceSync = false) {
+      const tm = sanitizeTravelMode(state.travelMode);
+      const todayKey = getKstDateInfo().dateKey;
+      const active = isDateInTravelMode(todayKey, tm);
+
+      const statusPill = document.getElementById('travel-mode-status-pill');
+      if (statusPill) {
+        if (active) {
+          statusPill.textContent = '✈️ ' + getTravelDisplayName(tm) + ' 여행 중';
+          statusPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200 whitespace-nowrap';
+        } else if (tm.enabled && tm.startDate && tm.endDate && tm.startDate <= tm.endDate && todayKey < tm.startDate) {
+          statusPill.textContent = '🗓️ ' + tm.startDate + ' 예정';
+          statusPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap';
+        } else if (tm.enabled && tm.startDate && tm.endDate && tm.startDate <= tm.endDate && todayKey > tm.endDate) {
+          statusPill.textContent = '✅ 기간 종료';
+          statusPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-500 whitespace-nowrap';
+        } else if (tm.enabled) {
+          statusPill.textContent = '⚠️ 기간 설정 필요';
+          statusPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 whitespace-nowrap';
+        } else {
+          statusPill.textContent = '꺼짐';
+          statusPill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 whitespace-nowrap';
+        }
+      }
+
+      const activeEl = document.activeElement;
+      const travelCard = document.getElementById('travel-settings-card');
+      const isEditingTravelCard = Boolean(travelCard && activeEl && travelCard.contains(activeEl));
+
+      if (forceSync || (!travelFormDirty && !isEditingTravelCard)) {
+        travelDraftEnabled = tm.enabled;
+        updateTravelToggleUi(travelDraftEnabled);
+        const destEl = document.getElementById('travel-destination-input');
+        const startEl = document.getElementById('travel-start-input');
+        const endEl = document.getElementById('travel-end-input');
+        const latEl = document.getElementById('travel-lat-input');
+        const lonEl = document.getElementById('travel-lon-input');
+        if (destEl) destEl.value = tm.destination || '';
+        if (startEl) startEl.value = tm.startDate || '';
+        if (endEl) endEl.value = tm.endDate || '';
+        if (latEl) latEl.value = tm.lat !== null ? String(tm.lat) : '';
+        if (lonEl) lonEl.value = tm.lon !== null ? String(tm.lon) : '';
+      }
+
+      const hintEl = document.getElementById('travel-family-location-hint');
+      const bulkBtn = document.getElementById('travel-set-family-btn');
+      if (hintEl) {
+        const nowMs = Date.now();
+        const notAtTravel = state.family.filter(m => getEffectiveMemberState(m, nowMs).location !== '여행/캠핑');
+        if (notAtTravel.length === 0) {
+          hintEl.textContent = '✅ 온 가족 4명 모두 현재 위치가 \'여행/캠핑\'으로 설정되어 있어요.';
+          if (bulkBtn) bulkBtn.classList.add('opacity-75');
+        } else {
+          const summary = notAtTravel.map(m => m.emoji + ' ' + m.shortName + '(' + getEffectiveMemberState(m, nowMs).location + ')').join(', ');
+          hintEl.textContent = '현재 \'여행/캠핑\'이 아닌 가족: ' + summary + ' · 위 버튼으로 한 번에 바꿀 수 있어요.';
+          if (bulkBtn) bulkBtn.classList.remove('opacity-75');
+        }
+      }
+    }
+
+    async function searchTravelDestination() {
+      const destEl = document.getElementById('travel-destination-input');
+      const statusEl = document.getElementById('travel-geocode-status');
+      const resultsEl = document.getElementById('travel-geocode-results');
+      const btnEl = document.getElementById('travel-geocode-btn');
+      if (!destEl || !statusEl || !resultsEl) return;
+
+      const query = destEl.value.trim();
+      if (!query) {
+        showToast('여행지 이름을 먼저 입력해 주세요 (예: 제주도, 부산)');
+        destEl.focus();
+        return;
+      }
+
+      if (btnEl) btnEl.disabled = true;
+      statusEl.textContent = '🔍 "' + query + '" 위치 좌표를 검색하고 있어요...';
+      statusEl.className = 'text-xs font-semibold text-indigo-600 px-1';
+      statusEl.classList.remove('hidden');
+      resultsEl.classList.add('hidden');
+      resultsEl.innerHTML = '';
+
+      try {
+        const url = 'https://geocoding-api.open-meteo.com/v1/search?name='
+          + encodeURIComponent(query)
+          + '&language=ko&count=5';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('검색 응답 오류 (' + res.status + ')');
+        const data = await res.json();
+        const items = Array.isArray(data.results) ? data.results.slice(0, 5) : [];
+        travelGeocodeResults = items;
+
+        if (items.length === 0) {
+          statusEl.textContent = '검색 결과가 없어요. 시/군 이름(예: 제주, 서귀포, 강릉)으로 검색하거나 아래 위도/경도를 직접 입력해 주세요.';
+          statusEl.className = 'text-xs font-semibold text-amber-700 px-1';
+          return;
+        }
+
+        statusEl.textContent = '아래에서 여행지를 선택하면 위도·경도가 자동으로 채워져요:';
+        statusEl.className = 'text-xs font-semibold text-slate-500 px-1';
+        resultsEl.innerHTML = items.map((item, idx) => {
+          const regionParts = [item.admin1, item.admin2, item.country].filter(Boolean);
+          const subText = regionParts.join(' · ');
+          const latStr = Number(item.latitude).toFixed(4);
+          const lonStr = Number(item.longitude).toFixed(4);
+          return '<button type="button" onclick="selectTravelGeocodeResult(' + idx + ')" '
+            + 'class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-indigo-50/70 hover:bg-indigo-100/80 border border-indigo-200/80 text-left transition active:scale-[0.99] min-w-0">'
+            + '<div class="min-w-0 flex-1">'
+            + '<p class="text-sm font-extrabold text-slate-800 truncate">📍 ' + escapeHtml(item.name || query) + '</p>'
+            + (subText ? '<p class="text-xs text-slate-500 truncate">' + escapeHtml(subText) + '</p>' : '')
+            + '</div>'
+            + '<span class="text-[11px] font-bold text-indigo-700 tabular-nums shrink-0 whitespace-nowrap">' + latStr + ', ' + lonStr + '</span>'
+            + '</button>';
+        }).join('');
+        resultsEl.classList.remove('hidden');
+      } catch (err) {
+        statusEl.textContent = '⚠️ 위치 검색에 실패했어요. 잠시 후 다시 시도하거나 위도/경도를 직접 입력해 주세요.';
+        statusEl.className = 'text-xs font-semibold text-rose-600 px-1';
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function selectTravelGeocodeResult(idx) {
+      const item = travelGeocodeResults[idx];
+      if (!item) return;
+      const destEl = document.getElementById('travel-destination-input');
+      const latEl = document.getElementById('travel-lat-input');
+      const lonEl = document.getElementById('travel-lon-input');
+      const statusEl = document.getElementById('travel-geocode-status');
+      const resultsEl = document.getElementById('travel-geocode-results');
+
+      if (destEl && !destEl.value.trim()) {
+        destEl.value = item.name || '';
+      } else if (destEl && item.name) {
+        destEl.value = item.name;
+      }
+      if (latEl) latEl.value = (Math.round(Number(item.latitude) * 10000) / 10000).toFixed(4);
+      if (lonEl) lonEl.value = (Math.round(Number(item.longitude) * 10000) / 10000).toFixed(4);
+      travelFormDirty = true;
+
+      if (resultsEl) resultsEl.classList.add('hidden');
+      if (statusEl) {
+        statusEl.textContent = '✅ "' + (item.name || '') + '" 좌표(' + (latEl?.value || '') + ', ' + (lonEl?.value || '') + ')가 선택되었어요. 아래 저장 버튼을 눌러 적용하세요.';
+        statusEl.className = 'text-xs font-bold text-emerald-700 px-1';
+        statusEl.classList.remove('hidden');
+      }
+    }
+
+    async function saveTravelModeSettings() {
+      if (!isParentUser()) return;
+      const destEl = document.getElementById('travel-destination-input');
+      const startEl = document.getElementById('travel-start-input');
+      const endEl = document.getElementById('travel-end-input');
+      const latEl = document.getElementById('travel-lat-input');
+      const lonEl = document.getElementById('travel-lon-input');
+
+      const enabled = Boolean(travelDraftEnabled);
+      const destination = (destEl?.value || '').trim();
+      const startDate = (startEl?.value || '').trim();
+      const endDate = (endEl?.value || '').trim();
+      const latRaw = (latEl?.value || '').trim();
+      const lonRaw = (lonEl?.value || '').trim();
+
+      if (enabled) {
+        if (!startDate || !endDate) {
+          showToast('⚠️ 여행 시작일과 종료일을 모두 선택해 주세요.');
+          return;
+        }
+        if (startDate > endDate) {
+          showToast('⚠️ 여행 종료일은 시작일과 같거나 이후여야 해요.');
+          return;
+        }
+      } else if (startDate && endDate && startDate > endDate) {
+        showToast('⚠️ 여행 종료일은 시작일보다 빠를 수 없어요.');
+        return;
+      }
+
+      const nextTravelMode = sanitizeTravelMode({
+        enabled,
+        destination,
+        startDate,
+        endDate,
+        lat: latRaw === '' ? null : Number(latRaw),
+        lon: lonRaw === '' ? null : Number(lonRaw)
+      });
+
+      state.travelMode = nextTravelMode;
+      travelFormDirty = false;
+      const resultsEl = document.getElementById('travel-geocode-results');
+      if (resultsEl) resultsEl.classList.add('hidden');
+
+      await save('travel');
+      renderTravelModeSettings(true);
+      await ensureWeatherTargetSynced(true);
+
+      const isNowActive = isTravelModeActive();
+      if (isNowActive) {
+        if (nextTravelMode.lat === null || nextTravelMode.lon === null) {
+          showToast('✈️ ' + getTravelDisplayName() + ' 여행 모드 켜짐! (좌표 미입력으로 학의동 날씨 표시)');
+        } else {
+          showToast('✈️ ' + getTravelDisplayName() + ' 여행 모드가 적용되었어요!');
+        }
+      } else if (nextTravelMode.enabled) {
+        showToast('🗓️ 여행 일정(' + nextTravelMode.startDate + ' ~ ' + nextTravelMode.endDate + ')이 저장되었어요.');
+      } else {
+        showToast('🏡 여행 모드를 껐어요. 학의동 기준 일상 모드로 돌아옵니다.');
+      }
+    }
+
+    async function setAllFamilyToTravelLocation() {
+      if (!isParentUser()) return;
+      const nowMs = Date.now();
+      const targets = state.family.filter(m => getEffectiveMemberState(m, nowMs).location !== '여행/캠핑');
+      if (targets.length === 0) {
+        showToast('⛺ 온 가족이 이미 \'여행/캠핑\' 위치에 있어요!');
+        return;
+      }
+
+      let travelEndMs = 0;
+      const tm = state.travelMode;
+      if (tm && tm.enabled && /^\d{4}-\d{2}-\d{2}$/.test(tm.endDate)) {
+        const p = tm.endDate.split('-').map(Number);
+        // 여행 종료일 23:59:59 KST까지 일정 자동 덮어쓰기 방지
+        travelEndMs = Date.UTC(p[0], p[1] - 1, p[2], 23, 59, 59) - KST_OFFSET_MS;
+      }
+
+      targets.forEach(member => {
+        member.location = '여행/캠핑';
+        applyManualLocationOverride(member);
+        if (travelEndMs > nowMs) {
+          member.manualOverride = {
+            untilMs: Math.max(member.manualOverride?.untilMs || 0, travelEndMs),
+            eventId: member.manualOverride?.eventId || ''
+          };
+        }
+        stampMemberUpdate(member);
+      });
+
+      await save('family');
+      const placeName = isTravelModeActive() ? getTravelDisplayName() : (state.travelMode?.destination || '').trim();
+      const pushBody = placeName
+        ? ('✈️ ' + placeName + ' 여행 출발! 온 가족 위치가 \'여행/캠핑\'으로 바뀌었어요.')
+        : '⛺ 온 가족 위치가 \'여행/캠핑\'으로 바뀌었어요!';
+      sendPushNotification({
+        title: '⛺ 온 가족 위치 변경: 여행/캠핑',
+        body: pushBody,
+        url: '/',
+        tag: 'family-travel-bulk-' + getKstDateInfo().dateKey,
+        includeSelf: false
+      });
+      showToast('⛺ 온 가족 위치를 \'여행/캠핑\'으로 변경했어요!');
+    }
+
     function renderSettingsTab() {
       const parent = isParentUser();
       const lockCard = document.getElementById('settings-parent-lock');
@@ -3225,6 +3862,8 @@
       if (lockCard) lockCard.classList.toggle('hidden', parent);
       if (parentContent) parentContent.classList.toggle('hidden', !parent);
       if (!parent) return;
+
+      renderTravelModeSettings(false);
 
       // 입력 중인 새 할 일 텍스트 보존 (요일 버튼 클릭 시 입력값이 날아가지 않도록)
       const preservedInputs = {};
@@ -3336,7 +3975,7 @@
       }).join('');
     }
 
-    // === 탭 4-A: 의왕시 학의동 현재 + 7일 주간 날씨 (Open-Meteo) ===
+    // === 탭 4-A: 현재 + 7일 주간 날씨 (기본 의왕시 학의동 · 여행 중에는 여행지 좌표로 자동 전환) ===
     function describeWmoCode(code) {
       const c = Number(code);
       if (c === 0) return { icon: '☀️', text: '맑음' };
@@ -3361,6 +4000,40 @@
       return { main: weekday + '요일', sub: shortDate };
     }
 
+    function updateWeatherLocationHeader(target = getActiveWeatherTarget()) {
+      const titleEl = document.getElementById('weather-card-title');
+      const subtitleEl = document.getElementById('weather-card-subtitle');
+      const placeEl = document.getElementById('header-weather-place');
+
+      if (titleEl) {
+        titleEl.textContent = target.isTravel
+          ? ('✈️ ' + target.name + ' 날씨')
+          : '🌤️ 의왕시 학의동 날씨';
+      }
+      if (subtitleEl) {
+        if (target.isTravel) {
+          const period = (state.travelMode.startDate && state.travelMode.endDate)
+            ? ('여행지 (' + state.travelMode.startDate + ' ~ ' + state.travelMode.endDate + ')')
+            : '여행지';
+          subtitleEl.textContent = period + ' 현재 기온 및 7일 주간 예보';
+        } else {
+          subtitleEl.textContent = '현재 기온 및 앞으로 7일 주간 예보';
+        }
+      }
+      if (placeEl) {
+        placeEl.textContent = target.isTravel ? ('✈️ ' + target.name) : target.name;
+      }
+    }
+
+    async function ensureWeatherTargetSynced(force = false) {
+      const target = getActiveWeatherTarget();
+      const targetKey = getWeatherTargetKey(target);
+      updateWeatherLocationHeader(target);
+      if (force || (lastLoadedWeatherTargetKey && lastLoadedWeatherTargetKey !== targetKey)) {
+        await loadWeather();
+      }
+    }
+
     async function loadWeather() {
       const hIconEl = document.getElementById('header-weather-icon');
       const hTempEl = document.getElementById('header-weather-temp');
@@ -3370,15 +4043,26 @@
       const tempEl = document.getElementById('weather-temp');
       const weeklyEl = document.getElementById('weather-weekly');
 
+      const target = getActiveWeatherTarget();
+      const targetKey = getWeatherTargetKey(target);
+      updateWeatherLocationHeader(target);
+
       try {
         const url = 'https://api.open-meteo.com/v1/forecast'
-          + '?latitude=37.392&longitude=127.002'
+          + '?latitude=' + encodeURIComponent(String(target.lat))
+          + '&longitude=' + encodeURIComponent(String(target.lon))
           + '&current=temperature_2m,weather_code'
           + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
           + '&timezone=Asia%2FSeoul&forecast_days=7';
         const res = await fetch(url);
         if (!res.ok) throw new Error('날씨 조회 실패');
         const data = await res.json();
+
+        // 응답 대기 중 여행지 설정이 바뀌었다면 오래된 날씨 응답 무시
+        if (getWeatherTargetKey() !== targetKey) {
+          return;
+        }
+        lastLoadedWeatherTargetKey = targetKey;
 
         const curTemp = data.current?.temperature_2m;
         const wmo = describeWmoCode(data.current?.weather_code);
@@ -3638,7 +4322,10 @@
         const done = todayList.filter(h => h.done).length;
         return k.name + ': 오늘 할 일 ' + done + '/' + todayList.length + ' 완료, 연속 달성 ' + k.streak + '일';
       }).join(' | ');
-      return '너는 따뜻하고 친근한 우리 가족 AI 도우미야. 현재 질문자는 ' + getCurrentUser().fullName + '이야. 아래 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘. [가족 위치 현황] ' + famSummary + ' [아이들 루틴 현황] ' + kidSummary + ' [질문] ' + userPrompt;
+      const travelSummary = isTravelModeActive()
+        ? ' [여행 모드] 현재 ' + getTravelDisplayName() + ' 여행 중 (' + state.travelMode.startDate + ' ~ ' + state.travelMode.endDate + ', 아이들 할 일 휴식)'
+        : '';
+      return '너는 따뜻하고 친근한 우리 가족 AI 도우미야. 현재 질문자는 ' + getCurrentUser().fullName + '이야. 아래 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘. [가족 위치 현황] ' + famSummary + ' [아이들 루틴 현황] ' + kidSummary + travelSummary + ' [질문] ' + userPrompt;
     }
 
     async function askQuick(type) {
@@ -4232,6 +4919,7 @@
       renderFamilyCards();
       renderKidsRoutineTab();
       renderSettingsTab();
+      updateWeatherLocationHeader();
     }
 
     render();
