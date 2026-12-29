@@ -88,6 +88,11 @@
     .thin-scroll::-webkit-scrollbar-track {
       background: transparent;
     }
+    .chat-msg-text {
+      white-space: pre-wrap;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+    }
   </style>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden bg-amber-50/70 text-slate-800">
@@ -360,7 +365,7 @@
           </div>
 
           <!-- 메시지 목록 -->
-          <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto thin-scroll px-3.5 sm:px-5 py-4 space-y-3 bg-slate-50/50">
+          <div id="chat-messages" class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden thin-scroll px-3.5 sm:px-5 py-4 space-y-3 bg-slate-50/50">
             <div class="text-center text-sm text-slate-400 py-10">대화를 불러오는 중...</div>
           </div>
 
@@ -4078,7 +4083,7 @@
         const isMine = msg.senderId === currentUserId;
         const canDelete = isParentUser() || isMine;
         const deleteBtn = canDelete
-          ? '<button type="button" onclick="deleteChatMessage(' + Number(msg.id) + ')" title="메시지 삭제" class="text-[10px] text-slate-300 hover:text-rose-500 transition px-1">삭제</button>'
+          ? '<button type="button" onclick="deleteChatMessage(' + Number(msg.id) + ')" title="메시지 삭제" class="text-[10px] text-slate-300 hover:text-rose-500 transition px-1 whitespace-nowrap">삭제</button>'
           : '';
         const avatarHtml = renderChatAvatarHtml(msg.senderId, msg.senderEmoji, msg.senderColor, {
           sizeCls: 'w-8 h-8 sm:w-9 sm:h-9',
@@ -4088,30 +4093,30 @@
 
         if (isMine) {
           htmlParts.push(
-            '<div class="flex items-end justify-end gap-2">'
-            + '<div class="flex flex-col items-end gap-0.5 shrink-0">'
+            '<div class="flex items-end justify-end gap-1.5 sm:gap-2 min-w-0 w-full">'
+            + '<div class="flex flex-col items-end gap-0.5 shrink-0 whitespace-nowrap">'
             + deleteBtn
-            + '<span class="text-[10px] sm:text-[11px] text-slate-400 tabular-nums">' + escapeHtml(timeLabel) + '</span>'
+            + '<span class="text-[10px] sm:text-[11px] text-slate-400 tabular-nums whitespace-nowrap">' + escapeHtml(timeLabel) + '</span>'
             + '</div>'
-            + '<div class="max-w-[70%] sm:max-w-[65%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-amber-500 text-white shadow-xs">'
-            + '<p class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-wrap break-words">' + escapeHtml(msg.message) + '</p>'
+            + '<div class="min-w-0 max-w-[72%] sm:max-w-[65%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-amber-500 text-white shadow-xs">'
+            + '<p class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-wrap break-all chat-msg-text">' + escapeHtml(msg.message) + '</p>'
             + '</div>'
             + avatarHtml
             + '</div>'
           );
         } else {
           htmlParts.push(
-            '<div class="flex items-start gap-2.5">'
+            '<div class="flex items-start gap-2 sm:gap-2.5 min-w-0 w-full">'
             + avatarHtml
-            + '<div class="min-w-0 max-w-[72%] sm:max-w-[65%] space-y-1">'
-            + '<span class="text-xs font-extrabold text-slate-600 block px-0.5">' + escapeHtml(msg.senderName) + '</span>'
-            + '<div class="flex items-end gap-1.5">'
-            + '<div class="rounded-2xl rounded-tl-sm px-3.5 py-2.5 bg-white border border-slate-200 text-slate-800 shadow-xs">'
-            + '<p class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-wrap break-words">' + escapeHtml(msg.message) + '</p>'
+            + '<div class="flex-1 min-w-0 space-y-1">'
+            + '<span class="text-xs font-extrabold text-slate-600 block px-0.5 truncate">' + escapeHtml(msg.senderName) + '</span>'
+            + '<div class="flex items-end gap-1.5 min-w-0 max-w-full">'
+            + '<div class="min-w-0 max-w-[calc(100%-3.25rem)] sm:max-w-[72%] rounded-2xl rounded-tl-sm px-3.5 py-2.5 bg-white border border-slate-200 text-slate-800 shadow-xs">'
+            + '<p class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-wrap break-all chat-msg-text">' + escapeHtml(msg.message) + '</p>'
             + '</div>'
-            + '<div class="flex flex-col items-start gap-0.5 shrink-0">'
+            + '<div class="flex flex-col items-start gap-0.5 shrink-0 whitespace-nowrap">'
             + deleteBtn
-            + '<span class="text-[10px] sm:text-[11px] text-slate-400 tabular-nums">' + escapeHtml(timeLabel) + '</span>'
+            + '<span class="text-[10px] sm:text-[11px] text-slate-400 tabular-nums whitespace-nowrap">' + escapeHtml(timeLabel) + '</span>'
             + '</div></div></div></div>'
           );
         }
