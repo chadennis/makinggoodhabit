@@ -427,6 +427,18 @@
           </button>
         </div>
 
+        <!-- 상단 보조(12/12): 다가오는 가족 기념일·생일 D-day 배지 -->
+        <div id="anniversary-dday-card" class="hidden tablet:col-span-12 bg-gradient-to-r from-rose-50 via-white to-amber-50 rounded-2xl px-4 py-2.5 sm:px-5 sm:py-3 shadow-xs border border-rose-200/80 flex items-center justify-between gap-2.5 flex-wrap min-w-0">
+          <div id="anniversary-dday-content" class="flex items-center gap-2 sm:gap-2.5 flex-wrap min-w-0 flex-1"></div>
+          <button
+            type="button"
+            onclick="openAnniversarySettings()"
+            class="text-[11px] sm:text-xs font-extrabold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-full transition shrink-0 whitespace-nowrap active:scale-95"
+          >
+            🎂 기념일 관리
+          </button>
+        </div>
+
         <!-- 좌측(5/12): 학의동 현재 날씨 + 7일 주간 예보 -->
         <div class="tablet:col-span-5 tablet:sticky tablet:top-0 bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 flex flex-col space-y-3.5 min-w-0">
           <div class="flex items-center justify-between gap-2">
@@ -517,7 +529,7 @@
                   <span class="text-base sm:text-lg font-extrabold text-slate-800">가족 프로필 관리</span>
                   <span id="settings-menu-badge-profile" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 whitespace-nowrap">0/4 사진</span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-500 leading-snug">프로필 사진 업로드·크롭·삭제 및 귀가 시간·메모 편집</p>
+                <p class="text-xs sm:text-sm text-slate-500 leading-snug">프로필 사진 · 성별/생일 · 가족 기념일 및 귀가 메모 관리</p>
               </div>
               <span class="text-slate-300 group-hover:text-amber-500 text-2xl font-bold shrink-0">›</span>
             </button>
@@ -653,13 +665,59 @@
               <div id="settings-profile-photos-grid" class="grid grid-cols-2 tablet:grid-cols-4 gap-3"></div>
             </div>
 
-            <!-- 가족 귀가 시간 · 기본 메모 관리 -->
+            <!-- 가족 구성원 정보 · 성별/생일 · 귀가 메모 관리 -->
             <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 space-y-4">
               <div>
-                <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">👨‍👩‍👧‍👦 가족 귀가 시간 · 기본 메모 관리</h3>
-                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">시간이나 메모를 바꾸면 즉시 서버에 저장됩니다</p>
+                <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">👨‍👩‍👧‍👦 가족 구성원 정보 · 성별/생일 · 귀가 메모</h3>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">성별·생일과 귀가 시간·메모를 바꾸면 즉시 서버에 저장되고 AI 브리핑·칭찬에도 반영돼요</p>
               </div>
               <div id="settings-family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+            </div>
+
+            <!-- 가족 기념일 (결혼기념일 등) 관리 -->
+            <div id="settings-anniversaries-card" class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-rose-100 space-y-4 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">🎂 가족 기념일 관리</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-0.5">결혼기념일 등 가족의 소중한 날을 등록하면 일정/날씨 탭에 D-day가 표시되고 D-7부터 아침 브리핑에 알려줘요</p>
+                </div>
+                <span id="settings-anniversaries-count" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 whitespace-nowrap">1건</span>
+              </div>
+
+              <div id="settings-anniversaries-list" class="space-y-2.5"></div>
+
+              <form id="anniversary-add-form" onsubmit="addFamilyAnniversary(event)" class="rounded-2xl bg-rose-50/50 border border-rose-200/70 p-3 sm:p-3.5 space-y-2.5 min-w-0">
+                <p class="text-xs font-extrabold text-rose-800">+ 새 기념일 추가</p>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <select id="anniversary-icon-input" aria-label="기념일 아이콘" class="sm:col-span-2 bg-white border border-slate-200 rounded-xl px-2.5 py-2.5 text-base sm:text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-300">
+                    <option value="💍">💍 반지</option>
+                    <option value="🎉" selected>🎉 축하</option>
+                    <option value="❤️">❤️ 사랑</option>
+                    <option value="🎂">🎂 케이크</option>
+                    <option value="🏠">🏠 우리집</option>
+                    <option value="✈️">✈️ 여행</option>
+                  </select>
+                  <input
+                    id="anniversary-title-input"
+                    type="text"
+                    maxlength="40"
+                    placeholder="기념일 이름 (예: 수인 입학 기념일)"
+                    class="sm:col-span-5 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
+                  />
+                  <input
+                    id="anniversary-date-input"
+                    type="date"
+                    aria-label="기념일 날짜"
+                    class="sm:col-span-3 min-w-0 bg-white border border-slate-200 rounded-xl px-2.5 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
+                  />
+                  <button
+                    type="submit"
+                    class="sm:col-span-2 bg-rose-500 hover:bg-rose-600 active:scale-95 text-white text-sm font-extrabold px-4 py-2.5 rounded-xl transition whitespace-nowrap"
+                  >
+                    추가
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
 
@@ -1754,12 +1812,57 @@
       return '<span class="' + emojiCls + ' shrink-0">' + escapeHtml((member && member.emoji) || '🙂') + '</span>';
     }
 
+    function sanitizeGender(raw, fallback = 'male') {
+      if (raw === 'male' || raw === 'female') return raw;
+      return fallback === 'female' ? 'female' : 'male';
+    }
+
+    function sanitizeIsoDate(raw, fallback = '') {
+      if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+        return raw.trim();
+      }
+      return fallback;
+    }
+
+    function createDefaultAnniversaries() {
+      return [
+        { id: 'wedding', title: '결혼기념일', date: '2016-01-09', icon: '💍' }
+      ];
+    }
+
+    function sanitizeAnniversaries(raw) {
+      if (raw === undefined || raw === null || !Array.isArray(raw)) {
+        return createDefaultAnniversaries();
+      }
+      const cleaned = [];
+      const seenIds = new Set();
+      for (let i = 0; i < raw.length && cleaned.length < 20; i += 1) {
+        const item = raw[i];
+        if (!item || typeof item !== 'object') continue;
+        const title = typeof item.title === 'string' ? item.title.trim().slice(0, 40) : '';
+        const date = sanitizeIsoDate(item.date, '');
+        if (!title || !date) continue;
+        let id = typeof item.id === 'string' && item.id.trim()
+          ? item.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40)
+          : ('ann_' + (i + 1));
+        if (!id || seenIds.has(id)) {
+          id = 'ann_' + (i + 1) + '_' + cleaned.length;
+        }
+        seenIds.add(id);
+        const icon = typeof item.icon === 'string' && item.icon.trim()
+          ? item.icon.trim().slice(0, 8)
+          : '🎉';
+        cleaned.push({ id, title, date, icon });
+      }
+      return cleaned;
+    }
+
     function createDefaultFamily() {
       return [
-        { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', photo: '', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-        { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', photo: '', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-        { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', photo: '', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-        { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', photo: '', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
+        { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', gender: 'male', birthday: '1987-03-05', photo: '', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', gender: 'female', birthday: '1983-08-28', photo: '', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', gender: 'male', birthday: '2017-08-22', photo: '', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', gender: 'female', birthday: '2021-03-31', photo: '', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
       ];
     }
 
@@ -1803,6 +1906,7 @@
         revision: 0,
         lastResetDate: getKstDateInfo().dateKey,
         family: createDefaultFamily(),
+        anniversaries: createDefaultAnniversaries(),
         activeKid: 'suin',
         kids: createDefaultKids(),
         travelMode: createDefaultTravelMode(),
@@ -1829,6 +1933,8 @@
           shortName: def.shortName,
           emoji: def.emoji,
           color: def.color,
+          gender: sanitizeGender(prev.gender, def.gender),
+          birthday: prev.birthday === '' ? '' : sanitizeIsoDate(prev.birthday, def.birthday),
           photo: sanitizePhotoDataUrl(prev.photo),
           location: mapLegacyLocation(prev.location, prev.status),
           eta: typeof prev.eta === 'string' && prev.eta !== '-' ? prev.eta : '',
@@ -1882,6 +1988,7 @@
 
       next.travelMode = sanitizeTravelMode(next.travelMode);
       next.briefingCache = sanitizeBriefingCache(next.briefingCache);
+      next.anniversaries = sanitizeAnniversaries(next.anniversaries);
 
       next.schemaVersion = SCHEMA_VERSION;
       next.revision = Number.isFinite(Number(next.revision)) && Number(next.revision) >= 0 ? Math.floor(Number(next.revision)) : 1;
@@ -1889,6 +1996,168 @@
         next.lastResetDate = getKstDateInfo().dateKey;
       }
       return next;
+    }
+
+    // === KST 생일·기념일 D-day 계산 및 Gemini 가족 컨텍스트 빌더 ===
+    function isLeapYear(year) {
+      return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+    }
+
+    function computeUpcomingAnnualEvent(isoDate, todayKey = getKstDateInfo().dateKey) {
+      const cleanDate = sanitizeIsoDate(isoDate, '');
+      if (!cleanDate || !/^\d{4}-\d{2}-\d{2}$/.test(todayKey)) return null;
+      const [origY, origM, origD] = cleanDate.split('-').map(Number);
+      const [todayY, todayM, todayD] = todayKey.split('-').map(Number);
+      if (!origM || !origD || origM < 1 || origM > 12 || origD < 1 || origD > 31) return null;
+
+      const todayMs = Date.UTC(todayY, todayM - 1, todayD);
+      const buildCandidate = (year) => {
+        const safeDay = (origM === 2 && origD === 29 && !isLeapYear(year)) ? 28 : origD;
+        return { year, month: origM, day: safeDay, ms: Date.UTC(year, origM - 1, safeDay) };
+      };
+
+      let next = buildCandidate(todayY);
+      if (next.ms < todayMs) {
+        next = buildCandidate(todayY + 1);
+      }
+      const daysUntil = Math.max(0, Math.round((next.ms - todayMs) / 86400000));
+      const yearsCount = Math.max(0, next.year - origY);
+      return {
+        origYear: origY,
+        nextYear: next.year,
+        month: next.month,
+        day: next.day,
+        daysUntil,
+        yearsCount,
+        shortDate: next.month + '월 ' + next.day + '일',
+        ddayLabel: daysUntil === 0 ? 'D-Day' : ('D-' + daysUntil)
+      };
+    }
+
+    function getUpcomingAnniversaries(todayKey = getKstDateInfo().dateKey) {
+      const items = [];
+      const familyList = Array.isArray(state?.family) ? state.family : [];
+      familyList.forEach(m => {
+        if (!m || !m.birthday) return;
+        const calc = computeUpcomingAnnualEvent(m.birthday, todayKey);
+        if (!calc) return;
+        items.push({
+          id: 'birthday_' + m.id,
+          kind: 'birthday',
+          memberId: m.id,
+          icon: '🎂',
+          title: (m.shortName || m.name) + ' 생일',
+          date: m.birthday,
+          ...calc
+        });
+      });
+
+      const annList = sanitizeAnniversaries(state?.anniversaries);
+      annList.forEach(a => {
+        const calc = computeUpcomingAnnualEvent(a.date, todayKey);
+        if (!calc) return;
+        items.push({
+          id: a.id,
+          kind: 'anniversary',
+          icon: a.icon || '🎉',
+          title: a.title,
+          date: a.date,
+          ...calc
+        });
+      });
+
+      items.sort((a, b) => {
+        if (a.daysUntil !== b.daysUntil) return a.daysUntil - b.daysUntil;
+        if (a.kind !== b.kind) return a.kind === 'anniversary' ? -1 : 1;
+        return a.title.localeCompare(b.title, 'ko');
+      });
+      return items;
+    }
+
+    function buildFamilyContextText() {
+      const familyList = Array.isArray(state?.family) ? state.family : createDefaultFamily();
+      const byId = new Map(familyList.map(m => [m.id, m]));
+      const dad = byId.get('dad') || { shortName: '명호', gender: 'male', birthday: '1987-03-05' };
+      const mom = byId.get('mom') || { shortName: '현정', gender: 'female', birthday: '1983-08-28' };
+      const suin = byId.get('suin') || { shortName: '수인', gender: 'male', birthday: '2017-08-22' };
+      const eunsu = byId.get('eunsu') || { shortName: '은수', gender: 'female', birthday: '2021-03-31' };
+
+      const yearOf = (m, fallbackYear) => {
+        const d = sanitizeIsoDate(m.birthday, '');
+        return d ? d.slice(0, 4) : fallbackYear;
+      };
+      const genderKo = (g) => (g === 'female' ? '여성' : '남성');
+      const childRoleKo = (g) => (g === 'female' ? '딸' : '아들');
+
+      const suinIsBoy = suin.gender !== 'female';
+      const eunsuIsGirl = eunsu.gender === 'female';
+      const addressingRule = (suinIsBoy && eunsuIsGirl)
+        ? " 수인이는 아들이므로 '공주' 같은 여성형 호칭이나 표현을 절대 쓰지 말고, 은수만 딸이다."
+        : (' 수인은 ' + genderKo(suin.gender) + '(' + childRoleKo(suin.gender) + '), 은수는 ' + genderKo(eunsu.gender) + '(' + childRoleKo(eunsu.gender) + ')이므로 각 성별에 맞는 호칭만 정확히 사용해라.');
+
+      return (dad.shortName || '명호') + '(아빠, ' + genderKo(dad.gender) + ', ' + yearOf(dad, '1987') + '년생), '
+        + (mom.shortName || '현정') + '(엄마, ' + genderKo(mom.gender) + ', ' + yearOf(mom, '1983') + '년생), '
+        + (suin.shortName || '수인') + '(' + childRoleKo(suin.gender) + ', ' + genderKo(suin.gender) + ', ' + yearOf(suin, '2017') + '년생, 초등학생), '
+        + (eunsu.shortName || '은수') + '(' + childRoleKo(eunsu.gender) + ', ' + genderKo(eunsu.gender) + ', ' + yearOf(eunsu, '2021') + '년생, 어린이집)로 구성된 4인 가족이다.'
+        + addressingRule;
+    }
+
+    function renderAnniversaryDdayCard() {
+      const cardEl = document.getElementById('anniversary-dday-card');
+      const contentEl = document.getElementById('anniversary-dday-content');
+      if (!cardEl || !contentEl) return;
+
+      const upcoming = getUpcomingAnniversaries();
+      if (upcoming.length === 0) {
+        cardEl.classList.add('hidden');
+        return;
+      }
+
+      cardEl.classList.remove('hidden');
+      const primary = upcoming[0];
+      const isToday = primary.daysUntil === 0;
+      const isSoon = primary.daysUntil > 0 && primary.daysUntil <= 7;
+
+      const nthSuffix = primary.kind === 'anniversary' && primary.yearsCount > 0
+        ? (' · ' + primary.yearsCount + '주년')
+        : (primary.kind === 'birthday' && primary.yearsCount > 0 ? (' · 만 ' + primary.yearsCount + '세') : '');
+
+      const primaryBadgeCls = isToday
+        ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-xs'
+        : (isSoon
+          ? 'bg-rose-100 border border-rose-300 text-rose-800'
+          : 'bg-white border border-rose-200 text-rose-800');
+
+      const primaryText = isToday
+        ? ('🎉 오늘 ' + primary.title + '!')
+        : (primary.icon + ' ' + primary.title + ' ' + primary.ddayLabel);
+
+      const secondaryItems = upcoming.slice(1, 3);
+      const secondaryHtml = secondaryItems.map(item => {
+        const label = item.daysUntil === 0
+          ? ('🎉 오늘 ' + item.title + '!')
+          : (item.icon + ' ' + item.title + ' ' + item.ddayLabel);
+        return '<span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/80 border border-slate-200 text-slate-600 text-xs font-bold whitespace-nowrap">'
+          + escapeHtml(label) + '</span>';
+      }).join('');
+
+      contentEl.innerHTML = '<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap ' + primaryBadgeCls + '">'
+        + escapeHtml(primaryText)
+        + '</span>'
+        + '<span class="text-xs sm:text-sm font-bold text-slate-600 whitespace-nowrap">'
+        + escapeHtml(primary.shortDate + nthSuffix)
+        + (isSoon ? ' · 곧 다가와요!' : '')
+        + '</span>'
+        + secondaryHtml;
+    }
+
+    function openAnniversarySettings() {
+      switchTab('settings');
+      openSettingsSubpage('profile');
+      setTimeout(() => {
+        const el = document.getElementById('settings-anniversaries-card');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
     }
 
     let state = createDefaultState();
@@ -3682,7 +3951,19 @@
 
       let finalPraise = fallbackPraise;
       try {
-        const prompt = '너는 다정하고 신나는 우리 가족 응원 도우미야. '
+        const familyMember = Array.isArray(state.family)
+          ? state.family.find(m => m.id === kidKey)
+          : null;
+        const isFemale = familyMember ? familyMember.gender === 'female' : (kidKey === 'eunsu');
+        const birthYear = familyMember && familyMember.birthday ? familyMember.birthday.slice(0, 4) : (kidKey === 'suin' ? '2017' : '2021');
+        const stageText = kidKey === 'suin' ? '초등학생' : '어린이집';
+        const genderGuide = isFemale
+          ? (kid.name + '는 ' + birthYear + '년생 ' + stageText + ' 딸(여성)이야. 나이에 어울리는 귀엽고 기특한 호칭과 말투로 신나게 칭찬해줘.')
+          : (kid.name + '는 ' + birthYear + '년생 ' + stageText + ' 아들(남성)이야. \'공주\', \'공주님\' 같은 여성형 호칭이나 표현을 절대 쓰지 말고, 씩씩하고 멋진 초등학생 아들에게 어울리는 자연스러운 호칭(예: 멋진 형, 에이스, 챔피언 등)으로 신나게 칭찬해줘.');
+
+        const prompt = '가족 정보: ' + buildFamilyContextText() + ' '
+          + '너는 다정하고 신나는 우리 가족 응원 도우미야. '
+          + genderGuide + ' '
           + '아이 이름: ' + kid.name
           + ', 요일: ' + dayLabel
           + ', 연속 달성: ' + streak + '일'
@@ -4713,12 +4994,12 @@
 
       try {
         const forecastText = await fetchTravelForecastText(latVal, lonVal);
-        const prompt = '너는 센스 있는 한국 가족 여행 준비 도우미야. '
+        const prompt = '가족 정보: ' + buildFamilyContextText() + ' '
+          + '너는 센스 있는 한국 가족 여행 준비 도우미야. '
           + '여행지: ' + destination
           + (startDate && endDate ? (', 여행 기간: ' + startDate + ' ~ ' + endDate) : '')
           + (forecastText ? (', 현지 예보 날씨: ' + forecastText) : '')
-          + ', 가족 구성: 부모 2명 + 초등 남아 수인 + 6세 여아 은수. '
-          + '이 여행에 꼭 챙겨야 할 옷차림과 핵심 준비물을 딱 5가지 항목으로만 추천해줘. '
+          + '. 이 여행에 꼭 챙겨야 할 옷차림과 핵심 준비물을 딱 5가지 항목으로만 추천해줘. '
           + '각 항목은 이모지 1개로 시작하고 한 줄(35자 내외)로 간결하게 작성하며, 서론이나 번호 없이 5줄만 출력해줘.';
 
         const aiText = await callGeminiApi(prompt, 12000);
@@ -5567,10 +5848,17 @@
       }).join('');
 
       const nowMs = Date.now();
+      const todayKey = getKstDateInfo().dateKey;
       const famGrid = document.getElementById('settings-family-grid');
       famGrid.innerHTML = state.family.map(m => {
         const safeId = escapeJsArg(m.id);
         const timeVal = normalizeTime(m.eta);
+        const bdayVal = sanitizeIsoDate(m.birthday, '');
+        const bdayInfo = bdayVal ? computeUpcomingAnnualEvent(bdayVal, todayKey) : null;
+        const bdayBadge = bdayInfo
+          ? ('<span class="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">'
+            + (bdayInfo.daysUntil === 0 ? '🎂 오늘 생일!' : ('🎂 ' + bdayInfo.ddayLabel)) + '</span>')
+          : '';
         const effective = getEffectiveMemberState(m, nowMs);
         const options = CLOCK_LOCATIONS.map(loc =>
           '<option value="' + escapeHtml(loc.key) + '"' + (effective.location === loc.key ? ' selected' : '') + '>' + loc.emoji + ' ' + escapeHtml(loc.key) + '</option>'
@@ -5581,11 +5869,25 @@
 
         return '<div class="rounded-2xl p-3.5 sm:p-4 bg-slate-50/90 border border-slate-200 space-y-2.5 min-w-0" style="border-left: 4px solid ' + escapeHtml(m.color) + ';">'
           + '<div class="flex items-center justify-between gap-2 min-w-0">'
+          + '<div class="flex items-center gap-1.5 min-w-0">'
           + '<span class="font-extrabold text-sm sm:text-base text-slate-800 truncate">' + escapeHtml(m.emoji) + ' ' + escapeHtml(m.name) + '</span>'
-          + '<select onchange="updateFamilyLocationDirect(\'' + safeId + '\', this.value)" aria-label="' + escapeHtml(m.shortName) + ' 위치" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-300">'
+          + bdayBadge
+          + '</div>'
+          + '<select onchange="updateFamilyLocationDirect(\'' + safeId + '\', this.value)" aria-label="' + escapeHtml(m.shortName) + ' 위치" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-300 shrink-0">'
           + options
           + '</select></div>'
           + syncTag
+          + '<div class="grid grid-cols-12 gap-2 min-w-0">'
+          + '<div class="col-span-5 flex items-center gap-1.5 min-w-0">'
+          + '<span class="text-xs text-slate-500 shrink-0 whitespace-nowrap">성별</span>'
+          + '<select onchange="updateFamilyGenderDirect(\'' + safeId + '\', this.value)" aria-label="' + escapeHtml(m.shortName) + ' 성별" class="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-2 py-2 min-h-[38px] text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-300">'
+          + '<option value="male"' + (m.gender !== 'female' ? ' selected' : '') + '>남성</option>'
+          + '<option value="female"' + (m.gender === 'female' ? ' selected' : '') + '>여성</option>'
+          + '</select></div>'
+          + '<div class="col-span-7 flex items-center gap-1.5 min-w-0">'
+          + '<span class="text-xs text-slate-500 shrink-0 whitespace-nowrap">생일</span>'
+          + '<input type="date" value="' + escapeHtml(bdayVal) + '" onchange="updateFamilyBirthdayDirect(\'' + safeId + '\', this.value)" aria-label="' + escapeHtml(m.shortName) + ' 생일" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2 py-2 min-h-[38px] text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
+          + '</div></div>'
           + '<div class="flex items-center gap-2 min-w-0">'
           + '<span class="text-xs text-slate-500 w-14 shrink-0 whitespace-nowrap">귀가 예상</span>'
           + '<input type="time" value="' + timeVal + '" onchange="updateFamilyEtaDirect(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 min-h-[38px] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
@@ -5595,6 +5897,168 @@
           + '<input type="text" value="' + escapeHtml(m.memo) + '" placeholder="예: 수영 끝남, 저녁 후 귀가" onchange="updateFamilyMemoDirect(\'' + safeId + '\', this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 min-h-[38px] text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-300" />'
           + '</div></div>';
       }).join('');
+
+      renderSettingsAnniversaries();
+    }
+
+    const ANNIVERSARY_ICON_OPTIONS = ['💍', '🎉', '❤️', '🎂', '🏠', '✈️'];
+
+    function renderSettingsAnniversaries() {
+      const listEl = document.getElementById('settings-anniversaries-list');
+      const countEl = document.getElementById('settings-anniversaries-count');
+      if (!listEl) return;
+
+      const list = sanitizeAnniversaries(state.anniversaries);
+      if (countEl) countEl.textContent = list.length + '건';
+
+      if (list.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-xs sm:text-sm text-slate-400 py-5 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록된 가족 기념일이 없어요. 아래에서 결혼기념일이나 특별한 날을 추가해 보세요.</div>';
+        return;
+      }
+
+      const todayKey = getKstDateInfo().dateKey;
+      listEl.innerHTML = list.map(item => {
+        const safeId = escapeJsArg(item.id);
+        const info = computeUpcomingAnnualEvent(item.date, todayKey);
+        const ddayPill = info
+          ? ('<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 '
+            + (info.daysUntil === 0 ? 'bg-rose-500 text-white' : 'bg-rose-50 border border-rose-200 text-rose-700') + '">'
+            + escapeHtml(info.daysUntil === 0 ? '🎉 오늘!' : info.ddayLabel)
+            + (info.yearsCount > 0 ? (' · ' + info.yearsCount + '주년') : '')
+            + '</span>')
+          : '';
+        const iconChoices = Array.from(new Set([item.icon || '🎉', ...ANNIVERSARY_ICON_OPTIONS]));
+        const iconOptions = iconChoices.map(ic =>
+          '<option value="' + escapeHtml(ic) + '"' + (ic === (item.icon || '🎉') ? ' selected' : '') + '>' + escapeHtml(ic) + '</option>'
+        ).join('');
+
+        return '<div class="rounded-2xl p-3 bg-slate-50/90 border border-slate-200 space-y-2 min-w-0">'
+          + '<div class="flex items-center justify-between gap-2 flex-wrap">'
+          + '<div class="flex items-center gap-2 min-w-0">'
+          + '<span class="text-base shrink-0">' + escapeHtml(item.icon || '🎉') + '</span>'
+          + '<span class="text-sm font-extrabold text-slate-800 truncate">' + escapeHtml(item.title) + '</span>'
+          + ddayPill
+          + '</div>'
+          + '<button type="button" onclick="deleteFamilyAnniversary(\'' + safeId + '\')" class="text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl px-2.5 py-1 transition shrink-0 whitespace-nowrap active:scale-95">삭제</button>'
+          + '</div>'
+          + '<div class="grid grid-cols-12 gap-2 items-center min-w-0">'
+          + '<select onchange="updateFamilyAnniversary(\'' + safeId + '\', \'icon\', this.value)" aria-label="기념일 아이콘 수정" class="col-span-3 sm:col-span-2 bg-white border border-slate-200 rounded-xl px-2 py-2 text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-300">'
+          + iconOptions
+          + '</select>'
+          + '<input type="text" maxlength="40" value="' + escapeHtml(item.title) + '" onchange="updateFamilyAnniversary(\'' + safeId + '\', \'title\', this.value)" aria-label="기념일 이름 수정" class="col-span-9 sm:col-span-6 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-rose-300" />'
+          + '<input type="date" value="' + escapeHtml(item.date) + '" onchange="updateFamilyAnniversary(\'' + safeId + '\', \'date\', this.value)" aria-label="기념일 날짜 수정" class="col-span-12 sm:col-span-4 min-w-0 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300" />'
+          + '</div></div>';
+      }).join('');
+    }
+
+    function updateFamilyGenderDirect(memberId, genderValue) {
+      if (!isParentUser()) return;
+      const member = state.family.find(m => m.id === memberId);
+      if (!member) return;
+      const nextGender = sanitizeGender(genderValue, member.gender);
+      if (member.gender === nextGender) return;
+      member.gender = nextGender;
+      stampMemberUpdate(member);
+      save('family', member.id);
+      showToast('✅ ' + member.shortName + ' 성별을 ' + (nextGender === 'female' ? '여성' : '남성') + '으로 저장했어요');
+    }
+
+    function updateFamilyBirthdayDirect(memberId, dateValue) {
+      if (!isParentUser()) return;
+      const member = state.family.find(m => m.id === memberId);
+      if (!member) return;
+      const nextDate = dateValue === '' ? '' : sanitizeIsoDate(dateValue, member.birthday || '');
+      if (member.birthday === nextDate) return;
+      member.birthday = nextDate;
+      stampMemberUpdate(member);
+      renderAnniversaryDdayCard();
+      save('family', member.id);
+      showToast('🎂 ' + member.shortName + ' 생일 정보를 저장했어요');
+    }
+
+    function addFamilyAnniversary(e) {
+      if (e) e.preventDefault();
+      if (!isParentUser()) return;
+      const iconEl = document.getElementById('anniversary-icon-input');
+      const titleEl = document.getElementById('anniversary-title-input');
+      const dateEl = document.getElementById('anniversary-date-input');
+
+      const title = (titleEl?.value || '').trim().slice(0, 40);
+      const date = sanitizeIsoDate(dateEl?.value || '', '');
+      const icon = (iconEl?.value || '🎉').trim().slice(0, 8) || '🎉';
+
+      if (!title) {
+        showToast('⚠️ 기념일 이름을 입력해 주세요');
+        if (titleEl) titleEl.focus();
+        return;
+      }
+      if (!date) {
+        showToast('⚠️ 기념일 날짜를 선택해 주세요');
+        if (dateEl) dateEl.focus();
+        return;
+      }
+
+      const current = sanitizeAnniversaries(state.anniversaries);
+      if (current.length >= 20) {
+        showToast('⚠️ 기념일은 최대 20개까지 등록할 수 있어요');
+        return;
+      }
+
+      const newId = 'ann_' + Date.now();
+      state.anniversaries = [...current, { id: newId, title, date, icon }];
+      if (titleEl) titleEl.value = '';
+      if (dateEl) dateEl.value = '';
+      renderSettingsAnniversaries();
+      renderAnniversaryDdayCard();
+      save('anniversaries');
+      showToast(icon + ' "' + title + '" 기념일을 추가했어요!');
+    }
+
+    function updateFamilyAnniversary(annId, field, value) {
+      if (!isParentUser()) return;
+      const list = sanitizeAnniversaries(state.anniversaries);
+      const idx = list.findIndex(item => item.id === annId);
+      if (idx < 0) return;
+
+      const target = { ...list[idx] };
+      if (field === 'title') {
+        const clean = String(value || '').trim().slice(0, 40);
+        if (!clean) {
+          showToast('⚠️ 기념일 이름은 비워둘 수 없어요');
+          renderSettingsAnniversaries();
+          return;
+        }
+        target.title = clean;
+      } else if (field === 'date') {
+        const clean = sanitizeIsoDate(value, '');
+        if (!clean) {
+          showToast('⚠️ 올바른 날짜를 선택해 주세요');
+          renderSettingsAnniversaries();
+          return;
+        }
+        target.date = clean;
+      } else if (field === 'icon') {
+        target.icon = String(value || '🎉').trim().slice(0, 8) || '🎉';
+      }
+
+      list[idx] = target;
+      state.anniversaries = list;
+      renderSettingsAnniversaries();
+      renderAnniversaryDdayCard();
+      save('anniversaries');
+      showToast('✅ "' + target.title + '" 기념일을 수정했어요');
+    }
+
+    function deleteFamilyAnniversary(annId) {
+      if (!isParentUser()) return;
+      const list = sanitizeAnniversaries(state.anniversaries);
+      const target = list.find(item => item.id === annId);
+      if (!target) return;
+      state.anniversaries = list.filter(item => item.id !== annId);
+      renderSettingsAnniversaries();
+      renderAnniversaryDdayCard();
+      save('anniversaries');
+      showToast('🗑️ "' + target.title + '" 기념일을 삭제했어요');
     }
 
     // === 탭 4-A: 현재 + 7일 주간 날씨 (기본 의왕시 학의동 · 여행 중에는 여행지 좌표로 자동 전환) ===
@@ -5964,7 +6428,10 @@
         const res = await fetch('/api/gemini', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt }),
+          body: JSON.stringify({
+            prompt,
+            systemInstruction: buildFamilyContextText()
+          }),
           signal: controller ? controller.signal : undefined
         });
         const data = await res.json().catch(() => ({}));
@@ -5996,7 +6463,15 @@
       const todayKey = getKstDateInfo().dateKey;
       const target = getActiveWeatherTarget();
       const todayEvents = getTodayCalendarEvents(todayKey);
+      const soonAnniversaries = getUpcomingAnniversaries(todayKey).filter(a => a.daysUntil <= 7);
       const parts = [];
+
+      if (soonAnniversaries.length > 0) {
+        const top = soonAnniversaries[0];
+        parts.push(top.daysUntil === 0
+          ? ('🎉 오늘은 ' + top.title + '이에요!')
+          : (top.icon + ' ' + top.title + '이 ' + top.ddayLabel + '(' + top.shortDate + ')로 다가왔어요'));
+      }
 
       if (weatherSnapshot.loaded && weatherSnapshot.curTemp !== null) {
         let wStr = (target.isTravel ? ('✈️ ' + target.name + ' ') : (target.name + ' '))
@@ -6090,6 +6565,7 @@
         const kst = getKstDateInfo();
         const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
         const todayEvents = getTodayCalendarEvents(todayKey);
+        const soonAnniversaries = getUpcomingAnniversaries(todayKey).filter(a => a.daysUntil <= 7);
 
         const weatherLine = weatherSnapshot.curTemp !== null
           ? (target.name + (target.isTravel ? '(가족 여행 중)' : '')
@@ -6106,12 +6582,24 @@
             }).join(', ')
           : '등록된 일정 없음';
 
-        const prompt = '너는 따뜻하고 실용적인 한국 가족 대시보드 아침 브리핑 도우미야. '
-          + '날짜: ' + todayKey + ' (' + dayNames[kst.dayOfWeek] + '요일), '
-          + '가족 구성: 아빠·엄마·초등 수인·6세 은수. '
+        const anniversaryLine = soonAnniversaries.length > 0
+          ? (' 다가오는 기념일(D-7 이내): ' + soonAnniversaries.slice(0, 3).map(a => {
+              const nth = a.kind === 'anniversary' && a.yearsCount > 0
+                ? (', ' + a.yearsCount + '주년')
+                : (a.kind === 'birthday' && a.yearsCount > 0 ? (', 만 ' + a.yearsCount + '세') : '');
+              return a.title + ' (' + (a.daysUntil === 0 ? '오늘 당일!' : a.ddayLabel) + ', ' + a.shortDate + nth + ')';
+            }).join(', ') + '.')
+          : '';
+
+        const prompt = '가족 정보: ' + buildFamilyContextText() + ' '
+          + '너는 따뜻하고 실용적인 한국 가족 대시보드 아침 브리핑 도우미야. '
+          + '날짜: ' + todayKey + ' (' + dayNames[kst.dayOfWeek] + '요일). '
           + '오늘 날씨: ' + weatherLine + '. '
-          + '오늘 일정: ' + eventsLine + '. '
-          + '위 날씨(옷차림·우산 등)와 오늘 일정을 자연스럽게 엮어서 가족에게 도움이 되는 친근한 브리핑을 1~2문장(이모지 1~2개 포함, 110자 이내, 마크다운/따옴표 없이)으로 작성해줘.';
+          + '오늘 일정: ' + eventsLine + '.'
+          + anniversaryLine + ' '
+          + '위 날씨(옷차림·우산 등)와 오늘 일정'
+          + (soonAnniversaries.length > 0 ? ', 그리고 다가오는 기념일/생일 축하·준비 안내' : '')
+          + '를 자연스럽게 엮어서 가족에게 도움이 되는 친근한 브리핑을 1~2문장(이모지 1~2개 포함, 115자 이내, 마크다운/따옴표 없이)으로 작성해줘.';
 
         const aiText = await callGeminiApi(prompt, 10000);
         const cleanText = sanitizeSingleLineAiText(aiText, 240);
@@ -6699,6 +7187,7 @@
       renderKidsRoutineTab();
       renderSettingsTab();
       renderDailyBriefing();
+      renderAnniversaryDdayCard();
       updateWeatherLocationHeader();
       if (typeof renderChat === 'function' && chatState.messages.length > 0) {
         renderChat(false);

@@ -179,12 +179,60 @@ function sanitizePhotoDataUrl(raw) {
   return trimmed;
 }
 
+function sanitizeGender(raw, fallback = 'male') {
+  if (raw === 'male' || raw === 'female') return raw;
+  return fallback === 'female' ? 'female' : 'male';
+}
+
+function sanitizeIsoDate(raw, fallback = '') {
+  if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+    return raw.trim();
+  }
+  return fallback;
+}
+
+function createDefaultAnniversaries() {
+  return [
+    { id: 'wedding', title: '결혼기념일', date: '2016-01-09', icon: '💍' }
+  ];
+}
+
+function sanitizeAnniversaries(raw) {
+  if (raw === undefined || raw === null) {
+    return createDefaultAnniversaries();
+  }
+  if (!Array.isArray(raw)) {
+    return createDefaultAnniversaries();
+  }
+  const cleaned = [];
+  const seenIds = new Set();
+  for (let i = 0; i < raw.length && cleaned.length < 20; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') continue;
+    const title = typeof item.title === 'string' ? item.title.trim().slice(0, 40) : '';
+    const date = sanitizeIsoDate(item.date, '');
+    if (!title || !date) continue;
+    let id = typeof item.id === 'string' && item.id.trim()
+      ? item.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40)
+      : `ann_${i + 1}`;
+    if (!id || seenIds.has(id)) {
+      id = `ann_${i + 1}_${cleaned.length}`;
+    }
+    seenIds.add(id);
+    const icon = typeof item.icon === 'string' && item.icon.trim()
+      ? item.icon.trim().slice(0, 8)
+      : '🎉';
+    cleaned.push({ id, title, date, icon });
+  }
+  return cleaned;
+}
+
 function createDefaultFamily() {
   return [
-    { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', photo: '', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-    { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', photo: '', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-    { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', photo: '', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-    { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', photo: '', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
+    { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', gender: 'male', birthday: '1987-03-05', photo: '', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+    { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', gender: 'female', birthday: '1983-08-28', photo: '', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+    { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', gender: 'male', birthday: '2017-08-22', photo: '', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+    { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', gender: 'female', birthday: '2021-03-31', photo: '', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
   ];
 }
 
@@ -228,6 +276,7 @@ function createDefaultState(todayKey = getKstDateInfo().dateKey) {
     revision: 1,
     lastResetDate: todayKey,
     family: createDefaultFamily(),
+    anniversaries: createDefaultAnniversaries(),
     activeKid: 'suin',
     kids: createDefaultKids(),
     travelMode: createDefaultTravelMode(),
@@ -266,6 +315,8 @@ function sanitizeFamilyMember(prev, def) {
   const location = mapLegacyLocation(prev.location, prev.status);
   const eta = typeof prev.eta === 'string' && prev.eta !== '-' ? prev.eta : '';
   const memo = typeof prev.memo === 'string' ? prev.memo : '';
+  const gender = sanitizeGender(prev.gender, def.gender);
+  const birthday = prev.birthday === '' ? '' : sanitizeIsoDate(prev.birthday, def.birthday);
   const photo = sanitizePhotoDataUrl(prev.photo);
   const updatedBy = typeof prev.updatedBy === 'string' ? prev.updatedBy.slice(0, 30) : '';
   const updatedAt = typeof prev.updatedAt === 'string' ? prev.updatedAt.slice(0, 40) : '';
@@ -284,6 +335,8 @@ function sanitizeFamilyMember(prev, def) {
       shortName: def.shortName,
       emoji: prev.emoji || def.emoji,
       color: def.color,
+      gender,
+      birthday,
       photo,
       location,
       eta,
@@ -417,9 +470,10 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
     changed = true;
   }
 
-  // Normalize travelMode & briefingCache in-memory without marking legacy rows as changed on GET
+  // Normalize travelMode, briefingCache & anniversaries in-memory without marking legacy rows as changed on GET
   state.travelMode = sanitizeTravelMode(state.travelMode);
   state.briefingCache = sanitizeBriefingCache(state.briefingCache);
+  state.anniversaries = sanitizeAnniversaries(state.anniversaries);
 
   if (isLegacySchema) {
     state.schemaVersion = SCHEMA_VERSION;
@@ -510,6 +564,9 @@ function mergeScopedUpdate(baseState, incomingState, scope, targetId, todayKey) 
     merged.lastResetDate = todayKey;
   } else if (scope === 'briefing') {
     merged.briefingCache = sanitizeBriefingCache(incomingState.briefingCache);
+    merged.lastResetDate = todayKey;
+  } else if (scope === 'anniversaries') {
+    merged.anniversaries = sanitizeAnniversaries(incomingState.anniversaries);
     merged.lastResetDate = todayKey;
   } else {
     // Full-state replacement (legacy clients or daily reset sync)
