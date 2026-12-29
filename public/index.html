@@ -1359,11 +1359,17 @@
         const u = USER_PROFILES[uid];
         const active = uid === currentUserId;
         const safeUid = escapeJsArg(uid);
+        const member = (typeof state !== 'undefined' && Array.isArray(state.family))
+          ? state.family.find(m => m.id === uid)
+          : null;
+        const avatarHtml = (member && member.photo)
+          ? '<img src="' + escapeHtml(member.photo) + '" alt="' + escapeHtml(u.name) + '" class="w-11 h-11 rounded-full object-cover bg-white border-2 shrink-0 select-none" style="border-color:' + u.color + ';" />'
+          : '<span class="w-11 h-11 rounded-full bg-white border-2 flex items-center justify-center text-2xl shrink-0" style="border-color:' + u.color + ';">' + u.emoji + '</span>';
         return '<button type="button" onclick="selectCurrentUser(\'' + safeUid + '\')" '
           + 'class="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 text-left transition active:scale-[0.98] '
           + (active ? 'bg-amber-50 border-amber-400 shadow-xs' : 'bg-slate-50/80 border-slate-200 hover:bg-amber-50/50') + '">'
           + '<div class="flex items-center gap-3 min-w-0">'
-          + '<span class="w-11 h-11 rounded-full bg-white border-2 flex items-center justify-center text-2xl shrink-0" style="border-color:' + u.color + ';">' + u.emoji + '</span>'
+          + avatarHtml
           + '<div class="min-w-0">'
           + '<p class="text-base font-extrabold text-slate-800">' + escapeHtml(u.fullName) + '</p>'
           + '<p class="text-xs text-slate-500 mt-0.5">' + escapeHtml(u.desc) + '</p>'
@@ -1372,10 +1378,14 @@
           + '</button>';
       }).join('');
       document.getElementById('user-picker-modal').classList.remove('hidden');
+      if (typeof syncHistoryWithUi === 'function') syncHistoryWithUi();
     }
 
-    function closeUserPicker() {
+    function closeUserPicker(options = {}) {
       document.getElementById('user-picker-modal').classList.add('hidden');
+      if ((!options || !options.skipHistorySync) && typeof syncHistoryWithUi === 'function') {
+        syncHistoryWithUi();
+      }
     }
 
     function renderCurrentUserHeader() {
@@ -1398,7 +1408,12 @@
 
       const chatHint = document.getElementById('chat-sender-hint');
       if (chatHint) {
-        chatHint.textContent = u.emoji + ' ' + u.fullName + ' 이름으로 대화 중';
+        const senderAvatarHtml = (member && member.photo)
+          ? '<img src="' + escapeHtml(member.photo) + '" alt="' + escapeHtml(u.name) + '" class="w-5 h-5 rounded-full object-cover border shrink-0 bg-white select-none" style="border-color:' + escapeHtml(u.color) + ';" />'
+          : '<span class="shrink-0">' + escapeHtml(u.emoji) + '</span>';
+        chatHint.innerHTML = '<span class="inline-flex items-center gap-1.5 min-w-0">'
+          + senderAvatarHtml
+          + '<span class="truncate">' + escapeHtml(u.fullName + ' 이름으로 대화 중') + '</span></span>';
       }
     }
 
@@ -1966,10 +1981,239 @@
       return Boolean(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'));
     }
 
+    // === 안드로이드 PWA/모바일 뒤로가기(History API) 내비게이션 관리 ===
+    let navHistoryInitialized = false;
+    let navHistoryDepth = 0;
+    let pendingProgrammaticPop = false;
+    let pendingProgrammaticPopTimer = null;
+
+    function getOpenModalName() {
+      if (typeof photoCropState !== 'undefined' && photoCropState) return 'photoCrop';
+      const cropEl = document.getElementById('photo-crop-modal');
+      if (cropEl && !cropEl.classList.contains('hidden')) return 'photoCrop';
+      const memberEl = document.getElementById('member-modal');
+      if (activeModalMemberId || (memberEl && !memberEl.classList.contains('hidden'))) return 'member';
+      const pickerEl = document.getElementById('user-picker-modal');
+      if (pickerEl && !pickerEl.classList.contains('hidden')) return 'userPicker';
+      return null;
+    }
+
+    function getCurrentUiNavState() {
+      const tab = VALID_TABS.includes(activeTab) ? activeTab : 'location';
+      const hasValidSubpage = tab === 'settings'
+        && typeof SETTINGS_SUBPAGE_META !== 'undefined'
+        && Boolean(SETTINGS_SUBPAGE_META[activeSettingsPage]);
+      const subpage = hasValidSubpage ? activeSettingsPage : 'menu';
+      const modal = getOpenModalName();
+
+      let depth = 0;
+      if (tab !== 'location') depth = 1;
+      if (tab === 'settings' && subpage !== 'menu') depth = 2;
+      if (modal) depth += 1;
+
+      return { __mghNav: true, depth, tab, subpage, modal };
+    }
+
+    function isSameNavState(a, b) {
+      if (!a || !b) return false;
+      return Boolean(a.__mghNav) === Boolean(b.__mghNav)
+        && a.depth === b.depth
+        && a.tab === b.tab
+        && a.subpage === b.subpage
+        && a.modal === b.modal;
+    }
+
+    function buildIntermediateNavState(target, depth) {
+      if (depth <= 0) {
+        return { __mghNav: true, depth: 0, tab: 'location', subpage: 'menu', modal: null };
+      }
+      if (depth === 1) {
+        if (target.tab === 'location') {
+          return { __mghNav: true, depth: 1, tab: 'location', subpage: 'menu', modal: target.modal };
+        }
+        return { __mghNav: true, depth: 1, tab: target.tab, subpage: 'menu', modal: null };
+      }
+      if (depth === 2 && target.tab === 'settings' && target.subpage !== 'menu') {
+        return { __mghNav: true, depth: 2, tab: 'settings', subpage: target.subpage, modal: null };
+      }
+      return { ...target, depth };
+    }
+
+    function syncHistoryWithUi() {
+      if (!navHistoryInitialized || typeof history === 'undefined' || !history.pushState) return;
+      if (pendingProgrammaticPop) return;
+
+      const desired = getCurrentUiNavState();
+
+      if (desired.depth > navHistoryDepth) {
+        for (let d = navHistoryDepth + 1; d <= desired.depth; d++) {
+          const stepState = d === desired.depth ? desired : buildIntermediateNavState(desired, d);
+          try {
+            history.pushState(stepState, '');
+          } catch {}
+        }
+        navHistoryDepth = desired.depth;
+        return;
+      }
+
+      if (desired.depth === navHistoryDepth) {
+        if (!isSameNavState(history.state, desired)) {
+          try {
+            history.replaceState(desired, '');
+          } catch {}
+        }
+        return;
+      }
+
+      // 화면 내 닫기(✕)/뒤로(← 설정 목록)/홈 탭 이동 시 스택 길이를 실제 UI 단계에 맞게 정리
+      const delta = navHistoryDepth - desired.depth;
+      pendingProgrammaticPop = true;
+      if (pendingProgrammaticPopTimer) {
+        clearTimeout(pendingProgrammaticPopTimer);
+      }
+      pendingProgrammaticPopTimer = setTimeout(() => {
+        if (pendingProgrammaticPop) {
+          pendingProgrammaticPop = false;
+          pendingProgrammaticPopTimer = null;
+          const latest = getCurrentUiNavState();
+          navHistoryDepth = latest.depth;
+          try {
+            history.replaceState(latest, '');
+          } catch {}
+        }
+      }, 400);
+
+      try {
+        history.go(-delta);
+      } catch {
+        pendingProgrammaticPop = false;
+        if (pendingProgrammaticPopTimer) {
+          clearTimeout(pendingProgrammaticPopTimer);
+          pendingProgrammaticPopTimer = null;
+        }
+        navHistoryDepth = desired.depth;
+        try {
+          history.replaceState(desired, '');
+        } catch {}
+      }
+    }
+
+    function closeAllModalsForNav(options = {}) {
+      const skip = { skipHistorySync: Boolean(options && options.skipHistorySync) };
+      if (typeof photoCropState !== 'undefined' && photoCropState) {
+        closePhotoCropModal(skip);
+      } else {
+        const cropEl = document.getElementById('photo-crop-modal');
+        if (cropEl && !cropEl.classList.contains('hidden')) closePhotoCropModal(skip);
+      }
+      if (activeModalMemberId) {
+        closeMemberModal(false, skip);
+      } else {
+        const memberEl = document.getElementById('member-modal');
+        if (memberEl && !memberEl.classList.contains('hidden')) closeMemberModal(false, skip);
+      }
+      const pickerEl = document.getElementById('user-picker-modal');
+      if (pickerEl && !pickerEl.classList.contains('hidden')) {
+        closeUserPicker(skip);
+      }
+    }
+
+    function handleAppPopstate(event) {
+      const incomingState = event && event.state && event.state.__mghNav ? event.state : null;
+      const incomingDepth = incomingState && Number.isInteger(incomingState.depth)
+        ? Math.max(0, incomingState.depth)
+        : 0;
+
+      // 1) 화면 내 닫기/뒤로 버튼으로 호출한 history.go(-delta) 응답이면 UI 재렌더(깜빡임) 없이 상태만 동기화
+      if (pendingProgrammaticPop) {
+        pendingProgrammaticPop = false;
+        if (pendingProgrammaticPopTimer) {
+          clearTimeout(pendingProgrammaticPopTimer);
+          pendingProgrammaticPopTimer = null;
+        }
+        navHistoryDepth = incomingDepth;
+        syncHistoryWithUi();
+        return;
+      }
+
+      const prevDepth = navHistoryDepth;
+      navHistoryDepth = incomingDepth;
+
+      // 2) 안드로이드/모바일 뒤로가기 우선순위 처리
+      if (incomingDepth <= prevDepth) {
+        const openModal = getOpenModalName();
+        if (openModal === 'photoCrop') {
+          // 1순위: 프로필 사진 크롭 모달 닫기
+          closePhotoCropModal({ skipHistorySync: true });
+        } else if (openModal === 'member') {
+          // 1순위: 가족 위치·시간 수정 모달 닫기
+          closeMemberModal(false, { skipHistorySync: true });
+        } else if (openModal === 'userPicker') {
+          // 1순위: 사용자 선택 모달 닫기
+          closeUserPicker({ skipHistorySync: true });
+        } else if (activeTab === 'settings' && activeSettingsPage !== 'menu') {
+          // 2순위: 설정 하위 페이지 -> 설정 메뉴 목록
+          closeSettingsSubpage({ skipHistorySync: true });
+        } else if (activeTab !== 'location') {
+          // 3순위: 다른 탭 -> 기본 홈('위치') 탭
+          switchTab('location', { skipHistorySync: true });
+        }
+        // 4순위: 이미 홈(위치) 탭 + 모달 없음이면 추가 pushState 없이 기본 브라우저 종료/뒤로 동작 허용
+
+        const settled = getCurrentUiNavState();
+        navHistoryDepth = incomingDepth;
+        try {
+          history.replaceState({ ...settled, depth: incomingDepth }, '');
+        } catch {}
+        return;
+      }
+
+      // 3) 데스크톱 브라우저 '앞으로가기(Forward)' 대응
+      if (incomingState) {
+        if (incomingState.tab && VALID_TABS.includes(incomingState.tab) && incomingState.tab !== activeTab) {
+          switchTab(incomingState.tab, { skipHistorySync: true });
+        }
+        if (activeTab === 'settings') {
+          const targetSub = incomingState.subpage && SETTINGS_SUBPAGE_META[incomingState.subpage]
+            ? incomingState.subpage
+            : 'menu';
+          if (targetSub !== activeSettingsPage) {
+            if (targetSub === 'menu') {
+              closeSettingsSubpage({ skipHistorySync: true });
+            } else {
+              openSettingsSubpage(targetSub, { skipHistorySync: true });
+            }
+          }
+        }
+        const settled = getCurrentUiNavState();
+        try {
+          history.replaceState({ ...settled, depth: incomingDepth }, '');
+        } catch {}
+      }
+    }
+
+    function initAppHistoryNavigation() {
+      if (navHistoryInitialized || typeof history === 'undefined' || !history.replaceState) return;
+      const cleanUrl = window.location.pathname + window.location.search;
+      const baseState = { __mghNav: true, depth: 0, tab: 'location', subpage: 'menu', modal: null };
+      try {
+        history.replaceState(baseState, '', cleanUrl);
+      } catch {}
+      navHistoryDepth = 0;
+      navHistoryInitialized = true;
+      window.addEventListener('popstate', handleAppPopstate);
+
+      // 푸시 알림 클릭(#chat, #routine 등)으로 홈 외 탭에서 진입한 경우 depth 1 스택 1회만 등록
+      if (activeTab !== 'location') {
+        syncHistoryWithUi();
+      }
+    }
+
     // === 탭 전환 로직 ===
-    function switchTab(tabKey) {
+    function switchTab(tabKey, options = {}) {
       if (!VALID_TABS.includes(tabKey)) return;
       const prevTab = activeTab;
+      const wasInSettingsSubpage = prevTab === 'settings' && activeSettingsPage !== 'menu';
       activeTab = tabKey;
 
       // 다른 탭에서 설정 탭으로 돌아오거나 설정 탭을 다시 누르면 항상 메뉴 목록으로 초기화
@@ -1978,19 +2222,26 @@
         travelFormDirty = false;
       }
 
-      renderTabs();
-      const mainEl = document.getElementById('app-main');
-      if (mainEl) mainEl.scrollTop = 0;
+      const tabUnchanged = prevTab === tabKey && !wasInSettingsSubpage;
+      if (!tabUnchanged) {
+        renderTabs();
+        const mainEl = document.getElementById('app-main');
+        if (mainEl) mainEl.scrollTop = 0;
 
-      if (tabKey === 'chat') {
-        markChatAsSeen();
-        loadChat(true);
-      } else if (tabKey === 'calendar') {
-        renderDailyBriefing();
-        ensureDailyBriefing(false);
-      } else if (tabKey === 'settings') {
-        renderSettingsTab();
-        initPushStatus();
+        if (tabKey === 'chat') {
+          markChatAsSeen();
+          loadChat(true);
+        } else if (tabKey === 'calendar') {
+          renderDailyBriefing();
+          ensureDailyBriefing(false);
+        } else if (tabKey === 'settings') {
+          renderSettingsTab();
+          initPushStatus();
+        }
+      }
+
+      if (!options || !options.skipHistorySync) {
+        syncHistoryWithUi();
       }
     }
 
@@ -3217,6 +3468,7 @@
       renderModalLocationButtons(member);
 
       document.getElementById('member-modal').classList.remove('hidden');
+      syncHistoryWithUi();
     }
 
     function selectModalLocation(locKey) {
@@ -3300,7 +3552,7 @@
       }
     }
 
-    function closeMemberModal(skipPendingPush = false) {
+    function closeMemberModal(skipPendingPush = false, options = {}) {
       if (!skipPendingPush && modalPendingPushLocation && activeModalMemberId) {
         const pendingMember = state.family.find(m => m.id === activeModalMemberId);
         if (pendingMember) {
@@ -3312,6 +3564,9 @@
       modalLocationChanged = false;
       modalPendingPushLocation = false;
       document.getElementById('member-modal').classList.add('hidden');
+      if (!options || !options.skipHistorySync) {
+        syncHistoryWithUi();
+      }
     }
 
     document.getElementById('member-modal-form').addEventListener('submit', e => {
@@ -3347,9 +3602,13 @@
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        if (typeof photoCropState !== 'undefined' && photoCropState) closePhotoCropModal();
-        if (activeModalMemberId) closeMemberModal();
-        if (!document.getElementById('user-picker-modal').classList.contains('hidden')) closeUserPicker();
+        if (typeof photoCropState !== 'undefined' && photoCropState) {
+          closePhotoCropModal();
+        } else if (activeModalMemberId) {
+          closeMemberModal();
+        } else if (!document.getElementById('user-picker-modal').classList.contains('hidden')) {
+          closeUserPicker();
+        }
       }
     });
 
@@ -3747,6 +4006,26 @@
       updateChatUnreadBadge();
     }
 
+    function renderChatAvatarHtml(senderId, fallbackEmoji, fallbackColor, opts = {}) {
+      const sizeCls = opts.sizeCls || 'w-8 h-8 sm:w-9 sm:h-9';
+      const emojiTextCls = opts.emojiTextCls || 'text-base sm:text-lg';
+      const extraCls = opts.extraCls || '';
+      const member = (typeof state !== 'undefined' && Array.isArray(state.family))
+        ? state.family.find(m => m.id === senderId)
+        : null;
+      const borderColor = (member && member.color) || fallbackColor || '#94a3b8';
+      const alt = (member && (member.shortName || member.name)) || '가족';
+      const photo = member && typeof member.photo === 'string' && member.photo ? member.photo : '';
+      if (photo) {
+        return '<img src="' + escapeHtml(photo) + '" alt="' + escapeHtml(alt) + '" '
+          + 'class="' + sizeCls + ' rounded-full object-cover bg-white border-2 shrink-0 shadow-xs select-none ' + extraCls + '" '
+          + 'style="border-color:' + escapeHtml(borderColor) + ';" />';
+      }
+      const emoji = (member && member.emoji) || fallbackEmoji || '💬';
+      return '<span class="' + sizeCls + ' rounded-full bg-white border-2 flex items-center justify-center ' + emojiTextCls + ' shrink-0 shadow-xs select-none ' + extraCls + '" '
+        + 'style="border-color:' + escapeHtml(borderColor) + ';">' + escapeHtml(emoji) + '</span>';
+    }
+
     function renderChat(forceScrollBottom = false) {
       const container = document.getElementById('chat-messages');
       if (!container) return;
@@ -3801,24 +4080,30 @@
         const deleteBtn = canDelete
           ? '<button type="button" onclick="deleteChatMessage(' + Number(msg.id) + ')" title="메시지 삭제" class="text-[10px] text-slate-300 hover:text-rose-500 transition px-1">삭제</button>'
           : '';
+        const avatarHtml = renderChatAvatarHtml(msg.senderId, msg.senderEmoji, msg.senderColor, {
+          sizeCls: 'w-8 h-8 sm:w-9 sm:h-9',
+          emojiTextCls: 'text-base sm:text-lg',
+          extraCls: isMine ? 'mb-0.5' : 'mt-0.5'
+        });
 
         if (isMine) {
           htmlParts.push(
-            '<div class="flex items-end justify-end gap-1.5">'
+            '<div class="flex items-end justify-end gap-2">'
             + '<div class="flex flex-col items-end gap-0.5 shrink-0">'
             + deleteBtn
             + '<span class="text-[10px] sm:text-[11px] text-slate-400 tabular-nums">' + escapeHtml(timeLabel) + '</span>'
             + '</div>'
-            + '<div class="max-w-[76%] sm:max-w-[68%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-amber-500 text-white shadow-xs">'
+            + '<div class="max-w-[70%] sm:max-w-[65%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 bg-amber-500 text-white shadow-xs">'
             + '<p class="text-sm sm:text-base font-medium leading-relaxed whitespace-pre-wrap break-words">' + escapeHtml(msg.message) + '</p>'
-            + '</div></div>'
+            + '</div>'
+            + avatarHtml
+            + '</div>'
           );
         } else {
           htmlParts.push(
             '<div class="flex items-start gap-2.5">'
-            + '<span class="w-9 h-9 rounded-full bg-white border-2 flex items-center justify-center text-lg shrink-0 mt-0.5 shadow-xs" style="border-color:' + escapeHtml(msg.senderColor || '#94a3b8') + ';">'
-            + escapeHtml(msg.senderEmoji || '💬') + '</span>'
-            + '<div class="min-w-0 max-w-[76%] sm:max-w-[68%] space-y-1">'
+            + avatarHtml
+            + '<div class="min-w-0 max-w-[72%] sm:max-w-[65%] space-y-1">'
             + '<span class="text-xs font-extrabold text-slate-600 block px-0.5">' + escapeHtml(msg.senderName) + '</span>'
             + '<div class="flex items-end gap-1.5">'
             + '<div class="rounded-2xl rounded-tl-sm px-3.5 py-2.5 bg-white border border-slate-200 text-slate-800 shadow-xs">'
@@ -4846,7 +5131,7 @@
     }
 
     function openPhotoCropModal(member, loaded) {
-      closePhotoCropModal();
+      closePhotoCropModal({ skipHistorySync: true });
       bindPhotoCropCanvasEventsOnce();
 
       const baseScale = CROP_DIAMETER / Math.min(loaded.srcW, loaded.srcH);
@@ -4886,9 +5171,10 @@
       const modal = document.getElementById('photo-crop-modal');
       if (modal) modal.classList.remove('hidden');
       renderPhotoCropCanvas();
+      syncHistoryWithUi();
     }
 
-    function closePhotoCropModal() {
+    function closePhotoCropModal(options = {}) {
       const modal = document.getElementById('photo-crop-modal');
       if (modal) modal.classList.add('hidden');
       if (photoCropState) {
@@ -4896,6 +5182,9 @@
           photoCropState.closeBitmap();
         }
         photoCropState = null;
+      }
+      if (!options || !options.skipHistorySync) {
+        syncHistoryWithUi();
       }
     }
 
@@ -5039,7 +5328,7 @@
       integrations: { title: '📡 연동 및 정보', parentOnly: false }
     };
 
-    function openSettingsSubpage(pageKey) {
+    function openSettingsSubpage(pageKey, options = {}) {
       if (!SETTINGS_SUBPAGE_META[pageKey]) return;
       activeSettingsPage = pageKey;
       renderSettingsTab();
@@ -5051,14 +5340,22 @@
       } else if (pageKey === 'integrations') {
         renderSettingsIntegrations();
       }
+
+      if (!options || !options.skipHistorySync) {
+        syncHistoryWithUi();
+      }
     }
 
-    function closeSettingsSubpage() {
+    function closeSettingsSubpage(options = {}) {
       activeSettingsPage = 'menu';
       travelFormDirty = false;
       renderSettingsTab();
       const mainEl = document.getElementById('app-main');
       if (mainEl) mainEl.scrollTop = 0;
+
+      if (!options || !options.skipHistorySync) {
+        syncHistoryWithUi();
+      }
     }
 
     function renderSettingsMenuBadges() {
@@ -6366,6 +6663,7 @@
       navigator.serviceWorker.addEventListener('message', event => {
         if (event.data && event.data.type === 'NOTIFICATION_CLICK') {
           const url = String(event.data.url || '/');
+          closeAllModalsForNav({ skipHistorySync: true });
           if (url.includes('#chat')) {
             switchTab('chat');
           } else if (url.includes('#routine')) {
@@ -6397,9 +6695,13 @@
       renderSettingsTab();
       renderDailyBriefing();
       updateWeatherLocationHeader();
+      if (typeof renderChat === 'function' && chatState.messages.length > 0) {
+        renderChat(false);
+      }
     }
 
     render();
+    initAppHistoryNavigation();
     updatePwaInstallUi();
     updateFullscreenBtn();
     updateWakeLockBtn();
