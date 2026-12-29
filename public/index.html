@@ -193,6 +193,9 @@
                       <stop offset="60%" stop-color="#b47b2b" />
                       <stop offset="100%" stop-color="#6b3f0e" />
                     </radialGradient>
+                    <clipPath id="clock-avatar-clip">
+                      <circle cx="0" cy="0" r="13.5" />
+                    </clipPath>
                   </defs>
 
                   <circle cx="200" cy="200" r="194" fill="url(#brass-bezel)" />
@@ -730,6 +733,20 @@
             <p id="travel-family-location-hint" class="text-[11px] sm:text-xs text-slate-400 leading-relaxed"></p>
           </div>
 
+          <!-- 0-C. 📷 가족 프로필 사진 관리 (브라우저 160×160 중앙 크롭 자동 압축) -->
+          <div id="profile-photos-settings-card" class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-4 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">📷 가족 프로필 사진 관리</h3>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  사진을 고르면 브라우저에서 자동으로 160×160 정사각형 초경량 압축(약 10~20KB 이하) 후 저장돼요
+                </p>
+              </div>
+              <span id="profile-photos-summary" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 whitespace-nowrap">0/4 등록</span>
+            </div>
+            <div id="settings-profile-photos-grid" class="grid grid-cols-2 tablet:grid-cols-4 gap-3"></div>
+          </div>
+
           <!-- 1. 수인·은수 할 일 및 스트릭 관리 -->
           <div id="settings-kids-grid" class="grid grid-cols-1 tablet:grid-cols-2 gap-4 sm:gap-5 items-start"></div>
 
@@ -1104,7 +1121,16 @@
       const btn = document.getElementById('current-user-btn');
       const emojiEl = document.getElementById('current-user-emoji');
       const nameEl = document.getElementById('current-user-name');
-      if (emojiEl) emojiEl.textContent = u.emoji;
+      const member = (typeof state !== 'undefined' && Array.isArray(state.family))
+        ? state.family.find(m => m.id === u.id)
+        : null;
+      if (emojiEl) {
+        if (member && member.photo) {
+          emojiEl.innerHTML = '<img src="' + escapeHtml(member.photo) + '" alt="' + escapeHtml(u.name) + '" class="w-5 h-5 sm:w-6 sm:h-6 rounded-full object-cover block" />';
+        } else {
+          emojiEl.textContent = u.emoji;
+        }
+      }
       if (nameEl) nameEl.textContent = u.name;
       if (btn) btn.style.borderColor = u.color;
 
@@ -1380,12 +1406,45 @@
       });
     }
 
+    const MAX_PHOTO_DATA_URL_LENGTH = 48000;
+
+    function sanitizePhotoDataUrl(raw) {
+      if (typeof raw !== 'string') return '';
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.length > MAX_PHOTO_DATA_URL_LENGTH) return '';
+      if (!/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) return '';
+      return trimmed;
+    }
+
+    function estimateBase64Bytes(dataUrl) {
+      if (typeof dataUrl !== 'string') return 0;
+      const commaIdx = dataUrl.indexOf(',');
+      if (commaIdx < 0) return 0;
+      const b64 = dataUrl.slice(commaIdx + 1);
+      const padding = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
+      return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
+    }
+
+    function renderMemberAvatarHtml(member, opts = {}) {
+      const sizeCls = opts.sizeCls || 'w-9 h-9';
+      const emojiCls = opts.emojiCls || 'text-2xl leading-none';
+      const photo = member && typeof member.photo === 'string' && member.photo ? member.photo : '';
+      if (photo) {
+        const borderColor = (member && member.color) ? member.color : '#cbd5e1';
+        const alt = (member && (member.shortName || member.name)) || '가족';
+        return '<img src="' + escapeHtml(photo) + '" alt="' + escapeHtml(alt) + '" '
+          + 'class="' + sizeCls + ' rounded-full object-cover shrink-0 border-2 shadow-2xs bg-white select-none" '
+          + 'style="border-color:' + escapeHtml(borderColor) + ';" />';
+      }
+      return '<span class="' + emojiCls + ' shrink-0">' + escapeHtml((member && member.emoji) || '🙂') + '</span>';
+    }
+
     function createDefaultFamily() {
       return [
-        { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-        { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-        { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-        { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
+        { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', photo: '', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', photo: '', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', photo: '', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+        { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', photo: '', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
       ];
     }
 
@@ -1450,6 +1509,7 @@
           shortName: def.shortName,
           emoji: def.emoji,
           color: def.color,
+          photo: sanitizePhotoDataUrl(prev.photo),
           location: mapLegacyLocation(prev.location, prev.status),
           eta: typeof prev.eta === 'string' && prev.eta !== '-' ? prev.eta : '',
           memo: typeof prev.memo === 'string' ? prev.memo : '',
@@ -2315,17 +2375,40 @@
         circle.setAttribute('cy', '0');
         circle.setAttribute('r', '15');
         circle.setAttribute('fill', '#ffffff');
-        circle.setAttribute('stroke', member.color);
-        circle.setAttribute('stroke-width', '3');
+        circle.setAttribute('pointer-events', 'none');
         badgeGroup.appendChild(circle);
 
+        const photoImg = document.createElementNS(svgNs, 'image');
+        photoImg.setAttribute('id', 'clock-photo-' + member.id);
+        photoImg.setAttribute('x', '-13.5');
+        photoImg.setAttribute('y', '-13.5');
+        photoImg.setAttribute('width', '27');
+        photoImg.setAttribute('height', '27');
+        photoImg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        photoImg.setAttribute('clip-path', 'url(#clock-avatar-clip)');
+        photoImg.setAttribute('pointer-events', 'none');
+        photoImg.style.display = 'none';
+        badgeGroup.appendChild(photoImg);
+
         const emojiText = document.createElementNS(svgNs, 'text');
+        emojiText.setAttribute('id', 'clock-emoji-' + member.id);
         emojiText.setAttribute('x', '0');
         emojiText.setAttribute('y', '5.8');
         emojiText.setAttribute('text-anchor', 'middle');
         emojiText.setAttribute('font-size', '17.5');
+        emojiText.setAttribute('pointer-events', 'none');
         emojiText.textContent = member.emoji;
         badgeGroup.appendChild(emojiText);
+
+        const borderRing = document.createElementNS(svgNs, 'circle');
+        borderRing.setAttribute('cx', '0');
+        borderRing.setAttribute('cy', '0');
+        borderRing.setAttribute('r', '15');
+        borderRing.setAttribute('fill', 'none');
+        borderRing.setAttribute('stroke', member.color);
+        borderRing.setAttribute('stroke-width', '3');
+        borderRing.setAttribute('pointer-events', 'none');
+        badgeGroup.appendChild(borderRing);
 
         badgeGroup.addEventListener('pointerdown', e => {
           e.stopPropagation();
@@ -2542,6 +2625,24 @@
       const targetAngles = computeTargetAngles();
 
       state.family.forEach(member => {
+        const photoEl = document.getElementById('clock-photo-' + member.id);
+        const emojiEl = document.getElementById('clock-emoji-' + member.id);
+        if (photoEl && emojiEl) {
+          if (member.photo) {
+            if (photoEl.getAttribute('href') !== member.photo) {
+              photoEl.setAttribute('href', member.photo);
+              photoEl.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', member.photo);
+            }
+            photoEl.style.display = '';
+            emojiEl.style.display = 'none';
+          } else {
+            photoEl.style.display = 'none';
+            photoEl.removeAttribute('href');
+            photoEl.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
+            emojiEl.style.display = '';
+          }
+        }
+
         // 드래그 중인 손은 포인터 위치를 유지
         if (clockDragState && clockDragState.memberId === member.id && clockDragState.moved) {
           return;
@@ -2606,8 +2707,9 @@
           + '">' + loc.emoji + ' ' + escapeHtml(loc.key) + '</button>';
       }).join('');
 
+      const myAvatarHtml = renderMemberAvatarHtml(me, { sizeCls: 'w-6 h-6', emojiCls: 'text-base leading-none' });
       bar.innerHTML = '<div class="flex items-center justify-between gap-2">'
-        + '<span class="text-xs sm:text-sm font-extrabold text-amber-900 truncate">' + escapeHtml(me.emoji) + ' ' + escapeHtml(me.shortName) + '님 위치 빠른 변경</span>'
+        + '<span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900 truncate">' + myAvatarHtml + '<span class="truncate">' + escapeHtml(me.shortName) + '님 위치 빠른 변경</span></span>'
         + '<button type="button" onclick="openMemberModal(\'' + escapeJsArg(me.id) + '\')" class="text-[11px] sm:text-xs font-bold text-amber-700 hover:underline whitespace-nowrap shrink-0">시간·메모 수정 →</button>'
         + '</div>'
         + '<div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">' + btns + '</div>';
@@ -2670,14 +2772,19 @@
             + 'class="inline-flex items-center justify-center gap-0.5 px-2 py-1 rounded-xl bg-white/90 hover:bg-amber-100 border border-slate-200 text-[11px] font-bold text-slate-600 shrink-0 transition active:scale-95">✏️<span class="hidden sm:inline"> 수정</span></button>'
           : '<span class="text-[11px] text-slate-400 shrink-0 px-1" title="읽기 전용">🔒</span>';
 
+        const avatarHtml = renderMemberAvatarHtml(m, {
+          sizeCls: 'w-9 h-9 sm:w-10 sm:h-10',
+          emojiCls: 'text-2xl leading-none'
+        });
+
         return '<div role="button" tabindex="0" onclick="toggleSelectClockMember(\'' + safeId + '\')" ondblclick="openMemberModal(\'' + safeId + '\')" '
           + 'onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();toggleSelectClockMember(\'' + safeId + '\');}" '
           + 'class="cursor-pointer text-left min-w-0 rounded-2xl p-3 sm:p-3.5 border transition '
           + (editable ? 'hover:shadow-md' : 'opacity-90') + ' '
           + cardRing + ' space-y-1.5" style="border-top: 4px solid ' + escapeHtml(m.color) + ';' + ringColorStyle + '">'
           + '<div class="flex items-start justify-between gap-1.5 min-w-0">'
-          + '<div class="flex items-center gap-1.5 min-w-0 flex-wrap">'
-          + '<span class="text-2xl leading-none shrink-0">' + escapeHtml(m.emoji) + '</span>'
+          + '<div class="flex items-center gap-2 min-w-0 flex-wrap">'
+          + avatarHtml
           + '<span class="font-extrabold text-base sm:text-lg text-slate-800 whitespace-nowrap">' + escapeHtml(m.shortName) + '</span>'
           + (isMe ? '<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md text-white shrink-0" style="background-color:' + escapeHtml(m.color) + ';">나</span>' : '')
           + '</div>'
@@ -2752,7 +2859,13 @@
       modalInitialMemo = (member.memo || '').trim();
       modalPendingPushLocation = false;
 
-      document.getElementById('modal-member-emoji').textContent = member.emoji;
+      const modalEmojiEl = document.getElementById('modal-member-emoji');
+      if (modalEmojiEl) {
+        modalEmojiEl.innerHTML = renderMemberAvatarHtml(member, {
+          sizeCls: 'w-11 h-11',
+          emojiCls: 'text-3xl leading-none'
+        });
+      }
       document.getElementById('modal-member-title').textContent = member.name;
       const updatedTime = formatKstShortTimestamp(member.updatedAt);
       document.getElementById('modal-member-updated').textContent = member.updatedBy
@@ -3188,10 +3301,16 @@
               : (isDayOffBySchedule ? (todayDayLabel + '요일 예정 없음') : ('오늘(' + todayDayLabel + ') 달성 (' + doneCount + '/' + total + ')')));
         const progressRight = isTravel ? '✈️ 휴식' : (isSunday ? '휴식' : (isDayOffBySchedule ? '쉬는 날' : (pct + '%')));
 
+        const kidMember = state.family.find(m => m.id === kidKey);
+        const kidAvatarHtml = renderMemberAvatarHtml(
+          kidMember || { emoji: meta.emoji, color: meta.accent, shortName: kid.name },
+          { sizeCls: 'w-10 h-10 sm:w-11 sm:h-11', emojiCls: 'text-3xl leading-none' }
+        );
+
         return '<div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 flex flex-col space-y-3.5 min-w-0 ' + cardHighlight + '" style="border-top: 4px solid ' + meta.accent + ';' + (isMyCard ? '--tw-ring-color:' + meta.accent + ';' : '') + '">'
           + '<div class="flex flex-wrap items-center justify-between gap-2 min-w-0">'
-          + '<div class="flex items-center gap-2 min-w-0">'
-          + '<span class="text-3xl leading-none shrink-0">' + meta.emoji + '</span>'
+          + '<div class="flex items-center gap-2.5 min-w-0">'
+          + kidAvatarHtml
           + '<h3 class="text-xl sm:text-2xl font-extrabold text-slate-800 whitespace-nowrap">' + escapeHtml(kid.name) + '</h3>'
           + (isMyCard ? '<span class="text-xs font-extrabold px-2 py-0.5 rounded-full text-white shrink-0" style="background-color:' + meta.accent + ';">내 할 일</span>' : '')
           + '</div>'
@@ -3855,6 +3974,208 @@
       showToast('⛺ 온 가족 위치를 \'여행/캠핑\'으로 변경했어요!');
     }
 
+    // === 설정 탭: 📷 가족 프로필 사진 관리 (브라우저 160×160 중앙 크롭 자동 압축) ===
+    const PHOTO_TARGET_SIZE = 160;
+    const PHOTO_SOFT_BYTE_LIMIT = 22 * 1024;
+
+    function loadImageElementFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('이미지 파일을 읽지 못했습니다.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('지원하지 않는 이미지 형식입니다.'));
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function compressProfilePhotoFile(file) {
+      if (!file) throw new Error('선택된 파일이 없습니다.');
+      const isImageMime = typeof file.type === 'string' && file.type.startsWith('image/');
+      const isImageExt = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(file.name || '');
+      if (!isImageMime && !isImageExt) {
+        throw new Error('이미지 파일(JPG, PNG, WebP 등)만 등록할 수 있어요.');
+      }
+
+      let source = null;
+      let srcW = 0;
+      let srcH = 0;
+      let closeBitmap = null;
+
+      if (typeof createImageBitmap === 'function') {
+        try {
+          const bmp = await createImageBitmap(file);
+          source = bmp;
+          srcW = bmp.width;
+          srcH = bmp.height;
+          closeBitmap = () => { try { bmp.close(); } catch {} };
+        } catch {
+          source = null;
+        }
+      }
+
+      if (!source) {
+        const img = await loadImageElementFromFile(file);
+        source = img;
+        srcW = img.naturalWidth || img.width;
+        srcH = img.naturalHeight || img.height;
+      }
+
+      try {
+        if (!srcW || !srcH) {
+          throw new Error('이미지 크기를 확인할 수 없습니다.');
+        }
+
+        const side = Math.min(srcW, srcH);
+        const sx = Math.floor((srcW - side) / 2);
+        const sy = Math.floor((srcH - side) / 2);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = PHOTO_TARGET_SIZE;
+        canvas.height = PHOTO_TARGET_SIZE;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('브라우저 캔버스를 사용할 수 없습니다.');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, PHOTO_TARGET_SIZE, PHOTO_TARGET_SIZE);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(source, sx, sy, side, side, 0, 0, PHOTO_TARGET_SIZE, PHOTO_TARGET_SIZE);
+
+        const tryEncode = (mime, quality) => {
+          try {
+            const url = canvas.toDataURL(mime, quality);
+            return url && url.startsWith('data:' + mime + ';base64,') ? url : '';
+          } catch {
+            return '';
+          }
+        };
+
+        // 1차: WebP(0.8) vs JPEG(0.75) 중 더 가벼운 포맷 선택
+        const candidates = [
+          tryEncode('image/webp', 0.8),
+          tryEncode('image/jpeg', 0.75)
+        ].filter(Boolean);
+
+        if (candidates.length === 0) {
+          throw new Error('이미지 압축에 실패했습니다.');
+        }
+
+        candidates.sort((a, b) => a.length - b.length);
+        let bestUrl = candidates[0];
+
+        // 2차: 용량이 22KB 이상이면 단계적으로 품질을 낮춰 초경량 유지
+        if (estimateBase64Bytes(bestUrl) > PHOTO_SOFT_BYTE_LIMIT) {
+          const fallbackSteps = [
+            ['image/webp', 0.65],
+            ['image/jpeg', 0.6],
+            ['image/webp', 0.5],
+            ['image/jpeg', 0.5]
+          ];
+          for (const [mime, q] of fallbackSteps) {
+            const nextUrl = tryEncode(mime, q);
+            if (nextUrl && nextUrl.length < bestUrl.length) {
+              bestUrl = nextUrl;
+            }
+            if (estimateBase64Bytes(bestUrl) <= PHOTO_SOFT_BYTE_LIMIT) break;
+          }
+        }
+
+        const sanitized = sanitizePhotoDataUrl(bestUrl);
+        if (!sanitized) {
+          throw new Error('압축된 사진 용량이 허용 한도를 초과했습니다.');
+        }
+        return {
+          dataUrl: sanitized,
+          bytes: estimateBase64Bytes(sanitized)
+        };
+      } finally {
+        if (closeBitmap) closeBitmap();
+      }
+    }
+
+    function triggerProfilePhotoUpload(memberId) {
+      if (!isParentUser()) return;
+      const input = document.getElementById('profile-photo-input-' + memberId);
+      if (input) input.click();
+    }
+
+    async function handleProfilePhotoFileChange(memberId, inputEl) {
+      if (!isParentUser()) return;
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const member = state.family.find(m => m.id === memberId);
+      if (!member) return;
+
+      try {
+        showToast('📷 ' + member.shortName + ' 프로필 사진을 압축하고 있어요...');
+        const { dataUrl, bytes } = await compressProfilePhotoFile(file);
+        member.photo = dataUrl;
+        stampMemberUpdate(member);
+        await save('family', member.id);
+        const kbText = (bytes / 1024).toFixed(1) + 'KB';
+        showToast('✅ ' + member.shortName + ' 프로필 사진이 저장되었어요! (' + kbText + ')');
+      } catch (err) {
+        console.error('[profile photo upload failed]', err);
+        showToast('⚠️ ' + (err && err.message ? err.message : '프로필 사진 등록에 실패했어요.'));
+      } finally {
+        if (inputEl) inputEl.value = '';
+      }
+    }
+
+    async function deleteProfilePhoto(memberId) {
+      if (!isParentUser()) return;
+      const member = state.family.find(m => m.id === memberId);
+      if (!member || !member.photo) return;
+      member.photo = '';
+      stampMemberUpdate(member);
+      await save('family', member.id);
+      showToast('🗑️ ' + member.shortName + ' 프로필 사진을 삭제하고 기본 이모티콘(' + member.emoji + ')으로 복구했어요.');
+    }
+
+    function renderProfilePhotosSettings() {
+      const grid = document.getElementById('settings-profile-photos-grid');
+      const summaryEl = document.getElementById('profile-photos-summary');
+      if (!grid) return;
+
+      const uploadedCount = state.family.filter(m => Boolean(m.photo)).length;
+      if (summaryEl) {
+        summaryEl.textContent = uploadedCount + '/' + state.family.length + ' 등록';
+      }
+
+      grid.innerHTML = state.family.map(m => {
+        const safeId = escapeJsArg(m.id);
+        const htmlId = escapeHtml(m.id);
+        const hasPhoto = Boolean(m.photo);
+        const bytes = hasPhoto ? estimateBase64Bytes(m.photo) : 0;
+        const statusText = hasPhoto
+          ? ('압축됨 · ' + (bytes / 1024).toFixed(1) + 'KB')
+          : '기본 이모티콘';
+        const avatarPreview = hasPhoto
+          ? '<img src="' + escapeHtml(m.photo) + '" alt="' + escapeHtml(m.shortName) + '" class="w-16 h-16 rounded-full object-cover border-[3px] shadow-xs bg-white" style="border-color:' + escapeHtml(m.color) + ';" />'
+          : '<div class="w-16 h-16 rounded-full border-[3px] bg-white flex items-center justify-center text-3xl shadow-xs" style="border-color:' + escapeHtml(m.color) + ';">' + escapeHtml(m.emoji) + '</div>';
+
+        return '<div class="rounded-2xl p-3 sm:p-3.5 bg-slate-50/90 border border-slate-200 flex flex-col items-center text-center gap-2.5 min-w-0">'
+          + avatarPreview
+          + '<div class="min-w-0 w-full">'
+          + '<p class="text-sm font-extrabold text-slate-800 truncate">' + escapeHtml(m.name) + '</p>'
+          + '<p class="text-[11px] font-semibold ' + (hasPhoto ? 'text-emerald-700' : 'text-slate-400') + ' truncate">' + statusText + '</p>'
+          + '</div>'
+          + '<input id="profile-photo-input-' + htmlId + '" type="file" accept="image/*" class="hidden" onchange="handleProfilePhotoFileChange(\'' + safeId + '\', this)" />'
+          + '<div class="flex flex-wrap items-center justify-center gap-1.5 w-full">'
+          + '<button type="button" onclick="triggerProfilePhotoUpload(\'' + safeId + '\')" class="inline-flex items-center justify-center gap-1 text-xs font-extrabold bg-amber-500 hover:bg-amber-600 active:scale-95 text-white px-3 py-1.5 rounded-xl transition whitespace-nowrap">'
+          + (hasPhoto ? '📷 변경' : '📷 등록') + '</button>'
+          + (hasPhoto
+            ? '<button type="button" onclick="deleteProfilePhoto(\'' + safeId + '\')" class="inline-flex items-center justify-center text-xs font-bold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 px-2.5 py-1.5 rounded-xl transition active:scale-95 whitespace-nowrap">삭제</button>'
+            : '')
+          + '</div>'
+          + '</div>';
+      }).join('');
+    }
+
     function renderSettingsTab() {
       const parent = isParentUser();
       const lockCard = document.getElementById('settings-parent-lock');
@@ -3864,6 +4185,7 @@
       if (!parent) return;
 
       renderTravelModeSettings(false);
+      renderProfilePhotosSettings();
 
       // 입력 중인 새 할 일 텍스트 보존 (요일 버튼 클릭 시 입력값이 날아가지 않도록)
       const preservedInputs = {};

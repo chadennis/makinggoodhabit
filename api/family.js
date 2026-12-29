@@ -136,12 +136,22 @@ function mapLegacyLocation(rawLocation, rawStatus) {
   return '외출 중';
 }
 
+const MAX_PHOTO_DATA_URL_LENGTH = 48000;
+
+function sanitizePhotoDataUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_PHOTO_DATA_URL_LENGTH) return '';
+  if (!/^data:image\/(?:jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) return '';
+  return trimmed;
+}
+
 function createDefaultFamily() {
   return [
-    { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-    { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-    { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
-    { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
+    { id: 'dad', name: '명호 (아빠)', shortName: '명호', emoji: '👨', color: '#2563eb', photo: '', location: '회사/작업', eta: '18:30', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+    { id: 'mom', name: '현정 (엄마)', shortName: '현정', emoji: '👩', color: '#e11d48', photo: '', location: '집', eta: '', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+    { id: 'suin', name: '수인', shortName: '수인', emoji: '👦', color: '#059669', photo: '', location: '학교/학원', eta: '17:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null },
+    { id: 'eunsu', name: '은수', shortName: '은수', emoji: '👧', color: '#d97706', photo: '', location: '집', eta: '16:00', memo: '', updatedBy: '', updatedAt: '', manualOverride: null }
   ];
 }
 
@@ -218,6 +228,7 @@ function sanitizeFamilyMember(prev, def) {
   const location = mapLegacyLocation(prev.location, prev.status);
   const eta = typeof prev.eta === 'string' && prev.eta !== '-' ? prev.eta : '';
   const memo = typeof prev.memo === 'string' ? prev.memo : '';
+  const photo = sanitizePhotoDataUrl(prev.photo);
   const updatedBy = typeof prev.updatedBy === 'string' ? prev.updatedBy.slice(0, 30) : '';
   const updatedAt = typeof prev.updatedAt === 'string' ? prev.updatedAt.slice(0, 40) : '';
   const manualOverride = sanitizeManualOverride(prev.manualOverride);
@@ -235,6 +246,7 @@ function sanitizeFamilyMember(prev, def) {
       shortName: def.shortName,
       emoji: prev.emoji || def.emoji,
       color: def.color,
+      photo,
       location,
       eta,
       memo,
