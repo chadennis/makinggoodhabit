@@ -44,6 +44,22 @@ function hasHabitsOnDay(habits, dayOfWeek) {
   return habits.some(h => sanitizeHabitDays(h?.days).includes(dayOfWeek));
 }
 
+function sanitizePackingTips(rawTips) {
+  if (!Array.isArray(rawTips)) return [];
+  const cleaned = [];
+  for (const item of rawTips) {
+    if (cleaned.length >= 7) break;
+    if (typeof item === 'string') {
+      const text = item.trim().slice(0, 120);
+      if (text) cleaned.push({ text, checked: false });
+    } else if (item && typeof item === 'object' && typeof item.text === 'string') {
+      const text = item.text.trim().slice(0, 120);
+      if (text) cleaned.push({ text, checked: Boolean(item.checked) });
+    }
+  }
+  return cleaned;
+}
+
 function createDefaultTravelMode() {
   return {
     enabled: false,
@@ -51,7 +67,8 @@ function createDefaultTravelMode() {
     startDate: '',
     endDate: '',
     lat: null,
-    lon: null
+    lon: null,
+    packingTips: []
   };
 }
 
@@ -77,7 +94,23 @@ function sanitizeTravelMode(raw) {
   const lon = Number.isFinite(parsedLon) && parsedLon >= -180 && parsedLon <= 180
     ? Math.round(parsedLon * 10000) / 10000
     : null;
-  return { enabled, destination, startDate, endDate, lat, lon };
+  const packingTips = sanitizePackingTips(raw.packingTips);
+  return { enabled, destination, startDate, endDate, lat, lon, packingTips };
+}
+
+function createDefaultBriefingCache() {
+  return { date: '', text: '' };
+}
+
+function sanitizeBriefingCache(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return createDefaultBriefingCache();
+  }
+  const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date)
+    ? raw.date
+    : '';
+  const text = typeof raw.text === 'string' ? raw.text.trim().slice(0, 320) : '';
+  return { date, text };
 }
 
 function isDateInTravelMode(dateKey, travelMode) {
@@ -163,6 +196,8 @@ function createDefaultKids() {
       lastCompletedDate: null,
       prevCompletedDate: null,
       notifiedDate: null,
+      praiseMessage: '',
+      praiseDate: null,
       weeklyHistory: {},
       habits: [
         { id: 's1', title: '구몬한자 5장', done: false, days: [...ALL_ROUTINE_DAYS] },
@@ -177,6 +212,8 @@ function createDefaultKids() {
       lastCompletedDate: null,
       prevCompletedDate: null,
       notifiedDate: null,
+      praiseMessage: '',
+      praiseDate: null,
       weeklyHistory: {},
       habits: [
         { id: 'e1', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
@@ -193,7 +230,8 @@ function createDefaultState(todayKey = getKstDateInfo().dateKey) {
     family: createDefaultFamily(),
     activeKid: 'suin',
     kids: createDefaultKids(),
-    travelMode: createDefaultTravelMode()
+    travelMode: createDefaultTravelMode(),
+    briefingCache: createDefaultBriefingCache()
   };
 }
 
@@ -293,6 +331,16 @@ function sanitizeKidEntry(existingKid, defKid) {
       ? existingKid.notifiedDate
       : null;
 
+  const praiseMessage =
+    typeof existingKid.praiseMessage === 'string'
+      ? existingKid.praiseMessage.trim().slice(0, 220)
+      : '';
+
+  const praiseDate =
+    typeof existingKid.praiseDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(existingKid.praiseDate)
+      ? existingKid.praiseDate
+      : null;
+
   const weeklyHistory = sanitizeWeeklyHistory(existingKid.weeklyHistory, lastCompletedDate);
 
   if ('stars' in existingKid || existingKid.lastCompletedDate === undefined || existingKid.prevCompletedDate === undefined) {
@@ -307,6 +355,8 @@ function sanitizeKidEntry(existingKid, defKid) {
       lastCompletedDate,
       prevCompletedDate,
       notifiedDate,
+      praiseMessage,
+      praiseDate,
       weeklyHistory,
       habits
     }
@@ -367,8 +417,9 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
     changed = true;
   }
 
-  // Normalize travelMode in-memory without marking legacy rows as changed on GET
+  // Normalize travelMode & briefingCache in-memory without marking legacy rows as changed on GET
   state.travelMode = sanitizeTravelMode(state.travelMode);
+  state.briefingCache = sanitizeBriefingCache(state.briefingCache);
 
   if (isLegacySchema) {
     state.schemaVersion = SCHEMA_VERSION;
@@ -397,6 +448,8 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
         });
       }
       kid.prevCompletedDate = null;
+      kid.praiseMessage = '';
+      kid.praiseDate = null;
       if (!isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits, state.travelMode)) {
         kid.streak = 0;
       }
@@ -454,6 +507,9 @@ function mergeScopedUpdate(baseState, incomingState, scope, targetId, todayKey) 
     merged.lastResetDate = todayKey;
   } else if (scope === 'travel') {
     merged.travelMode = sanitizeTravelMode(incomingState.travelMode);
+    merged.lastResetDate = todayKey;
+  } else if (scope === 'briefing') {
+    merged.briefingCache = sanitizeBriefingCache(incomingState.briefingCache);
     merged.lastResetDate = todayKey;
   } else {
     // Full-state replacement (legacy clients or daily reset sync)

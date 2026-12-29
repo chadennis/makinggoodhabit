@@ -394,8 +394,34 @@
         </div>
       </section>
 
-      <!-- 탭 4: 📅 일정/날씨 (좌: 학의동 현재+7일 날씨 / 우: 구글 캘린더 7일 일정) -->
-      <section id="tab-calendar" class="tab-panel hidden flex-1 grid grid-cols-1 tablet:grid-cols-12 gap-4 sm:gap-5 tablet:gap-6 items-start">
+      <!-- 탭 4: 📅 일정/날씨 (상단: 오늘의 한 줄 브리핑 / 좌: 현재+7일 날씨 / 우: 구글 캘린더 7일 일정) -->
+      <section id="tab-calendar" class="tab-panel hidden flex-1 grid grid-cols-1 tablet:grid-cols-12 gap-4 sm:gap-5 tablet:gap-6 items-start content-start">
+        <!-- 상단(12/12): Gemini 오늘의 한 줄 브리핑 (KST 날짜별 Neon DB 캐싱) -->
+        <div id="daily-briefing-card" class="tablet:col-span-12 bg-gradient-to-r from-amber-50 via-white to-sky-50 rounded-3xl px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm border border-amber-200/80 flex items-start sm:items-center justify-between gap-3 min-w-0">
+          <div class="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <span class="w-9 h-9 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-lg shrink-0 mt-0.5 sm:mt-0">✨</span>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs sm:text-sm font-extrabold text-amber-900">오늘의 한 줄 브리핑</span>
+                <span id="daily-briefing-meta" class="text-[11px] font-bold text-slate-400 whitespace-nowrap">준비 중</span>
+              </div>
+              <p id="daily-briefing-text" class="text-sm sm:text-base font-bold text-slate-700 leading-snug break-words">
+                오늘 날씨와 가족 일정을 정리하고 있어요...
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="daily-briefing-refresh-btn"
+            onclick="refreshDailyBriefing(true)"
+            title="오늘의 브리핑 새로 생성"
+            aria-label="오늘의 브리핑 새로 생성"
+            class="w-9 h-9 rounded-full bg-white hover:bg-amber-100 border border-amber-200 text-amber-800 text-sm font-bold flex items-center justify-center shrink-0 transition active:scale-95 disabled:opacity-50"
+          >
+            🔄
+          </button>
+        </div>
+
         <!-- 좌측(5/12): 학의동 현재 날씨 + 7일 주간 예보 -->
         <div class="tablet:col-span-5 tablet:sticky tablet:top-0 bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 flex flex-col space-y-3.5 min-w-0">
           <div class="flex items-center justify-between gap-2">
@@ -454,343 +480,475 @@
         </div>
       </section>
 
-      <!-- 탭 5: ⚙️ 설정 (태블릿 기기 옵션 + 부모 전용 관리 영역) -->
-      <section id="tab-settings" class="tab-panel hidden flex-1 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div>
-            <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2">⚙️ 대시보드 설정 및 관리</h2>
-            <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-0.5">현재 기기 설정 및 부모님 전용 관리 메뉴입니다</p>
-          </div>
-          <button
-            type="button"
-            onclick="openUserPicker()"
-            class="text-xs sm:text-sm bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 px-3.5 py-2 rounded-full font-bold transition whitespace-nowrap active:scale-95"
-          >
-            👤 사용자 전환
-          </button>
-        </div>
-
-        <!-- 0. 태블릿 앱 설치(전체 화면) & 자동 새로고침 상태 (공용 태블릿 포함 누구나 사용 가능) -->
-        <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- 탭 5: ⚙️ 설정 (메뉴 목록 → 하위 페이지 구조) -->
+      <section id="tab-settings" class="tab-panel hidden flex-1 flex flex-col space-y-4">
+        <!-- 5-A. 설정 메인 메뉴 목록 (기본 진입 화면) -->
+        <div id="settings-menu-view" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
             <div>
-              <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">📱 태블릿 전체 화면 앱 &amp; 자동 새로고침</h3>
-              <p id="pwa-install-status" class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                크롬 메뉴(⋮) → '앱 설치' 또는 '홈 화면에 추가'로 전체 화면 앱처럼 실행할 수 있어요
-              </p>
+              <h2 class="text-xl sm:text-2xl tablet:text-3xl font-extrabold text-slate-800 flex items-center gap-2">⚙️ 설정</h2>
+              <p class="text-xs sm:text-sm tablet:text-base text-slate-500 mt-0.5">관리할 메뉴를 선택해 주세요</p>
             </div>
-            <span id="last-sync-text" class="text-xs font-semibold text-slate-400 whitespace-nowrap">자동 갱신 대기 중</span>
-          </div>
-          <div class="flex flex-wrap gap-2">
             <button
               type="button"
-              id="pwa-install-btn"
-              onclick="triggerPwaInstall()"
-              class="hidden inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow-sm transition whitespace-nowrap"
+              onclick="openUserPicker()"
+              class="text-xs sm:text-sm bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 px-3.5 py-2 rounded-full font-bold transition whitespace-nowrap active:scale-95"
             >
-              📲 홈 화면에 앱으로 설치
-            </button>
-            <button
-              type="button"
-              id="fullscreen-btn"
-              onclick="toggleFullscreen()"
-              class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-amber-100 active:scale-95 text-slate-700 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
-            >
-              🖥️ 전체 화면 전환
-            </button>
-            <button
-              type="button"
-              id="wakelock-btn"
-              onclick="toggleWakeLock()"
-              class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-amber-100 active:scale-95 text-slate-700 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
-            >
-              💡 화면 꺼짐 방지: 꺼짐
-            </button>
-            <button
-              type="button"
-              onclick="refreshAllNow(true)"
-              class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
-            >
-              🔄 지금 전체 새로고침
-            </button>
-          </div>
-          <p class="text-[11px] sm:text-xs text-slate-400">
-            자동 갱신 주기: 가족 위치·할 일 1분 · 채팅 8초(대화 중)/30초 · 캘린더 10분 · 날씨 20분 · 새벽 4시(KST) 자동 리로드
-          </p>
-        </div>
-
-        <!-- 0-B. 🔔 알림 설정 (Web Push 구독 · 테스트 알림 · 기기별 이름) -->
-        <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">🔔 알림 설정</h3>
-              <p id="push-status-text" class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                가족 위치 변경이나 새 채팅 메시지가 도착하면 이 기기로 바로 알려드려요
-              </p>
-            </div>
-            <span
-              id="push-permission-badge"
-              class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 whitespace-nowrap"
-            >
-              확인 중
-            </span>
-          </div>
-
-          <div id="push-env-warning" class="hidden rounded-2xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5 text-xs sm:text-sm text-amber-900 leading-relaxed"></div>
-
-          <div class="space-y-2">
-            <label for="push-device-name-input" class="text-xs sm:text-sm font-bold text-slate-500 block">이 기기 이름</label>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="selectPushDevicePreset('아빠 폰')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">👨 아빠 폰</button>
-              <button type="button" onclick="selectPushDevicePreset('엄마 폰')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">👩 엄마 폰</button>
-              <button type="button" onclick="selectPushDevicePreset('거실 태블릿')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">📺 거실 태블릿</button>
-              <button type="button" onclick="selectPushDevicePreset('수인 폰')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">👦 수인 폰</button>
-              <button type="button" onclick="selectPushDevicePreset('은수 폰')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">👧 은수 폰</button>
-            </div>
-            <input
-              id="push-device-name-input"
-              type="text"
-              maxlength="40"
-              placeholder="예: 아빠 폰, 엄마 폰, 거실 태블릿"
-              class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-300"
-            />
-          </div>
-
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              id="push-enable-btn"
-              onclick="enablePushNotifications()"
-              class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow-sm transition whitespace-nowrap"
-            >
-              🔔 알림 켜기
-            </button>
-            <button
-              type="button"
-              id="push-test-btn"
-              onclick="sendTestPushNotification()"
-              class="inline-flex items-center gap-1.5 bg-violet-50 hover:bg-violet-100 active:scale-95 disabled:opacity-50 text-violet-800 border border-violet-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
-            >
-              📨 테스트 알림 보내기
-            </button>
-            <button
-              type="button"
-              id="push-disable-btn"
-              onclick="disablePushNotifications()"
-              class="hidden inline-flex items-center gap-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-50 text-slate-600 text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-2xl transition whitespace-nowrap"
-            >
-              🔕 이 기기 알림 끄기
+              👤 사용자 전환
             </button>
           </div>
 
-          <div id="push-devices-list" class="hidden pt-1 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-xs text-slate-500"></div>
-        </div>
-
-        <!-- 부모님 전용 잠금 안내 (수인/은수/공용 태블릿일 때 표시) -->
-        <div id="settings-parent-lock" class="hidden bg-amber-50/90 border border-amber-200 rounded-3xl p-5 sm:p-6 text-center space-y-3">
-          <p class="text-3xl">🔒</p>
-          <div class="space-y-1">
-            <h3 class="text-base sm:text-lg font-extrabold text-amber-900">부모님 전용 관리 영역이에요</h3>
-            <p class="text-xs sm:text-sm text-amber-800/80">
-              할 일 추가·삭제, 연속 달성 초기화, 전체 가족 정보 수정은 <strong>명호(아빠)</strong> 또는 <strong>현정(엄마)</strong> 사용자로 전환하면 이용할 수 있어요.
-            </p>
-          </div>
-          <button
-            type="button"
-            onclick="openUserPicker()"
-            class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-extrabold px-5 py-2.5 rounded-2xl shadow-sm transition"
-          >
-            👤 부모님 계정으로 전환하기
-          </button>
-        </div>
-
-        <!-- 부모님 전용 관리 패널 (명호/현정일 때만 표시) -->
-        <div id="settings-parent-content" class="space-y-5">
-          <!-- 0. ✈️ 여행 모드 관리 (날씨 자동 전환 · 아이들 할 일 휴식 & 스트릭 보호 · 가족 위치 일괄 변경) -->
-          <div id="travel-settings-card" class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-indigo-100 space-y-4 min-w-0" style="border-top: 4px solid #6366f1;">
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <div class="min-w-0">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <!-- 메뉴 1: 👤 가족 프로필 관리 -->
+            <button
+              type="button"
+              data-settings-menu="profile"
+              onclick="openSettingsSubpage('profile')"
+              class="group w-full text-left bg-white hover:bg-amber-50/50 active:scale-[0.99] rounded-3xl p-4 sm:p-5 shadow-sm border border-amber-100 hover:border-amber-300 transition flex items-center gap-3.5 sm:gap-4 min-w-0"
+            >
+              <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-amber-100/90 text-2xl sm:text-3xl flex items-center justify-center shrink-0">👤</span>
+              <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">✈️ 여행 모드 관리</h3>
-                  <span id="travel-mode-status-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 whitespace-nowrap">꺼짐</span>
+                  <span class="text-base sm:text-lg font-extrabold text-slate-800">가족 프로필 관리</span>
+                  <span id="settings-menu-badge-profile" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 whitespace-nowrap">0/4 사진</span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">여행 기간 중 날씨를 여행지 기준으로 바꾸고 아이들 할 일 스트릭을 안전하게 보호해요</p>
+                <p class="text-xs sm:text-sm text-slate-500 leading-snug">프로필 사진 업로드·크롭·삭제 및 귀가 시간·메모 편집</p>
               </div>
+              <span class="text-slate-300 group-hover:text-amber-500 text-2xl font-bold shrink-0">›</span>
+            </button>
+
+            <!-- 메뉴 2: ✅ 할 일 관리 -->
+            <button
+              type="button"
+              data-settings-menu="routine"
+              onclick="openSettingsSubpage('routine')"
+              class="group w-full text-left bg-white hover:bg-emerald-50/50 active:scale-[0.99] rounded-3xl p-4 sm:p-5 shadow-sm border border-emerald-100 hover:border-emerald-300 transition flex items-center gap-3.5 sm:gap-4 min-w-0"
+            >
+              <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-emerald-100/90 text-2xl sm:text-3xl flex items-center justify-center shrink-0">✅</span>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-base sm:text-lg font-extrabold text-slate-800">할 일 관리</span>
+                  <span id="settings-menu-badge-routine" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 whitespace-nowrap">수인·은수</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 leading-snug">할 일 항목 추가·삭제, 요일별 지정 및 연속 기록 관리</p>
+              </div>
+              <span class="text-slate-300 group-hover:text-emerald-500 text-2xl font-bold shrink-0">›</span>
+            </button>
+
+            <!-- 메뉴 3: ✈️ 여행 모드 -->
+            <button
+              type="button"
+              data-settings-menu="travel"
+              onclick="openSettingsSubpage('travel')"
+              class="group w-full text-left bg-white hover:bg-indigo-50/50 active:scale-[0.99] rounded-3xl p-4 sm:p-5 shadow-sm border border-indigo-100 hover:border-indigo-300 transition flex items-center gap-3.5 sm:gap-4 min-w-0"
+            >
+              <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-indigo-100/90 text-2xl sm:text-3xl flex items-center justify-center shrink-0">✈️</span>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-base sm:text-lg font-extrabold text-slate-800">여행 모드</span>
+                  <span id="settings-menu-badge-travel" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">꺼짐</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 leading-snug">여행지 날씨 전환, 할 일 휴식 보호 및 AI 여행 준비물 추천</p>
+              </div>
+              <span class="text-slate-300 group-hover:text-indigo-500 text-2xl font-bold shrink-0">›</span>
+            </button>
+
+            <!-- 메뉴 4: 🔔 알림 설정 -->
+            <button
+              type="button"
+              data-settings-menu="notifications"
+              onclick="openSettingsSubpage('notifications')"
+              class="group w-full text-left bg-white hover:bg-violet-50/50 active:scale-[0.99] rounded-3xl p-4 sm:p-5 shadow-sm border border-violet-100 hover:border-violet-300 transition flex items-center gap-3.5 sm:gap-4 min-w-0"
+            >
+              <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-violet-100/90 text-2xl sm:text-3xl flex items-center justify-center shrink-0">🔔</span>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-base sm:text-lg font-extrabold text-slate-800">알림 설정</span>
+                  <span id="settings-menu-badge-notifications" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">확인 중</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 leading-snug">기기 이름 지정, 웹 푸시 알림 켜기 및 테스트 발송</p>
+              </div>
+              <span class="text-slate-300 group-hover:text-violet-500 text-2xl font-bold shrink-0">›</span>
+            </button>
+
+            <!-- 메뉴 5: 📡 연동 및 정보 -->
+            <button
+              type="button"
+              data-settings-menu="integrations"
+              onclick="openSettingsSubpage('integrations')"
+              class="group w-full sm:col-span-2 text-left bg-white hover:bg-sky-50/50 active:scale-[0.99] rounded-3xl p-4 sm:p-5 shadow-sm border border-sky-100 hover:border-sky-300 transition flex items-center gap-3.5 sm:gap-4 min-w-0"
+            >
+              <span class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-sky-100/90 text-2xl sm:text-3xl flex items-center justify-center shrink-0">📡</span>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-base sm:text-lg font-extrabold text-slate-800">연동 및 정보</span>
+                  <span id="settings-menu-badge-integrations" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-800 whitespace-nowrap">동기화 확인</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 leading-snug">구글 캘린더 연결 상태, 태블릿 전체 화면 앱·화면 꺼짐 방지 및 수동 동기화</p>
+              </div>
+              <span class="text-slate-300 group-hover:text-sky-500 text-2xl font-bold shrink-0">›</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5-B. 설정 하위 페이지 영역 (상단 ← 설정 목록 뒤로가기 바 + 선택된 페이지 내용) -->
+        <div id="settings-subpage-view" class="hidden flex-1 flex flex-col space-y-4">
+          <div class="flex items-center justify-between gap-2 bg-white rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 shadow-xs border border-amber-100">
+            <div class="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
-                id="travel-enabled-toggle"
-                role="switch"
-                aria-checked="false"
-                onclick="toggleTravelModeSwitch()"
-                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border-2 border-slate-200 bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold transition active:scale-95 shrink-0 whitespace-nowrap"
+                id="settings-back-btn"
+                onclick="closeSettingsSubpage()"
+                class="inline-flex items-center gap-1 bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 text-amber-900 text-xs sm:text-sm font-extrabold px-3 py-2 rounded-xl transition shrink-0 whitespace-nowrap"
               >
-                <span id="travel-toggle-track" class="w-9 h-5 rounded-full bg-slate-300 relative inline-flex items-center transition-colors">
-                  <span id="travel-toggle-knob" class="w-4 h-4 rounded-full bg-white shadow-xs transform translate-x-0.5 transition-transform"></span>
-                </span>
-                <span id="travel-toggle-label">OFF</span>
+                ← 설정 목록
               </button>
+              <h2 id="settings-subpage-title" class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800 truncate">설정</h2>
+            </div>
+            <button
+              type="button"
+              onclick="openUserPicker()"
+              class="text-xs sm:text-sm bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-full font-bold transition shrink-0 whitespace-nowrap active:scale-95"
+            >
+              👤 전환
+            </button>
+          </div>
+
+          <!-- 부모님 전용 잠금 안내 (부모 전용 하위 페이지 접근 시 수인/은수/공용 태블릿에게 표시) -->
+          <div id="settings-parent-lock" class="hidden bg-amber-50/90 border border-amber-200 rounded-3xl p-5 sm:p-6 text-center space-y-3">
+            <p class="text-3xl">🔒</p>
+            <div class="space-y-1">
+              <h3 class="text-base sm:text-lg font-extrabold text-amber-900">부모님 전용 관리 메뉴예요</h3>
+              <p class="text-xs sm:text-sm text-amber-800/80">
+                프로필 관리, 할 일 편집, 여행 모드 설정은 <strong>명호(아빠)</strong> 또는 <strong>현정(엄마)</strong> 계정으로 전환하면 이용할 수 있어요.
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="openUserPicker()"
+              class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-sm font-extrabold px-5 py-2.5 rounded-2xl shadow-sm transition"
+            >
+              👤 부모님 계정으로 전환하기
+            </button>
+          </div>
+
+          <!-- 하위 페이지 1: 👤 가족 프로필 관리 (부모 전용) -->
+          <div id="settings-page-profile" class="settings-subpage hidden space-y-5">
+            <!-- 프로필 사진 등록/크롭/삭제 -->
+            <div id="profile-photos-settings-card" class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-4 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">📷 가족 프로필 사진 관리</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    사진을 고르면 얼굴 위치를 맞추고 확대·축소한 뒤 160×160 초경량 압축(약 10~20KB 이하)으로 저장돼요
+                  </p>
+                </div>
+                <span id="profile-photos-summary" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 whitespace-nowrap">0/4 등록</span>
+              </div>
+              <div id="settings-profile-photos-grid" class="grid grid-cols-2 tablet:grid-cols-4 gap-3"></div>
             </div>
 
-            <!-- 여행지 검색 (Open-Meteo Geocoding API) -->
-            <div class="space-y-2 min-w-0">
-              <label for="travel-destination-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행지 이름 &amp; 위치 자동 검색</label>
-              <div class="flex gap-2 min-w-0">
-                <input
-                  id="travel-destination-input"
-                  type="text"
-                  maxlength="40"
-                  placeholder="예: 제주도, 서귀포, 부산, 강릉"
-                  oninput="markTravelFormDirty()"
-                  onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); searchTravelDestination(); }"
-                  class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                />
+            <!-- 가족 귀가 시간 · 기본 메모 관리 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 space-y-4">
+              <div>
+                <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">👨‍👩‍👧‍👦 가족 귀가 시간 · 기본 메모 관리</h3>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">시간이나 메모를 바꾸면 즉시 서버에 저장됩니다</p>
+              </div>
+              <div id="settings-family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- 하위 페이지 2: ✅ 할 일 관리 (부모 전용) -->
+          <div id="settings-page-routine" class="settings-subpage hidden space-y-5">
+            <div id="settings-kids-grid" class="grid grid-cols-1 tablet:grid-cols-2 gap-4 sm:gap-5 items-start"></div>
+          </div>
+
+          <!-- 하위 페이지 3: ✈️ 여행 모드 (부모 전용) -->
+          <div id="settings-page-travel" class="settings-subpage hidden space-y-5">
+            <div id="travel-settings-card" class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-indigo-100 space-y-4 min-w-0" style="border-top: 4px solid #6366f1;">
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">✈️ 여행 모드 관리</h3>
+                    <span id="travel-mode-status-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 whitespace-nowrap">꺼짐</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-0.5">여행 기간 중 날씨를 여행지 기준으로 바꾸고 아이들 할 일 스트릭을 안전하게 보호해요</p>
+                </div>
                 <button
                   type="button"
-                  id="travel-geocode-btn"
-                  onclick="searchTravelDestination()"
-                  class="bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-800 border border-indigo-200 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl transition shrink-0 whitespace-nowrap"
+                  id="travel-enabled-toggle"
+                  role="switch"
+                  aria-checked="false"
+                  onclick="toggleTravelModeSwitch()"
+                  class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border-2 border-slate-200 bg-slate-100 text-slate-600 text-xs sm:text-sm font-extrabold transition active:scale-95 shrink-0 whitespace-nowrap"
                 >
-                  🔍 검색
+                  <span id="travel-toggle-track" class="w-9 h-5 rounded-full bg-slate-300 relative inline-flex items-center transition-colors">
+                    <span id="travel-toggle-knob" class="w-4 h-4 rounded-full bg-white shadow-xs transform translate-x-0.5 transition-transform"></span>
+                  </span>
+                  <span id="travel-toggle-label">OFF</span>
                 </button>
               </div>
-              <p id="travel-geocode-status" class="hidden text-xs font-semibold text-slate-500 px-1"></p>
-              <div id="travel-geocode-results" class="hidden space-y-1.5"></div>
+
+              <!-- 여행지 검색 (Open-Meteo Geocoding API) -->
+              <div class="space-y-2 min-w-0">
+                <label for="travel-destination-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행지 이름 &amp; 위치 자동 검색</label>
+                <div class="flex gap-2 min-w-0">
+                  <input
+                    id="travel-destination-input"
+                    type="text"
+                    maxlength="40"
+                    placeholder="예: 제주도, 서귀포, 부산, 강릉"
+                    oninput="markTravelFormDirty()"
+                    onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); searchTravelDestination(); }"
+                    class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  />
+                  <button
+                    type="button"
+                    id="travel-geocode-btn"
+                    onclick="searchTravelDestination()"
+                    class="bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-800 border border-indigo-200 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl transition shrink-0 whitespace-nowrap"
+                  >
+                    🔍 검색
+                  </button>
+                </div>
+                <p id="travel-geocode-status" class="hidden text-xs font-semibold text-slate-500 px-1"></p>
+                <div id="travel-geocode-results" class="hidden space-y-1.5"></div>
+              </div>
+
+              <!-- 여행 기간 (KST 기준) -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+                <div class="space-y-1.5 min-w-0">
+                  <label for="travel-start-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행 시작일 (KST)</label>
+                  <input
+                    id="travel-start-input"
+                    type="date"
+                    oninput="markTravelFormDirty()"
+                    onchange="markTravelFormDirty()"
+                    class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  />
+                </div>
+                <div class="space-y-1.5 min-w-0">
+                  <label for="travel-end-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행 종료일 (KST)</label>
+                  <input
+                    id="travel-end-input"
+                    type="date"
+                    oninput="markTravelFormDirty()"
+                    onchange="markTravelFormDirty()"
+                    class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  />
+                </div>
+              </div>
+
+              <!-- 위도/경도 보조 입력 -->
+              <div class="grid grid-cols-2 gap-3 min-w-0">
+                <div class="space-y-1 min-w-0">
+                  <label for="travel-lat-input" class="text-[11px] sm:text-xs font-bold text-slate-500 block">위도 (Latitude)</label>
+                  <input
+                    id="travel-lat-input"
+                    type="number"
+                    step="0.0001"
+                    min="-90"
+                    max="90"
+                    placeholder="예: 33.4996"
+                    oninput="markTravelFormDirty()"
+                    class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 min-h-[40px] text-base sm:text-sm tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  />
+                </div>
+                <div class="space-y-1 min-w-0">
+                  <label for="travel-lon-input" class="text-[11px] sm:text-xs font-bold text-slate-500 block">경도 (Longitude)</label>
+                  <input
+                    id="travel-lon-input"
+                    type="number"
+                    step="0.0001"
+                    min="-180"
+                    max="180"
+                    placeholder="예: 126.5312"
+                    oninput="markTravelFormDirty()"
+                    class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 min-h-[40px] text-base sm:text-sm tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  />
+                </div>
+              </div>
+
+              <!-- 저장 + 가족 위치 일괄 변경 편의 버튼 -->
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  id="travel-save-btn"
+                  onclick="saveTravelModeSettings()"
+                  class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-2xl shadow-sm transition whitespace-nowrap"
+                >
+                  💾 여행 설정 저장
+                </button>
+                <button
+                  type="button"
+                  id="travel-set-family-btn"
+                  onclick="setAllFamilyToTravelLocation()"
+                  class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 border border-amber-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+                >
+                  ⛺ 온 가족 위치를 '여행/캠핑'으로 변경
+                </button>
+              </div>
+              <p id="travel-family-location-hint" class="text-[11px] sm:text-xs text-slate-400 leading-relaxed"></p>
             </div>
 
-            <!-- 여행 기간 (KST 기준) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
-              <div class="space-y-1.5 min-w-0">
-                <label for="travel-start-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행 시작일 (KST)</label>
+            <!-- Gemini AI 여행 준비물 & 옷차림 체크리스트 -->
+            <div id="travel-packing-card" class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 space-y-3.5 min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-800">🎒 여행 준비물 &amp; 옷차림 한 줄 팁</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-0.5">여행지·기간·날씨와 우리 가족 구성(아빠·엄마·초등 수인·6세 은수)에 맞춰 5가지를 추천해요</p>
+                </div>
+                <button
+                  type="button"
+                  id="travel-packing-btn"
+                  onclick="generateTravelPackingTips()"
+                  class="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow-sm transition shrink-0 whitespace-nowrap"
+                >
+                  ✨ 여행 준비물 추천받기
+                </button>
+              </div>
+              <div id="travel-packing-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- 하위 페이지 4: 🔔 알림 설정 (누구나 사용 가능) -->
+          <div id="settings-page-notifications" class="settings-subpage hidden space-y-5">
+            <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">🔔 알림 설정</h3>
+                  <p id="push-status-text" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    가족 위치 변경이나 새 채팅 메시지가 도착하면 이 기기로 바로 알려드려요
+                  </p>
+                </div>
+                <span
+                  id="push-permission-badge"
+                  class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 whitespace-nowrap"
+                >
+                  확인 중
+                </span>
+              </div>
+
+              <div id="push-env-warning" class="hidden rounded-2xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5 text-xs sm:text-sm text-amber-900 leading-relaxed"></div>
+
+              <div class="space-y-2">
+                <label for="push-device-name-input" class="text-xs sm:text-sm font-bold text-slate-500 block">이 기기 이름</label>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="selectPushDevicePreset('아빠 폰')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">👨 아빠 폰</button>
+                  <button type="button" onclick="selectPushDevicePreset('엄마 폰')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">👩 엄마 폰</button>
+                  <button type="button" onclick="selectPushDevicePreset('거실 태블릿')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">📺 거실 태블릿</button>
+                  <button type="button" onclick="selectPushDevicePreset('수인 폰')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">👦 수인 폰</button>
+                  <button type="button" onclick="selectPushDevicePreset('은수 폰')" class="text-xs bg-slate-100 hover:bg-amber-100 text-slate-700 px-2.5 py-1 rounded-full font-bold transition active:scale-95">👧 은수 폰</button>
+                </div>
                 <input
-                  id="travel-start-input"
-                  type="date"
-                  oninput="markTravelFormDirty()"
-                  onchange="markTravelFormDirty()"
-                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  id="push-device-name-input"
+                  type="text"
+                  maxlength="40"
+                  placeholder="예: 아빠 폰, 엄마 폰, 거실 태블릿"
+                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-300"
                 />
               </div>
-              <div class="space-y-1.5 min-w-0">
-                <label for="travel-end-input" class="text-xs sm:text-sm font-bold text-slate-600 block">여행 종료일 (KST)</label>
-                <input
-                  id="travel-end-input"
-                  type="date"
-                  oninput="markTravelFormDirty()"
-                  onchange="markTravelFormDirty()"
-                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                />
+
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  id="push-enable-btn"
+                  onclick="enablePushNotifications()"
+                  class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow-sm transition whitespace-nowrap"
+                >
+                  🔔 알림 켜기
+                </button>
+                <button
+                  type="button"
+                  id="push-test-btn"
+                  onclick="sendTestPushNotification()"
+                  class="inline-flex items-center gap-1.5 bg-violet-50 hover:bg-violet-100 active:scale-95 disabled:opacity-50 text-violet-800 border border-violet-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+                >
+                  📨 테스트 알림 보내기
+                </button>
+                <button
+                  type="button"
+                  id="push-disable-btn"
+                  onclick="disablePushNotifications()"
+                  class="hidden inline-flex items-center gap-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-50 text-slate-600 text-xs sm:text-sm font-bold px-3.5 py-2.5 rounded-2xl transition whitespace-nowrap"
+                >
+                  🔕 이 기기 알림 끄기
+                </button>
               </div>
-            </div>
 
-            <!-- 위도/경도 보조 입력 -->
-            <div class="grid grid-cols-2 gap-3 min-w-0">
-              <div class="space-y-1 min-w-0">
-                <label for="travel-lat-input" class="text-[11px] sm:text-xs font-bold text-slate-500 block">위도 (Latitude)</label>
-                <input
-                  id="travel-lat-input"
-                  type="number"
-                  step="0.0001"
-                  min="-90"
-                  max="90"
-                  placeholder="예: 33.4996"
-                  oninput="markTravelFormDirty()"
-                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 min-h-[40px] text-base sm:text-sm tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                />
+              <div id="push-devices-list" class="hidden pt-1 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-xs text-slate-500"></div>
+            </div>
+          </div>
+
+          <!-- 하위 페이지 5: 📡 연동 및 정보 (캘린더 연동 상태 · 태블릿 전체 화면 앱 · 수동 동기화) -->
+          <div id="settings-page-integrations" class="settings-subpage hidden space-y-5">
+            <!-- 구글 캘린더 연동 상태 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">📅 구글 캘린더 연동 현황</h3>
+                  <p class="text-xs sm:text-sm text-slate-500 mt-0.5">가족·수인·은수 3개 캘린더의 iCal 연동 상태를 확인합니다</p>
+                </div>
+                <button
+                  type="button"
+                  onclick="loadCalendar().then(() => { renderSettingsIntegrations(); showToast('📅 캘린더를 새로 불러왔어요.'); })"
+                  class="text-xs sm:text-sm bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 px-3.5 py-2 rounded-2xl font-bold transition shrink-0 whitespace-nowrap active:scale-95"
+                >
+                  🔄 캘린더 동기화
+                </button>
               </div>
-              <div class="space-y-1 min-w-0">
-                <label for="travel-lon-input" class="text-[11px] sm:text-xs font-bold text-slate-500 block">경도 (Longitude)</label>
-                <input
-                  id="travel-lon-input"
-                  type="number"
-                  step="0.0001"
-                  min="-180"
-                  max="180"
-                  placeholder="예: 126.5312"
-                  oninput="markTravelFormDirty()"
-                  class="w-full min-w-0 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 min-h-[40px] text-base sm:text-sm tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-300"
-                />
+              <div id="settings-calendar-status" class="space-y-2.5"></div>
+            </div>
+
+            <!-- 태블릿 앱 설치(전체 화면) & 수동 동기화 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">📱 태블릿 전체 화면 앱 &amp; 자동 새로고침</h3>
+                  <p id="pwa-install-status" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    크롬 메뉴(⋮) → '앱 설치' 또는 '홈 화면에 추가'로 전체 화면 앱처럼 실행할 수 있어요
+                  </p>
+                </div>
+                <span id="last-sync-text" class="text-xs font-semibold text-slate-400 whitespace-nowrap">자동 갱신 대기 중</span>
               </div>
-            </div>
-
-            <!-- 저장 + 가족 위치 일괄 변경 편의 버튼 -->
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                type="button"
-                id="travel-save-btn"
-                onclick="saveTravelModeSettings()"
-                class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-2xl shadow-sm transition whitespace-nowrap"
-              >
-                💾 여행 설정 저장
-              </button>
-              <button
-                type="button"
-                id="travel-set-family-btn"
-                onclick="setAllFamilyToTravelLocation()"
-                class="inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 border border-amber-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
-              >
-                ⛺ 온 가족 위치를 '여행/캠핑'으로 변경
-              </button>
-            </div>
-            <p id="travel-family-location-hint" class="text-[11px] sm:text-xs text-slate-400 leading-relaxed"></p>
-          </div>
-
-          <!-- 0-C. 📷 가족 프로필 사진 관리 (브라우저 160×160 중앙 크롭 자동 압축) -->
-          <div id="profile-photos-settings-card" class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-amber-100 space-y-4 min-w-0">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="min-w-0">
-                <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">📷 가족 프로필 사진 관리</h3>
-                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  사진을 고르면 얼굴 위치를 맞추고 확대·축소한 뒤 160×160 초경량 압축(약 10~20KB 이하)으로 저장돼요
-                </p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  id="pwa-install-btn"
+                  onclick="triggerPwaInstall()"
+                  class="hidden inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-2xl shadow-sm transition whitespace-nowrap"
+                >
+                  📲 홈 화면에 앱으로 설치
+                </button>
+                <button
+                  type="button"
+                  id="fullscreen-btn"
+                  onclick="toggleFullscreen()"
+                  class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-amber-100 active:scale-95 text-slate-700 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+                >
+                  🖥️ 전체 화면 전환
+                </button>
+                <button
+                  type="button"
+                  id="wakelock-btn"
+                  onclick="toggleWakeLock()"
+                  class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-amber-100 active:scale-95 text-slate-700 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+                >
+                  💡 화면 꺼짐 방지: 꺼짐
+                </button>
+                <button
+                  type="button"
+                  onclick="refreshAllNow(true)"
+                  class="inline-flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl transition whitespace-nowrap"
+                >
+                  🔄 지금 전체 새로고침
+                </button>
               </div>
-              <span id="profile-photos-summary" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 whitespace-nowrap">0/4 등록</span>
+              <p class="text-[11px] sm:text-xs text-slate-400">
+                자동 갱신 주기: 가족 위치·할 일 1분 · 채팅 8초(대화 중)/30초 · 캘린더 10분 · 날씨 20분 · 새벽 4시(KST) 자동 리로드
+              </p>
             </div>
-            <div id="settings-profile-photos-grid" class="grid grid-cols-2 tablet:grid-cols-4 gap-3"></div>
           </div>
-
-          <!-- 1. 수인·은수 할 일 및 스트릭 관리 -->
-          <div id="settings-kids-grid" class="grid grid-cols-1 tablet:grid-cols-2 gap-4 sm:gap-5 items-start"></div>
-
-          <!-- 2. 가족 위치·귀가 시간·메모 빠른 일괄 편집 -->
-          <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 space-y-4">
-            <div>
-              <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">👨‍👩‍👧‍👦 가족 귀가 시간 · 기본 메모 관리</h3>
-              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">시간이나 메모를 바꾸면 즉시 서버에 저장됩니다</p>
-            </div>
-            <div id="settings-family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
-          </div>
-        </div>
-
-        <!-- 3. Gemini AI 가족 도우미 -->
-        <div class="bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-slate-100 space-y-4">
-          <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800 flex items-center gap-2">🤖 Gemini 가족 도우미</h3>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="askQuick('dinner')" class="text-xs sm:text-sm bg-slate-100 hover:bg-amber-100 active:scale-95 px-3.5 py-2 rounded-full font-semibold transition whitespace-nowrap">
-              🍚 오늘 저녁 메뉴 추천
-            </button>
-            <button type="button" onclick="askQuick('praise')" class="text-xs sm:text-sm bg-slate-100 hover:bg-amber-100 active:scale-95 px-3.5 py-2 rounded-full font-semibold transition whitespace-nowrap">
-              👏 아이들 칭찬 메시지
-            </button>
-            <button type="button" onclick="askQuick('quiz')" class="text-xs sm:text-sm bg-slate-100 hover:bg-amber-100 active:scale-95 px-3.5 py-2 rounded-full font-semibold transition whitespace-nowrap">
-              🎲 가족 미니 퀴즈
-            </button>
-          </div>
-          <div class="flex gap-2.5 min-w-0">
-            <input
-              id="ai-prompt"
-              type="text"
-              placeholder="궁금한 점을 물어보세요..."
-              class="flex-1 min-w-0 rounded-2xl border border-slate-200 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-amber-300"
-            />
-            <button
-              type="button"
-              id="ai-send-btn"
-              onclick="askGemini()"
-              class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white text-sm sm:text-base font-bold px-5 sm:px-6 py-3 rounded-2xl transition shrink-0 whitespace-nowrap"
-            >
-              질문
-            </button>
-          </div>
-          <div id="ai-response" class="ai-content hidden bg-slate-50 rounded-2xl p-4 text-sm sm:text-base text-slate-700 leading-relaxed border border-slate-100 space-y-1"></div>
         </div>
       </section>
 
@@ -1340,6 +1498,22 @@
       isTravel: false
     };
 
+    function sanitizePackingTips(rawTips) {
+      if (!Array.isArray(rawTips)) return [];
+      const cleaned = [];
+      for (const item of rawTips) {
+        if (cleaned.length >= 7) break;
+        if (typeof item === 'string') {
+          const text = item.trim().slice(0, 120);
+          if (text) cleaned.push({ text, checked: false });
+        } else if (item && typeof item === 'object' && typeof item.text === 'string') {
+          const text = item.text.trim().slice(0, 120);
+          if (text) cleaned.push({ text, checked: Boolean(item.checked) });
+        }
+      }
+      return cleaned;
+    }
+
     function createDefaultTravelMode() {
       return {
         enabled: false,
@@ -1347,7 +1521,8 @@
         startDate: '',
         endDate: '',
         lat: null,
-        lon: null
+        lon: null,
+        packingTips: []
       };
     }
 
@@ -1373,7 +1548,23 @@
       const lon = Number.isFinite(parsedLon) && parsedLon >= -180 && parsedLon <= 180
         ? Math.round(parsedLon * 10000) / 10000
         : null;
-      return { enabled, destination, startDate, endDate, lat, lon };
+      const packingTips = sanitizePackingTips(raw.packingTips);
+      return { enabled, destination, startDate, endDate, lat, lon, packingTips };
+    }
+
+    function createDefaultBriefingCache() {
+      return { date: '', text: '' };
+    }
+
+    function sanitizeBriefingCache(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return createDefaultBriefingCache();
+      }
+      const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date)
+        ? raw.date
+        : '';
+      const text = typeof raw.text === 'string' ? raw.text.trim().slice(0, 320) : '';
+      return { date, text };
     }
 
     function isDateInTravelMode(dateKey, travelMode = (typeof state !== 'undefined' ? state.travelMode : null)) {
@@ -1560,6 +1751,8 @@
           lastCompletedDate: null,
           prevCompletedDate: null,
           notifiedDate: null,
+          praiseMessage: '',
+          praiseDate: null,
           weeklyHistory: {},
           habits: [
             { id: 's1', title: '구몬한자 5장', done: false, days: [...ALL_ROUTINE_DAYS] },
@@ -1574,6 +1767,8 @@
           lastCompletedDate: null,
           prevCompletedDate: null,
           notifiedDate: null,
+          praiseMessage: '',
+          praiseDate: null,
           weeklyHistory: {},
           habits: [
             { id: 'e1', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
@@ -1590,7 +1785,8 @@
         family: createDefaultFamily(),
         activeKid: 'suin',
         kids: createDefaultKids(),
-        travelMode: createDefaultTravelMode()
+        travelMode: createDefaultTravelMode(),
+        briefingCache: createDefaultBriefingCache()
       };
     }
 
@@ -1650,6 +1846,12 @@
           prevKid.notifiedDate = typeof prevKid.notifiedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prevKid.notifiedDate)
             ? prevKid.notifiedDate
             : null;
+          prevKid.praiseMessage = typeof prevKid.praiseMessage === 'string'
+            ? prevKid.praiseMessage.trim().slice(0, 220)
+            : '';
+          prevKid.praiseDate = typeof prevKid.praiseDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(prevKid.praiseDate)
+            ? prevKid.praiseDate
+            : null;
           prevKid.weeklyHistory = sanitizeWeeklyHistory(prevKid.weeklyHistory, prevKid.lastCompletedDate);
         });
       }
@@ -1659,6 +1861,7 @@
       }
 
       next.travelMode = sanitizeTravelMode(next.travelMode);
+      next.briefingCache = sanitizeBriefingCache(next.briefingCache);
 
       next.schemaVersion = SCHEMA_VERSION;
       next.revision = Number.isFinite(Number(next.revision)) && Number(next.revision) >= 0 ? Math.floor(Number(next.revision)) : 1;
@@ -1680,6 +1883,7 @@
       eunsu: [...ALL_ROUTINE_DAYS]
     };
     let activeTab = 'location';
+    let activeSettingsPage = 'menu';
     let selectedClockMemberId = null;
     let clockDragState = null;
     let activeModalMemberId = null;
@@ -1692,6 +1896,22 @@
     let travelDraftEnabled = false;
     let travelGeocodeResults = [];
     let lastLoadedWeatherTargetKey = '';
+    let weatherSnapshot = {
+      loaded: false,
+      place: '학의동',
+      isTravel: false,
+      curTemp: null,
+      maxTemp: null,
+      minTemp: null,
+      rainProb: null,
+      desc: '',
+      dailySummary: []
+    };
+    let briefingState = {
+      loading: false,
+      attemptedDateKey: '',
+      fallbackText: ''
+    };
 
     let calendarState = {
       loading: true,
@@ -1749,7 +1969,15 @@
     // === 탭 전환 로직 ===
     function switchTab(tabKey) {
       if (!VALID_TABS.includes(tabKey)) return;
+      const prevTab = activeTab;
       activeTab = tabKey;
+
+      // 다른 탭에서 설정 탭으로 돌아오거나 설정 탭을 다시 누르면 항상 메뉴 목록으로 초기화
+      if (tabKey === 'settings' || prevTab === 'settings') {
+        activeSettingsPage = 'menu';
+        travelFormDirty = false;
+      }
+
       renderTabs();
       const mainEl = document.getElementById('app-main');
       if (mainEl) mainEl.scrollTop = 0;
@@ -1757,7 +1985,11 @@
       if (tabKey === 'chat') {
         markChatAsSeen();
         loadChat(true);
+      } else if (tabKey === 'calendar') {
+        renderDailyBriefing();
+        ensureDailyBriefing(false);
       } else if (tabKey === 'settings') {
+        renderSettingsTab();
         initPushStatus();
       }
     }
@@ -1805,6 +2037,8 @@
             });
           }
           kid.prevCompletedDate = null;
+          kid.praiseMessage = '';
+          kid.praiseDate = null;
           if (!isStreakStillAlive(kid.lastCompletedDate, todayKey, kid.habits, state.travelMode)) {
             kid.streak = 0;
           }
@@ -1841,6 +2075,7 @@
         const didReset = resetDailyHabitsIfNeeded(true);
         if (!didReset) render();
         ensureWeatherTargetSynced(false);
+        ensureDailyBriefing(false);
         scheduleMidnightReset();
       }, delay);
     }
@@ -1977,6 +2212,7 @@
           render();
         }
         ensureWeatherTargetSynced(false);
+        ensureDailyBriefing(false);
       } catch (err) {
         console.error('[family load failed]', err);
         resetDailyHabitsIfNeeded(false);
@@ -3172,6 +3408,49 @@
       }
     }
 
+    async function generateAndNotifyKidPraise(kidKey, dateKey, dayOfWeek, streak, completedHabits) {
+      const kid = state.kids[kidKey];
+      if (!kid) return;
+      const subject = formatKidSubject(kid.name);
+      const fallbackPraise = '🎉 ' + subject + ' 오늘 할 일을 모두 끝냈어요!' + (streak > 0 ? (' (🔥 ' + streak + '일 연속)') : '');
+      const dayLabel = (ROUTINE_DAY_LABELS[dayOfWeek] || '오늘') + '요일';
+      const titles = Array.isArray(completedHabits) ? completedHabits.map(h => h.title).slice(0, 6).join(', ') : '';
+
+      let finalPraise = fallbackPraise;
+      try {
+        const prompt = '너는 다정하고 신나는 우리 가족 응원 도우미야. '
+          + '아이 이름: ' + kid.name
+          + ', 요일: ' + dayLabel
+          + ', 연속 달성: ' + streak + '일'
+          + (titles ? (', 오늘 끝낸 할 일: ' + titles) : '')
+          + '. 위 정보를 자연스럽게 녹여서 아이가 기분 좋아질 짧고 신나는 한국어 칭찬 문구를 딱 1문장(이모지 1~2개 포함, 55자 이내, 따옴표 없이)으로만 써줘.';
+        const aiText = await callGeminiApi(prompt, 8000);
+        const cleaned = sanitizeSingleLineAiText(aiText, 160);
+        if (cleaned) {
+          finalPraise = cleaned;
+        }
+      } catch (err) {
+        console.warn('[kid praise gemini fallback]', err && err.message ? err.message : err);
+      }
+
+      const currentKid = state.kids[kidKey];
+      if (currentKid && currentKid.praiseDate === dateKey) {
+        if (currentKid.praiseMessage !== finalPraise) {
+          currentKid.praiseMessage = finalPraise;
+          save('kids', kidKey);
+        }
+      }
+
+      sendPushNotification({
+        title: '🎉 ' + kid.name + ' 오늘 할 일 100% 완료!',
+        body: finalPraise,
+        url: '/#routine',
+        tag: 'kid-complete-' + kidKey + '-' + dateKey,
+        includeSelf: false
+      });
+      showToast(finalPraise);
+    }
+
     function toggleHabit(kidKey, habitId) {
       if (!canToggleKidRoutine(kidKey)) {
         showToast('🔒 ' + state.kids[kidKey]?.name + '의 할 일만 체크할 수 있어요');
@@ -3200,22 +3479,17 @@
       const shouldSendPraisePush = !wasAllDone && isNowAllDone && kid.notifiedDate !== kst.dateKey;
 
       if (shouldSendPraisePush) {
+        const subject = formatKidSubject(kid.name);
         kid.notifiedDate = kst.dateKey;
+        kid.praiseDate = kst.dateKey;
+        kid.praiseMessage = '🎉 ' + subject + ' 오늘 할 일을 모두 끝냈어요!';
       }
 
       save('kids', kidKey);
 
-      // 오늘 배정된 할 일을 100% 완료한 첫 순간에만 칭찬 푸시 1회 발송
+      // 오늘 배정된 할 일을 100% 완료한 첫 순간에만 Gemini 칭찬 문구 1회 생성 & 푸시 발송
       if (shouldSendPraisePush) {
-        const subject = formatKidSubject(kid.name);
-        sendPushNotification({
-          title: '🎉 ' + kid.name + ' 오늘 할 일 100% 완료!',
-          body: '🎉 ' + subject + ' 오늘 할 일을 모두 끝냈어요! (🔥 ' + kid.streak + '일 연속)',
-          url: '/#routine',
-          tag: 'kid-complete-' + kidKey + '-' + kst.dateKey,
-          includeSelf: false
-        });
-        showToast('🎉 ' + subject + ' 오늘 할 일을 모두 끝냈어요!');
+        generateAndNotifyKidPraise(kidKey, kst.dateKey, kst.dayOfWeek, kid.streak, todayHabitsAfter);
       }
     }
 
@@ -3326,8 +3600,11 @@
             + '</div>'
           : '';
 
+        const praiseText = (kid.praiseDate === kst.dateKey && kid.praiseMessage)
+          ? kid.praiseMessage
+          : '🎉 오늘 할 일을 모두 완료했어요!';
         const completeBanner = allDone
-          ? '<div class="rounded-2xl bg-orange-50 border border-orange-200 px-4 py-3 text-sm sm:text-base font-extrabold text-orange-800">🎉 오늘 할 일을 모두 완료했어요!</div>'
+          ? '<div class="rounded-2xl bg-orange-50 border border-orange-200 px-4 py-3 text-sm sm:text-base font-extrabold text-orange-800 leading-snug break-words">' + escapeHtml(praiseText) + '</div>'
           : '';
 
         const readOnlyNotice = (!isTravel && !canCheck)
@@ -4009,7 +4286,8 @@
         startDate,
         endDate,
         lat: latRaw === '' ? null : Number(latRaw),
-        lon: lonRaw === '' ? null : Number(lonRaw)
+        lon: lonRaw === '' ? null : Number(lonRaw),
+        packingTips: Array.isArray(state.travelMode?.packingTips) ? state.travelMode.packingTips : []
       });
 
       state.travelMode = nextTravelMode;
@@ -4032,6 +4310,157 @@
         showToast('🗓️ 여행 일정(' + nextTravelMode.startDate + ' ~ ' + nextTravelMode.endDate + ')이 저장되었어요.');
       } else {
         showToast('🏡 여행 모드를 껐어요. 학의동 기준 일상 모드로 돌아옵니다.');
+      }
+    }
+
+    function renderTravelPackingTips() {
+      const listEl = document.getElementById('travel-packing-list');
+      if (!listEl) return;
+      const tips = sanitizePackingTips(state.travelMode?.packingTips);
+      if (tips.length === 0) {
+        listEl.innerHTML = '<div class="rounded-2xl bg-slate-50 border border-dashed border-slate-200 px-4 py-5 text-center text-xs sm:text-sm text-slate-400">'
+          + '아직 추천받은 준비물이 없어요.<br>여행지와 기간을 입력한 뒤 <strong>✨ 여행 준비물 추천받기</strong>를 눌러 보세요!'
+          + '</div>';
+        return;
+      }
+
+      const checkedCount = tips.filter(t => t.checked).length;
+      const rows = tips.map((item, idx) =>
+        '<button type="button" onclick="toggleTravelPackingTip(' + idx + ')" '
+        + 'class="w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl border text-left transition active:scale-[0.99] min-w-0 '
+        + (item.checked ? 'bg-sky-50/70 border-sky-200' : 'bg-slate-50/80 border-slate-200 hover:border-sky-300') + '">'
+        + '<span class="w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs font-extrabold shrink-0 transition '
+        + (item.checked ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-300 bg-white') + '">'
+        + (item.checked ? '✓' : '') + '</span>'
+        + '<span class="text-sm sm:text-base font-bold break-words min-w-0 flex-1 ' + (item.checked ? 'line-through text-slate-400' : 'text-slate-700') + '">' + escapeHtml(item.text) + '</span>'
+        + '</button>'
+      ).join('');
+
+      listEl.innerHTML = '<div class="flex items-center justify-between text-xs font-bold text-slate-500 px-1 pb-0.5">'
+        + '<span>✅ 준비 현황 (' + checkedCount + '/' + tips.length + ')</span>'
+        + '<span class="text-sky-700">탭해서 챙긴 항목을 체크하세요</span>'
+        + '</div>'
+        + '<div class="space-y-2">' + rows + '</div>';
+    }
+
+    async function toggleTravelPackingTip(idx) {
+      if (!isParentUser()) return;
+      const tips = sanitizePackingTips(state.travelMode?.packingTips);
+      if (!tips[idx]) return;
+      tips[idx].checked = !tips[idx].checked;
+      state.travelMode.packingTips = tips;
+      await save('travel');
+    }
+
+    async function fetchTravelForecastText(lat, lon) {
+      if (typeof lat !== 'number' || !Number.isFinite(lat) || typeof lon !== 'number' || !Number.isFinite(lon)) {
+        return '';
+      }
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast'
+          + '?latitude=' + encodeURIComponent(String(lat))
+          + '&longitude=' + encodeURIComponent(String(lon))
+          + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+          + '&timezone=Asia%2FSeoul&forecast_days=5';
+        const res = await fetch(url);
+        if (!res.ok) return '';
+        const data = await res.json();
+        const times = Array.isArray(data.daily?.time) ? data.daily.time : [];
+        const codes = Array.isArray(data.daily?.weather_code) ? data.daily.weather_code : [];
+        const maxT = Array.isArray(data.daily?.temperature_2m_max) ? data.daily.temperature_2m_max : [];
+        const minT = Array.isArray(data.daily?.temperature_2m_min) ? data.daily.temperature_2m_min : [];
+        const rain = Array.isArray(data.daily?.precipitation_probability_max) ? data.daily.precipitation_probability_max : [];
+        return times.slice(0, 4).map((t, i) => {
+          const wmo = describeWmoCode(codes[i]);
+          return t + ': ' + wmo.text + ' ' + Math.round(minT[i] ?? 0) + '~' + Math.round(maxT[i] ?? 0) + '°C(강수 ' + Math.round(rain[i] ?? 0) + '%)';
+        }).join(', ');
+      } catch {
+        return '';
+      }
+    }
+
+    function parsePackingChecklistFromAi(rawText) {
+      const lines = String(rawText || '')
+        .split(/\r?\n/)
+        .map(line => line.replace(/^\s*(?:[-*•·]|\d+[.)]|\[[ xX]?\]|✅|☑️|🎒)\s*/, '').replace(/\*\*/g, '').trim())
+        .filter(line => line.length >= 2 && !/^(추천|준비물|체크리스트|옷차림)[:\s]*$/i.test(line));
+      return lines.slice(0, 5).map(text => ({ text: text.slice(0, 120), checked: false }));
+    }
+
+    async function generateTravelPackingTips() {
+      if (!isParentUser()) return;
+      const btn = document.getElementById('travel-packing-btn');
+      const destInput = document.getElementById('travel-destination-input');
+      const startInput = document.getElementById('travel-start-input');
+      const endInput = document.getElementById('travel-end-input');
+      const latInput = document.getElementById('travel-lat-input');
+      const lonInput = document.getElementById('travel-lon-input');
+
+      const destination = (destInput?.value || state.travelMode?.destination || '').trim();
+      const startDate = (startInput?.value || state.travelMode?.startDate || '').trim();
+      const endDate = (endInput?.value || state.travelMode?.endDate || '').trim();
+      const latVal = latInput?.value !== '' && latInput?.value !== undefined ? Number(latInput.value) : state.travelMode?.lat;
+      const lonVal = lonInput?.value !== '' && lonInput?.value !== undefined ? Number(lonInput.value) : state.travelMode?.lon;
+
+      if (!destination) {
+        showToast('⚠️ 여행지 이름을 먼저 입력해 주세요 (예: 제주도)');
+        if (destInput) destInput.focus();
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '✨ 추천 생성 중...';
+      }
+
+      const fallbackTips = [
+        { text: '🧥 일교차 대비 겉옷·여벌 옷 (수인·은수 여벌 옷 넉넉히)', checked: false },
+        { text: '💊 아이들 상비약·체온계·밴드 등 미니 구급파우치', checked: false },
+        { text: '🔋 스마트폰 충전기·보조배터리 및 가족 신분증', checked: false },
+        { text: '🖍️ 수인·은수 이동 중 간식·물통 및 간단한 놀이거리', checked: false },
+        { text: '🧴 개인 세면도구·물티슈·우산 또는 모자', checked: false }
+      ];
+
+      try {
+        const forecastText = await fetchTravelForecastText(latVal, lonVal);
+        const prompt = '너는 센스 있는 한국 가족 여행 준비 도우미야. '
+          + '여행지: ' + destination
+          + (startDate && endDate ? (', 여행 기간: ' + startDate + ' ~ ' + endDate) : '')
+          + (forecastText ? (', 현지 예보 날씨: ' + forecastText) : '')
+          + ', 가족 구성: 부모 2명 + 초등 남아 수인 + 6세 여아 은수. '
+          + '이 여행에 꼭 챙겨야 할 옷차림과 핵심 준비물을 딱 5가지 항목으로만 추천해줘. '
+          + '각 항목은 이모지 1개로 시작하고 한 줄(35자 내외)로 간결하게 작성하며, 서론이나 번호 없이 5줄만 출력해줘.';
+
+        const aiText = await callGeminiApi(prompt, 12000);
+        const parsed = parsePackingChecklistFromAi(aiText);
+        const finalTips = parsed.length >= 3 ? parsed : fallbackTips;
+
+        state.travelMode = sanitizeTravelMode({
+          ...state.travelMode,
+          destination,
+          startDate: startDate || state.travelMode.startDate,
+          endDate: endDate || state.travelMode.endDate,
+          lat: Number.isFinite(latVal) ? latVal : state.travelMode.lat,
+          lon: Number.isFinite(lonVal) ? lonVal : state.travelMode.lon,
+          packingTips: finalTips
+        });
+        await save('travel');
+        renderTravelPackingTips();
+        showToast('✨ ' + destination + ' 맞춤 준비물 5가지를 저장했어요!');
+      } catch (err) {
+        console.warn('[travel packing gemini fallback]', err && err.message ? err.message : err);
+        state.travelMode = sanitizeTravelMode({
+          ...state.travelMode,
+          packingTips: fallbackTips
+        });
+        await save('travel');
+        renderTravelPackingTips();
+        showToast('⚠️ AI 연결이 원활하지 않아 기본 가족 여행 체크리스트를 담아두었어요.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '✨ 여행 준비물 추천받기';
+        }
       }
     }
 
@@ -4602,15 +5031,158 @@
       }).join('');
     }
 
+    const SETTINGS_SUBPAGE_META = {
+      profile: { title: '👤 가족 프로필 관리', parentOnly: true },
+      routine: { title: '✅ 할 일 관리', parentOnly: true },
+      travel: { title: '✈️ 여행 모드', parentOnly: true },
+      notifications: { title: '🔔 알림 설정', parentOnly: false },
+      integrations: { title: '📡 연동 및 정보', parentOnly: false }
+    };
+
+    function openSettingsSubpage(pageKey) {
+      if (!SETTINGS_SUBPAGE_META[pageKey]) return;
+      activeSettingsPage = pageKey;
+      renderSettingsTab();
+      const mainEl = document.getElementById('app-main');
+      if (mainEl) mainEl.scrollTop = 0;
+
+      if (pageKey === 'notifications') {
+        initPushStatus();
+      } else if (pageKey === 'integrations') {
+        renderSettingsIntegrations();
+      }
+    }
+
+    function closeSettingsSubpage() {
+      activeSettingsPage = 'menu';
+      travelFormDirty = false;
+      renderSettingsTab();
+      const mainEl = document.getElementById('app-main');
+      if (mainEl) mainEl.scrollTop = 0;
+    }
+
+    function renderSettingsMenuBadges() {
+      const parent = isParentUser();
+      const photoCount = state.family.filter(m => Boolean(m.photo)).length;
+      const profileBadge = document.getElementById('settings-menu-badge-profile');
+      if (profileBadge) {
+        profileBadge.textContent = parent ? (photoCount + '/4 사진') : '🔒 부모 전용';
+      }
+
+      const routineBadge = document.getElementById('settings-menu-badge-routine');
+      if (routineBadge) {
+        const suinCnt = (state.kids.suin?.habits || []).length;
+        const eunsuCnt = (state.kids.eunsu?.habits || []).length;
+        routineBadge.textContent = parent ? ('수인 ' + suinCnt + ' · 은수 ' + eunsuCnt) : '🔒 부모 전용';
+      }
+
+      const travelBadge = document.getElementById('settings-menu-badge-travel');
+      if (travelBadge) {
+        const tm = sanitizeTravelMode(state.travelMode);
+        const todayKey = getKstDateInfo().dateKey;
+        if (!parent) {
+          travelBadge.textContent = '🔒 부모 전용';
+          travelBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap';
+        } else if (isDateInTravelMode(todayKey, tm)) {
+          travelBadge.textContent = '✈️ ' + getTravelDisplayName(tm) + ' 여행 중';
+          travelBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 border border-indigo-200 text-indigo-800 whitespace-nowrap';
+        } else if (tm.enabled && tm.startDate && tm.endDate && todayKey < tm.startDate) {
+          travelBadge.textContent = '🗓️ ' + tm.startDate + ' 예정';
+          travelBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 border border-sky-200 text-sky-800 whitespace-nowrap';
+        } else {
+          travelBadge.textContent = '꺼짐';
+          travelBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap';
+        }
+      }
+
+      const notifBadge = document.getElementById('settings-menu-badge-notifications');
+      if (notifBadge && typeof pushState !== 'undefined') {
+        if (!pushState.supported) {
+          notifBadge.textContent = '미지원';
+          notifBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 whitespace-nowrap';
+        } else if (pushState.subscribed) {
+          notifBadge.textContent = '구독 중';
+          notifBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap';
+        } else if (pushState.permission === 'denied') {
+          notifBadge.textContent = '차단됨';
+          notifBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 whitespace-nowrap';
+        } else {
+          notifBadge.textContent = '미설정';
+          notifBadge.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap';
+        }
+      }
+
+      const intBadge = document.getElementById('settings-menu-badge-integrations');
+      if (intBadge) {
+        const cfgCnt = Array.isArray(calendarState.configured) ? calendarState.configured.length : 0;
+        intBadge.textContent = calendarState.loading
+          ? '확인 중'
+          : (cfgCnt > 0 ? ('캘린더 ' + cfgCnt + '/3 연결') : '캘린더 미연결');
+      }
+    }
+
+    function renderSettingsIntegrations() {
+      const box = document.getElementById('settings-calendar-status');
+      if (!box) return;
+      const allKeys = Object.keys(CALENDAR_META);
+      const configuredSet = new Set(Array.isArray(calendarState.configured) ? calendarState.configured : []);
+      const totalEvents = Array.isArray(calendarState.events) ? calendarState.events.length : 0;
+
+      const pills = allKeys.map(k => {
+        const meta = CALENDAR_META[k];
+        const connected = configuredSet.has(k);
+        return '<div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border '
+          + (connected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200') + '">'
+          + '<div class="flex items-center gap-2 min-w-0">'
+          + '<span class="w-3 h-3 rounded-full shrink-0" style="background-color:' + escapeHtml(meta.dot) + ';"></span>'
+          + '<span class="text-sm font-extrabold text-slate-800 truncate">' + escapeHtml(meta.label) + ' 캘린더</span>'
+          + '</div>'
+          + '<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full shrink-0 whitespace-nowrap '
+          + (connected ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500') + '">'
+          + (connected ? '연결됨' : '미등록') + '</span>'
+          + '</div>';
+      }).join('');
+
+      const missingHint = (Array.isArray(calendarState.missingEnvVars) && calendarState.missingEnvVars.length > 0)
+        ? '<p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed">미등록 Vercel 환경 변수: <code class="font-mono font-bold">' + escapeHtml(calendarState.missingEnvVars.join(', ')) + '</code></p>'
+        : '';
+
+      box.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' + pills + '</div>'
+        + '<p class="text-xs font-semibold text-slate-500 px-0.5">현재 불러온 7일 일정: <strong class="text-slate-800">' + totalEvents + '건</strong> · DB 상태: <strong class="text-emerald-700">' + (hasLoadedFromServer ? 'Neon DB 연결됨' : '확인 중') + '</strong></p>'
+        + missingHint;
+    }
+
     function renderSettingsTab() {
       const parent = isParentUser();
+      const menuView = document.getElementById('settings-menu-view');
+      const subpageView = document.getElementById('settings-subpage-view');
       const lockCard = document.getElementById('settings-parent-lock');
-      const parentContent = document.getElementById('settings-parent-content');
-      if (lockCard) lockCard.classList.toggle('hidden', parent);
-      if (parentContent) parentContent.classList.toggle('hidden', !parent);
+      const titleEl = document.getElementById('settings-subpage-title');
+
+      renderSettingsMenuBadges();
+      renderSettingsIntegrations();
+
+      const isMenu = !SETTINGS_SUBPAGE_META[activeSettingsPage];
+      if (menuView) menuView.classList.toggle('hidden', !isMenu);
+      if (subpageView) subpageView.classList.toggle('hidden', isMenu);
+
+      if (!isMenu) {
+        const meta = SETTINGS_SUBPAGE_META[activeSettingsPage];
+        if (titleEl) titleEl.textContent = meta.title;
+        const blocked = meta.parentOnly && !parent;
+        if (lockCard) lockCard.classList.toggle('hidden', !blocked);
+
+        document.querySelectorAll('.settings-subpage').forEach(panel => {
+          const panelKey = panel.id.replace('settings-page-', '');
+          const shouldShow = !blocked && panelKey === activeSettingsPage;
+          panel.classList.toggle('hidden', !shouldShow);
+        });
+      }
+
       if (!parent) return;
 
       renderTravelModeSettings(false);
+      renderTravelPackingTips();
       renderProfilePhotosSettings();
 
       // 입력 중인 새 할 일 텍스트 보존 (요일 버튼 클릭 시 입력값이 날아가지 않도록)
@@ -4832,6 +5404,24 @@
         const rainStr = rainProbs[0] !== undefined && rainProbs[0] !== null ? Math.round(rainProbs[0]) + '%' : '--%';
         detailEl.textContent = '최고 ' + maxStr + ' · 최저 ' + minStr + ' · 💧' + rainStr;
 
+        weatherSnapshot = {
+          loaded: true,
+          place: target.name,
+          isTravel: target.isTravel,
+          curTemp: curTemp !== undefined ? Math.round(curTemp) : null,
+          maxTemp: maxTemps[0] !== undefined ? Math.round(maxTemps[0]) : null,
+          minTemp: minTemps[0] !== undefined ? Math.round(minTemps[0]) : null,
+          rainProb: rainProbs[0] !== undefined && rainProbs[0] !== null ? Math.round(rainProbs[0]) : null,
+          desc: wmo.text,
+          dailySummary: times.slice(0, 5).map((d, i) => ({
+            date: d,
+            desc: describeWmoCode(codes[i]).text,
+            min: minTemps[i] !== undefined ? Math.round(minTemps[i]) : null,
+            max: maxTemps[i] !== undefined ? Math.round(maxTemps[i]) : null,
+            rain: rainProbs[i] !== undefined && rainProbs[i] !== null ? Math.round(rainProbs[i]) : null
+          }))
+        };
+
         if (times.length > 0) {
           weeklyEl.innerHTML = times.slice(0, 7).map((dateStr, idx) => {
             const dayInfo = formatWeatherDayLabel(dateStr, idx);
@@ -4859,6 +5449,17 @@
           }).join('');
         }
       } catch (err) {
+        weatherSnapshot = {
+          loaded: true,
+          place: target.name,
+          isTravel: target.isTravel,
+          curTemp: null,
+          maxTemp: null,
+          minTemp: null,
+          rainProb: null,
+          desc: '',
+          dailySummary: []
+        };
         if (hIconEl) hIconEl.textContent = '⛅';
         if (hTempEl) hTempEl.textContent = '--°';
         iconEl.textContent = '⛅';
@@ -4866,6 +5467,9 @@
         detailEl.textContent = '새로고침을 눌러 주세요';
         tempEl.textContent = '--°';
         weeklyEl.innerHTML = '<div class="text-sm text-slate-400 py-4 text-center">주간 예보를 불러오지 못했습니다.</div>';
+      } finally {
+        renderDailyBriefing();
+        ensureDailyBriefing(false);
       }
     }
 
@@ -5045,72 +5649,192 @@
         renderFamilyClock();
         renderFamilyCards();
         renderSettingsTab();
+        renderDailyBriefing();
+        ensureDailyBriefing(false);
       }
     }
 
-    // === Gemini AI 가족 도우미 ===
-    document.getElementById('ai-prompt').addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.isComposing) {
-        e.preventDefault();
-        askGemini();
-      }
-    });
-
-    function buildContextPrompt(userPrompt) {
-      const famSummary = state.family
-        .map(m => {
-          const eff = getEffectiveMemberState(m);
-          const syncInfo = eff.isCalendarSynced && eff.calendarEvent ? ' [일정: ' + eff.calendarEvent.title + ']' : '';
-          return m.name + ': ' + eff.location + syncInfo + (m.eta ? ' (귀가예상 ' + m.eta + ')' : '') + (m.memo ? ' - ' + m.memo : '');
-        })
-        .join(' | ');
-      const todayDow = getKstDateInfo().dayOfWeek;
-      const kidSummary = Object.values(state.kids).map(k => {
-        const todayList = todayDow === 0 ? k.habits : getHabitsForDay(k.habits, todayDow);
-        const done = todayList.filter(h => h.done).length;
-        return k.name + ': 오늘 할 일 ' + done + '/' + todayList.length + ' 완료, 연속 달성 ' + k.streak + '일';
-      }).join(' | ');
-      const travelSummary = isTravelModeActive()
-        ? ' [여행 모드] 현재 ' + getTravelDisplayName() + ' 여행 중 (' + state.travelMode.startDate + ' ~ ' + state.travelMode.endDate + ', 아이들 할 일 휴식)'
-        : '';
-      return '너는 따뜻하고 친근한 우리 가족 AI 도우미야. 현재 질문자는 ' + getCurrentUser().fullName + '이야. 아래 가족 상황을 참고해서 간결하고 다정하게 한국어로 답해줘. [가족 위치 현황] ' + famSummary + ' [아이들 루틴 현황] ' + kidSummary + travelSummary + ' [질문] ' + userPrompt;
-    }
-
-    async function askQuick(type) {
-      const map = {
-        dinner: '가족 위치와 귀가 예상 시간을 고려해서 오늘 저녁 메뉴 2가지만 간단히 추천해줘.',
-        praise: '수인과 은수의 오늘 할 일 달성 현황과 연속 달성 기록을 보고 각각에게 해줄 짧은 칭찬 메시지를 써줘.',
-        quiz: '초등학생과 유치원생이 함께 풀 수 있는 재미있는 가족 미니 퀴즈 1문제와 정답을 알려줘.'
-      };
-      document.getElementById('ai-prompt').value = map[type];
-      await askGemini();
-    }
-
-    async function askGemini() {
-      const input = document.getElementById('ai-prompt');
-      const promptText = input.value.trim();
-      if (!promptText) return;
-
-      const box = document.getElementById('ai-response');
-      const btn = document.getElementById('ai-send-btn');
-      box.classList.remove('hidden');
-      box.textContent = 'AI가 답변을 준비하고 있어요...';
-      btn.disabled = true;
-
+    // === Gemini 자동 연동 공통 헬퍼 & 오늘의 한 줄 브리핑 (Neon DB 날짜별 캐싱) ===
+    async function callGeminiApi(prompt, timeoutMs = 10000) {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       try {
         const res = await fetch('/api/gemini', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: buildContextPrompt(promptText) })
+          body: JSON.stringify({ prompt }),
+          signal: controller ? controller.signal : undefined
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || '호출 오류');
-        box.innerHTML = renderMarkdown(data.text);
-      } catch (err) {
-        box.textContent = '오류가 발생했습니다: ' + err.message;
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data || typeof data.text !== 'string' || !data.text.trim()) {
+          throw new Error(data.error || ('Gemini 응답 오류 (' + res.status + ')'));
+        }
+        return data.text.trim();
       } finally {
-        btn.disabled = false;
+        if (timerId) clearTimeout(timerId);
       }
+    }
+
+    function sanitizeSingleLineAiText(raw, maxLen = 220) {
+      return String(raw || '')
+        .replace(/[*_`#]/g, '')
+        .replace(/^["'「『]+|["'」』]+$/g, '')
+        .replace(/\s*\r?\n+\s*/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim()
+        .slice(0, maxLen);
+    }
+
+    function getTodayCalendarEvents(todayKey = getKstDateInfo().dateKey) {
+      if (!Array.isArray(calendarState.events)) return [];
+      return calendarState.events.filter(ev => ev && ev.startDate === todayKey);
+    }
+
+    function buildFallbackBriefingText() {
+      const todayKey = getKstDateInfo().dateKey;
+      const target = getActiveWeatherTarget();
+      const todayEvents = getTodayCalendarEvents(todayKey);
+      const parts = [];
+
+      if (weatherSnapshot.loaded && weatherSnapshot.curTemp !== null) {
+        let wStr = (target.isTravel ? ('✈️ ' + target.name + ' ') : (target.name + ' '))
+          + '현재 ' + weatherSnapshot.curTemp + '°';
+        if (weatherSnapshot.minTemp !== null && weatherSnapshot.maxTemp !== null) {
+          wStr += ' (최저 ' + weatherSnapshot.minTemp + '°/최고 ' + weatherSnapshot.maxTemp + '°)';
+        }
+        if (weatherSnapshot.rainProb !== null && weatherSnapshot.rainProb >= 40) {
+          wStr += ', 비 소식(' + weatherSnapshot.rainProb + '%) 있으니 우산을 챙기세요';
+        }
+        parts.push(wStr);
+      }
+
+      if (todayEvents.length > 0) {
+        const titles = todayEvents.slice(0, 2).map(ev => ev.title).join(', ');
+        parts.push('오늘 일정 ' + todayEvents.length + '건(' + titles + (todayEvents.length > 2 ? ' 외' : '') + ')');
+      } else if (!calendarState.loading) {
+        parts.push('오늘 예정된 가족 일정이 여유로워요');
+      }
+
+      if (parts.length === 0) {
+        return '오늘도 건강하고 행복한 우리 가족 하루 보내세요! 😊';
+      }
+      return parts.join(' · ') + '. 즐거운 하루 보내세요! 😊';
+    }
+
+    function renderDailyBriefing() {
+      const textEl = document.getElementById('daily-briefing-text');
+      const metaEl = document.getElementById('daily-briefing-meta');
+      const btnEl = document.getElementById('daily-briefing-refresh-btn');
+      if (!textEl || !metaEl) return;
+
+      const todayKey = getKstDateInfo().dateKey;
+      const cache = sanitizeBriefingCache(state.briefingCache);
+      const hasCachedToday = cache.date === todayKey && Boolean(cache.text);
+
+      if (btnEl) {
+        btnEl.disabled = briefingState.loading;
+        btnEl.textContent = briefingState.loading ? '⏳' : '🔄';
+      }
+
+      if (briefingState.loading) {
+        metaEl.textContent = 'AI 브리핑 생성 중...';
+        if (!hasCachedToday) {
+          textEl.textContent = '오늘 날씨와 가족 일정을 모아 한 줄 브리핑을 만들고 있어요...';
+        }
+        return;
+      }
+
+      if (hasCachedToday) {
+        metaEl.textContent = todayKey.slice(5).replace('-', '/') + ' · 저장됨';
+        textEl.textContent = cache.text;
+      } else if (briefingState.fallbackText) {
+        metaEl.textContent = todayKey.slice(5).replace('-', '/') + ' · 요약';
+        textEl.textContent = briefingState.fallbackText;
+      } else {
+        metaEl.textContent = todayKey.slice(5).replace('-', '/');
+        textEl.textContent = buildFallbackBriefingText();
+      }
+    }
+
+    async function ensureDailyBriefing(force = false) {
+      const todayKey = getKstDateInfo().dateKey;
+      const cache = sanitizeBriefingCache(state.briefingCache);
+
+      if (briefingState.loading) return;
+
+      // 무료 한도 보호: 수동 새로고침이 아니면 같은 KST 날짜 캐시가 있으면 즉시 재사용
+      if (!force) {
+        if (cache.date === todayKey && cache.text) {
+          renderDailyBriefing();
+          return;
+        }
+        // 서버 캐시·날씨·캘린더가 모두 준비된 뒤에만 하루 1회 자동 생성 시도
+        if (!hasLoadedFromServer || !weatherSnapshot.loaded || calendarState.loading) {
+          renderDailyBriefing();
+          return;
+        }
+        if (briefingState.attemptedDateKey === todayKey) {
+          renderDailyBriefing();
+          return;
+        }
+      }
+
+      briefingState.loading = true;
+      briefingState.attemptedDateKey = todayKey;
+      renderDailyBriefing();
+
+      try {
+        const target = getActiveWeatherTarget();
+        const kst = getKstDateInfo();
+        const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+        const todayEvents = getTodayCalendarEvents(todayKey);
+
+        const weatherLine = weatherSnapshot.curTemp !== null
+          ? (target.name + (target.isTravel ? '(가족 여행 중)' : '')
+              + ' 현재 ' + weatherSnapshot.curTemp + '°C, ' + (weatherSnapshot.desc || '맑음')
+              + ', 최저 ' + (weatherSnapshot.minTemp ?? '--') + '°C / 최고 ' + (weatherSnapshot.maxTemp ?? '--') + '°C'
+              + ', 강수 확률 ' + (weatherSnapshot.rainProb ?? '--') + '%')
+          : (target.name + ' 날씨 정보 확인 불가');
+
+        const eventsLine = todayEvents.length > 0
+          ? todayEvents.slice(0, 6).map(ev => {
+              const owner = CALENDAR_META[ev.calendarKey]?.label || ev.calendarLabel || '가족';
+              const timeStr = ev.allDay ? '종일' : (ev.startTime || '');
+              return '[' + owner + '] ' + (timeStr ? timeStr + ' ' : '') + ev.title;
+            }).join(', ')
+          : '등록된 일정 없음';
+
+        const prompt = '너는 따뜻하고 실용적인 한국 가족 대시보드 아침 브리핑 도우미야. '
+          + '날짜: ' + todayKey + ' (' + dayNames[kst.dayOfWeek] + '요일), '
+          + '가족 구성: 아빠·엄마·초등 수인·6세 은수. '
+          + '오늘 날씨: ' + weatherLine + '. '
+          + '오늘 일정: ' + eventsLine + '. '
+          + '위 날씨(옷차림·우산 등)와 오늘 일정을 자연스럽게 엮어서 가족에게 도움이 되는 친근한 브리핑을 1~2문장(이모지 1~2개 포함, 110자 이내, 마크다운/따옴표 없이)으로 작성해줘.';
+
+        const aiText = await callGeminiApi(prompt, 10000);
+        const cleanText = sanitizeSingleLineAiText(aiText, 240);
+        if (!cleanText) throw new Error('빈 브리핑 응답');
+
+        state.briefingCache = { date: todayKey, text: cleanText };
+        briefingState.fallbackText = '';
+        await save('briefing');
+        if (force) {
+          showToast('✨ 오늘의 한 줄 브리핑을 새로 만들었어요!');
+        }
+      } catch (err) {
+        console.warn('[daily briefing gemini fallback]', err && err.message ? err.message : err);
+        briefingState.fallbackText = buildFallbackBriefingText();
+        if (force) {
+          showToast('⚠️ 브리핑 생성이 지연되어 기본 요약으로 표시했어요.');
+        }
+      } finally {
+        briefingState.loading = false;
+        renderDailyBriefing();
+      }
+    }
+
+    async function refreshDailyBriefing(force = true) {
+      await ensureDailyBriefing(force);
     }
 
     // === PWA 설치 · 전체 화면 · 화면 꺼짐 방지 · 강화된 자동 새로고침 ===
@@ -5409,6 +6133,10 @@
           devicesEl.innerHTML = '';
         }
       }
+
+      if (typeof renderSettingsMenuBadges === 'function') {
+        renderSettingsMenuBadges();
+      }
     }
 
     async function initPushStatus() {
@@ -5667,6 +6395,7 @@
       renderFamilyCards();
       renderKidsRoutineTab();
       renderSettingsTab();
+      renderDailyBriefing();
       updateWeatherLocationHeader();
     }
 
