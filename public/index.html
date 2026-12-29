@@ -739,7 +739,7 @@
               <div class="min-w-0">
                 <h3 class="text-base sm:text-lg tablet:text-xl font-extrabold text-slate-800">📷 가족 프로필 사진 관리</h3>
                 <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-                  사진을 고르면 브라우저에서 자동으로 160×160 정사각형 초경량 압축(약 10~20KB 이하) 후 저장돼요
+                  사진을 고르면 얼굴 위치를 맞추고 확대·축소한 뒤 160×160 초경량 압축(약 10~20KB 이하)으로 저장돼요
                 </p>
               </div>
               <span id="profile-photos-summary" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 whitespace-nowrap">0/4 등록</span>
@@ -983,6 +983,110 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 프로필 사진 자르기 모달 (순수 Canvas 드래그 이동 + 확대/축소 + 원형 가이드) -->
+  <div
+    id="photo-crop-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="photo-crop-title"
+  >
+    <div class="w-full max-w-[380px] max-h-[94dvh] overflow-y-auto thin-scroll bg-white rounded-3xl shadow-2xl border border-amber-100 p-4 sm:p-5 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="photo-crop-title" class="text-lg sm:text-xl font-extrabold text-slate-800">✂️ 사진 자르기</h3>
+            <span id="photo-crop-member-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-50 border border-amber-200 text-amber-900 whitespace-nowrap"></span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">사진을 끌어 얼굴을 원 안에 맞추고 크기를 조절하세요</p>
+        </div>
+        <button
+          type="button"
+          onclick="closePhotoCropModal()"
+          aria-label="닫기"
+          class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 font-bold text-lg flex items-center justify-center shrink-0 transition active:scale-95"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- 정사각형 캔버스 + 원형 가이드 마스크 -->
+      <div class="flex flex-col items-center gap-2">
+        <div class="w-[260px] h-[260px] sm:w-[280px] sm:h-[280px] max-w-full aspect-square rounded-2xl overflow-hidden bg-slate-900 shadow-inner ring-2 ring-slate-200">
+          <canvas
+            id="photo-crop-canvas"
+            class="w-full h-full block touch-none select-none cursor-grab active:cursor-grabbing"
+          ></canvas>
+        </div>
+        <p class="text-[11px] font-semibold text-slate-400">👆 손가락·마우스로 드래그 이동 · 최종 160×160 초경량 압축</p>
+      </div>
+
+      <!-- 확대/축소 슬라이더 -->
+      <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label for="photo-crop-zoom" class="text-xs sm:text-sm font-extrabold text-slate-700">🔍 확대 / 축소</label>
+          <div class="flex items-center gap-2">
+            <span id="photo-crop-zoom-label" class="text-xs font-extrabold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full tabular-nums">1.00×</span>
+            <button
+              type="button"
+              onclick="resetPhotoCropTransform()"
+              class="text-[11px] font-bold text-slate-500 hover:text-amber-700 bg-white border border-slate-200 px-2 py-0.5 rounded-full transition active:scale-95 whitespace-nowrap"
+            >
+              ↺ 초기화
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="stepPhotoCropZoom(-0.15)"
+            aria-label="축소"
+            class="w-8 h-8 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 font-extrabold text-base flex items-center justify-center shrink-0 transition active:scale-90"
+          >
+            −
+          </button>
+          <input
+            id="photo-crop-zoom"
+            type="range"
+            min="1"
+            max="3"
+            step="0.05"
+            value="1"
+            oninput="handlePhotoCropZoomInput(this.value)"
+            class="flex-1 min-w-0 accent-amber-500 cursor-pointer h-2"
+          />
+          <button
+            type="button"
+            onclick="stepPhotoCropZoom(0.15)"
+            aria-label="확대"
+            class="w-8 h-8 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 text-slate-700 font-extrabold text-base flex items-center justify-center shrink-0 transition active:scale-90"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <!-- 취소 / 적용 및 저장 버튼 -->
+      <div class="flex gap-2.5 pt-1">
+        <button
+          type="button"
+          onclick="closePhotoCropModal()"
+          class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm sm:text-base font-bold py-3 rounded-2xl transition active:scale-95"
+        >
+          취소
+        </button>
+        <button
+          type="button"
+          id="photo-crop-save-btn"
+          onclick="applyAndSaveCroppedPhoto()"
+          class="flex-1 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-sm sm:text-base font-extrabold py-3 rounded-2xl shadow-sm transition active:scale-95"
+        >
+          적용 및 저장
+        </button>
+      </div>
     </div>
   </div>
 
@@ -3007,6 +3111,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
+        if (typeof photoCropState !== 'undefined' && photoCropState) closePhotoCropModal();
         if (activeModalMemberId) closeMemberModal();
         if (!document.getElementById('user-picker-modal').classList.contains('hidden')) closeUserPicker();
       }
@@ -3974,9 +4079,18 @@
       showToast('⛺ 온 가족 위치를 \'여행/캠핑\'으로 변경했어요!');
     }
 
-    // === 설정 탭: 📷 가족 프로필 사진 관리 (브라우저 160×160 중앙 크롭 자동 압축) ===
+    // === 설정 탭: 📷 가족 프로필 사진 관리 & 순수 Canvas 드래그·줌 크롭 모달 ===
     const PHOTO_TARGET_SIZE = 160;
     const PHOTO_SOFT_BYTE_LIMIT = 22 * 1024;
+    const CROP_VIEW_SIZE = 280;
+    const CROP_DIAMETER = 236;
+    const CROP_RADIUS = CROP_DIAMETER / 2;
+    const CROP_CENTER = CROP_VIEW_SIZE / 2;
+    const CROP_MIN_ZOOM = 1;
+    const CROP_MAX_ZOOM = 3;
+
+    let photoCropState = null;
+    let photoCropEventsBound = false;
 
     function loadImageElementFromFile(file) {
       return new Promise((resolve, reject) => {
@@ -3992,7 +4106,7 @@
       });
     }
 
-    async function compressProfilePhotoFile(file) {
+    async function loadImageSourceFromFile(file) {
       if (!file) throw new Error('선택된 파일이 없습니다.');
       const isImageMime = typeof file.type === 'string' && file.type.startsWith('image/');
       const isImageExt = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(file.name || '');
@@ -4000,100 +4114,417 @@
         throw new Error('이미지 파일(JPG, PNG, WebP 등)만 등록할 수 있어요.');
       }
 
-      let source = null;
-      let srcW = 0;
-      let srcH = 0;
-      let closeBitmap = null;
-
       if (typeof createImageBitmap === 'function') {
         try {
           const bmp = await createImageBitmap(file);
-          source = bmp;
-          srcW = bmp.width;
-          srcH = bmp.height;
-          closeBitmap = () => { try { bmp.close(); } catch {} };
+          if (bmp && bmp.width > 0 && bmp.height > 0) {
+            return {
+              source: bmp,
+              srcW: bmp.width,
+              srcH: bmp.height,
+              closeBitmap: () => { try { bmp.close(); } catch {} }
+            };
+          }
+          try { bmp.close(); } catch {}
         } catch {
-          source = null;
+          // createImageBitmap 미지원/실패 시 일반 Image 로드로 폴백
         }
       }
 
-      if (!source) {
-        const img = await loadImageElementFromFile(file);
-        source = img;
-        srcW = img.naturalWidth || img.width;
-        srcH = img.naturalHeight || img.height;
+      const img = await loadImageElementFromFile(file);
+      const srcW = img.naturalWidth || img.width;
+      const srcH = img.naturalHeight || img.height;
+      if (!srcW || !srcH) {
+        throw new Error('이미지 크기를 확인할 수 없습니다.');
+      }
+      return {
+        source: img,
+        srcW,
+        srcH,
+        closeBitmap: null
+      };
+    }
+
+    function encodeCanvasToCompressedDataUrl(canvas) {
+      const tryEncode = (mime, quality) => {
+        try {
+          const url = canvas.toDataURL(mime, quality);
+          return url && url.startsWith('data:' + mime + ';base64,') ? url : '';
+        } catch {
+          return '';
+        }
+      };
+
+      // 1차: WebP(0.8) vs JPEG(0.75) 중 더 가벼운 포맷 선택
+      const candidates = [
+        tryEncode('image/webp', 0.8),
+        tryEncode('image/jpeg', 0.75)
+      ].filter(Boolean);
+
+      if (candidates.length === 0) {
+        throw new Error('이미지 압축에 실패했습니다.');
+      }
+
+      candidates.sort((a, b) => a.length - b.length);
+      let bestUrl = candidates[0];
+
+      // 2차: 용량이 22KB 이상이면 단계적으로 품질을 낮춰 초경량 유지
+      if (estimateBase64Bytes(bestUrl) > PHOTO_SOFT_BYTE_LIMIT) {
+        const fallbackSteps = [
+          ['image/webp', 0.65],
+          ['image/jpeg', 0.6],
+          ['image/webp', 0.5],
+          ['image/jpeg', 0.5]
+        ];
+        for (const [mime, q] of fallbackSteps) {
+          const nextUrl = tryEncode(mime, q);
+          if (nextUrl && nextUrl.length < bestUrl.length) {
+            bestUrl = nextUrl;
+          }
+          if (estimateBase64Bytes(bestUrl) <= PHOTO_SOFT_BYTE_LIMIT) break;
+        }
+      }
+
+      const sanitized = sanitizePhotoDataUrl(bestUrl);
+      if (!sanitized) {
+        throw new Error('압축된 사진 용량이 허용 한도를 초과했습니다.');
+      }
+      return {
+        dataUrl: sanitized,
+        bytes: estimateBase64Bytes(sanitized)
+      };
+    }
+
+    function computePhotoCropMetrics(crop) {
+      const scale = crop.baseScale * crop.zoom;
+      const drawW = crop.srcW * scale;
+      const drawH = crop.srcH * scale;
+      const maxOffsetX = Math.max(0, (drawW - CROP_DIAMETER) / 2);
+      const maxOffsetY = Math.max(0, (drawH - CROP_DIAMETER) / 2);
+      return { scale, drawW, drawH, maxOffsetX, maxOffsetY };
+    }
+
+    function clampPhotoCropOffsets(crop) {
+      if (!crop) return;
+      crop.zoom = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, Number(crop.zoom) || 1));
+      const { maxOffsetX, maxOffsetY } = computePhotoCropMetrics(crop);
+      crop.offsetX = Math.max(-maxOffsetX, Math.min(maxOffsetX, Number(crop.offsetX) || 0));
+      crop.offsetY = Math.max(-maxOffsetY, Math.min(maxOffsetY, Number(crop.offsetY) || 0));
+    }
+
+    function updatePhotoCropZoomUi() {
+      if (!photoCropState) return;
+      const slider = document.getElementById('photo-crop-zoom');
+      const label = document.getElementById('photo-crop-zoom-label');
+      if (slider) slider.value = photoCropState.zoom.toFixed(2);
+      if (label) label.textContent = photoCropState.zoom.toFixed(2) + '×';
+    }
+
+    function renderPhotoCropCanvas() {
+      if (!photoCropState) return;
+      const canvas = document.getElementById('photo-crop-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelSize = Math.round(CROP_VIEW_SIZE * dpr);
+      if (canvas.width !== pixelSize || canvas.height !== pixelSize) {
+        canvas.width = pixelSize;
+        canvas.height = pixelSize;
+      }
+
+      clampPhotoCropOffsets(photoCropState);
+      const { drawW, drawH } = computePhotoCropMetrics(photoCropState);
+      const imgLeft = CROP_CENTER + photoCropState.offsetX - drawW / 2;
+      const imgTop = CROP_CENTER + photoCropState.offsetY - drawH / 2;
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 1. 배경 + 원본 사진
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, CROP_VIEW_SIZE, CROP_VIEW_SIZE);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(photoCropState.source, imgLeft, imgTop, drawW, drawH);
+
+      // 2. 원형 가이드 바깥쪽 반투명 어둡게 처리 (evenodd 마스크)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.6)';
+      ctx.beginPath();
+      ctx.rect(0, 0, CROP_VIEW_SIZE, CROP_VIEW_SIZE);
+      ctx.arc(CROP_CENTER, CROP_CENTER, CROP_RADIUS, 0, Math.PI * 2, true);
+      ctx.fill('evenodd');
+
+      // 3. 중앙 정렬 보조 십자선 (아주 은은하게)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(CROP_CENTER - 14, CROP_CENTER);
+      ctx.lineTo(CROP_CENTER + 14, CROP_CENTER);
+      ctx.moveTo(CROP_CENTER, CROP_CENTER - 14);
+      ctx.lineTo(CROP_CENTER, CROP_CENTER + 14);
+      ctx.stroke();
+
+      // 4. 원형 가이드 테두리 (바깥 흰색 + 안쪽 구성원 컬러)
+      ctx.beginPath();
+      ctx.arc(CROP_CENTER, CROP_CENTER, CROP_RADIUS, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(CROP_CENTER, CROP_CENTER, CROP_RADIUS + 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = photoCropState.memberColor || '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function setPhotoCropZoom(nextZoom) {
+      if (!photoCropState) return;
+      const oldZoom = photoCropState.zoom || 1;
+      const clampedZoom = Math.max(CROP_MIN_ZOOM, Math.min(CROP_MAX_ZOOM, Number(nextZoom) || 1));
+      const ratio = clampedZoom / oldZoom;
+      photoCropState.zoom = clampedZoom;
+      photoCropState.offsetX *= ratio;
+      photoCropState.offsetY *= ratio;
+      clampPhotoCropOffsets(photoCropState);
+      updatePhotoCropZoomUi();
+      renderPhotoCropCanvas();
+    }
+
+    function handlePhotoCropZoomInput(val) {
+      setPhotoCropZoom(parseFloat(val));
+    }
+
+    function stepPhotoCropZoom(delta) {
+      if (!photoCropState) return;
+      const stepped = Math.round((photoCropState.zoom + delta) * 20) / 20;
+      setPhotoCropZoom(stepped);
+    }
+
+    function resetPhotoCropTransform() {
+      if (!photoCropState) return;
+      photoCropState.zoom = 1;
+      photoCropState.offsetX = 0;
+      photoCropState.offsetY = 0;
+      clampPhotoCropOffsets(photoCropState);
+      updatePhotoCropZoomUi();
+      renderPhotoCropCanvas();
+    }
+
+    function bindPhotoCropCanvasEventsOnce() {
+      if (photoCropEventsBound) return;
+      const canvas = document.getElementById('photo-crop-canvas');
+      const modal = document.getElementById('photo-crop-modal');
+      if (!canvas) return;
+      photoCropEventsBound = true;
+
+      if (modal) {
+        modal.addEventListener('click', e => {
+          if (e.target === modal && photoCropState && !photoCropState.saving) {
+            closePhotoCropModal();
+          }
+        });
+      }
+
+      const getPinchDistance = ptrs => {
+        const arr = Array.from(ptrs.values());
+        if (arr.length < 2) return 0;
+        return Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+      };
+
+      canvas.addEventListener('pointerdown', e => {
+        if (!photoCropState || photoCropState.saving) return;
+        e.preventDefault();
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+        }
+        photoCropState.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (photoCropState.activePointers.size === 1) {
+          photoCropState.dragPointerId = e.pointerId;
+          photoCropState.dragStartX = e.clientX;
+          photoCropState.dragStartY = e.clientY;
+          photoCropState.dragOriginOffsetX = photoCropState.offsetX;
+          photoCropState.dragOriginOffsetY = photoCropState.offsetY;
+          photoCropState.pinchStartDist = 0;
+        } else if (photoCropState.activePointers.size === 2) {
+          photoCropState.dragPointerId = null;
+          photoCropState.pinchStartDist = getPinchDistance(photoCropState.activePointers);
+          photoCropState.pinchStartZoom = photoCropState.zoom;
+        }
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!photoCropState || photoCropState.saving) return;
+        if (!photoCropState.activePointers.has(e.pointerId)) return;
+        e.preventDefault();
+        photoCropState.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (photoCropState.activePointers.size === 2 && photoCropState.pinchStartDist > 10) {
+          const curDist = getPinchDistance(photoCropState.activePointers);
+          if (curDist > 0) {
+            const targetZoom = photoCropState.pinchStartZoom * (curDist / photoCropState.pinchStartDist);
+            setPhotoCropZoom(targetZoom);
+          }
+          return;
+        }
+
+        if (photoCropState.dragPointerId === e.pointerId) {
+          const rect = canvas.getBoundingClientRect();
+          const cssToLogical = CROP_VIEW_SIZE / Math.max(1, rect.width);
+          const dx = (e.clientX - photoCropState.dragStartX) * cssToLogical;
+          const dy = (e.clientY - photoCropState.dragStartY) * cssToLogical;
+          photoCropState.offsetX = photoCropState.dragOriginOffsetX + dx;
+          photoCropState.offsetY = photoCropState.dragOriginOffsetY + dy;
+          clampPhotoCropOffsets(photoCropState);
+          renderPhotoCropCanvas();
+        }
+      });
+
+      const releasePointer = e => {
+        if (!photoCropState) return;
+        photoCropState.activePointers.delete(e.pointerId);
+        if (canvas.releasePointerCapture) {
+          try { canvas.releasePointerCapture(e.pointerId); } catch {}
+        }
+        if (photoCropState.activePointers.size === 1) {
+          const [remainId, pt] = photoCropState.activePointers.entries().next().value;
+          photoCropState.dragPointerId = remainId;
+          photoCropState.dragStartX = pt.x;
+          photoCropState.dragStartY = pt.y;
+          photoCropState.dragOriginOffsetX = photoCropState.offsetX;
+          photoCropState.dragOriginOffsetY = photoCropState.offsetY;
+          photoCropState.pinchStartDist = 0;
+        } else if (photoCropState.activePointers.size === 0) {
+          photoCropState.dragPointerId = null;
+          photoCropState.pinchStartDist = 0;
+        }
+      };
+
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+
+      canvas.addEventListener('wheel', e => {
+        if (!photoCropState || photoCropState.saving) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.1 : -0.1;
+        stepPhotoCropZoom(delta);
+      }, { passive: false });
+    }
+
+    function openPhotoCropModal(member, loaded) {
+      closePhotoCropModal();
+      bindPhotoCropCanvasEventsOnce();
+
+      const baseScale = CROP_DIAMETER / Math.min(loaded.srcW, loaded.srcH);
+      photoCropState = {
+        memberId: member.id,
+        memberColor: member.color,
+        source: loaded.source,
+        srcW: loaded.srcW,
+        srcH: loaded.srcH,
+        closeBitmap: loaded.closeBitmap,
+        baseScale,
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+        activePointers: new Map(),
+        dragPointerId: null,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragOriginOffsetX: 0,
+        dragOriginOffsetY: 0,
+        pinchStartDist: 0,
+        pinchStartZoom: 1,
+        saving: false
+      };
+
+      const badge = document.getElementById('photo-crop-member-badge');
+      if (badge) {
+        badge.textContent = member.emoji + ' ' + member.name;
+      }
+      const saveBtn = document.getElementById('photo-crop-save-btn');
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '적용 및 저장';
+      }
+
+      updatePhotoCropZoomUi();
+      const modal = document.getElementById('photo-crop-modal');
+      if (modal) modal.classList.remove('hidden');
+      renderPhotoCropCanvas();
+    }
+
+    function closePhotoCropModal() {
+      const modal = document.getElementById('photo-crop-modal');
+      if (modal) modal.classList.add('hidden');
+      if (photoCropState) {
+        if (typeof photoCropState.closeBitmap === 'function') {
+          photoCropState.closeBitmap();
+        }
+        photoCropState = null;
+      }
+    }
+
+    function exportCroppedPhotoDataUrl(crop) {
+      clampPhotoCropOffsets(crop);
+      const { scale, drawW, drawH } = computePhotoCropMetrics(crop);
+      const srcCropSize = Math.min(crop.srcW, crop.srcH, CROP_DIAMETER / scale);
+      const rawSrcX = (drawW / 2 - CROP_RADIUS - crop.offsetX) / scale;
+      const rawSrcY = (drawH / 2 - CROP_RADIUS - crop.offsetY) / scale;
+      const srcX = Math.max(0, Math.min(crop.srcW - srcCropSize, rawSrcX));
+      const srcY = Math.max(0, Math.min(crop.srcH - srcCropSize, rawSrcY));
+
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = PHOTO_TARGET_SIZE;
+      exportCanvas.height = PHOTO_TARGET_SIZE;
+      const ctx = exportCanvas.getContext('2d');
+      if (!ctx) throw new Error('브라우저 캔버스를 사용할 수 없습니다.');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, PHOTO_TARGET_SIZE, PHOTO_TARGET_SIZE);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(crop.source, srcX, srcY, srcCropSize, srcCropSize, 0, 0, PHOTO_TARGET_SIZE, PHOTO_TARGET_SIZE);
+
+      return encodeCanvasToCompressedDataUrl(exportCanvas);
+    }
+
+    async function applyAndSaveCroppedPhoto() {
+      if (!isParentUser() || !photoCropState || photoCropState.saving) return;
+      const member = state.family.find(m => m.id === photoCropState.memberId);
+      if (!member) {
+        closePhotoCropModal();
+        return;
+      }
+
+      const saveBtn = document.getElementById('photo-crop-save-btn');
+      photoCropState.saving = true;
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = '⏳ 압축 저장 중...';
       }
 
       try {
-        if (!srcW || !srcH) {
-          throw new Error('이미지 크기를 확인할 수 없습니다.');
+        const { dataUrl, bytes } = exportCroppedPhotoDataUrl(photoCropState);
+        member.photo = dataUrl;
+        stampMemberUpdate(member);
+        closePhotoCropModal();
+        await save('family', member.id);
+        const kbText = (bytes / 1024).toFixed(1) + 'KB';
+        showToast('✅ ' + member.shortName + ' 프로필 사진이 저장되었어요! (' + kbText + ')');
+      } catch (err) {
+        console.error('[profile photo crop save failed]', err);
+        if (photoCropState) photoCropState.saving = false;
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = '적용 및 저장';
         }
-
-        const side = Math.min(srcW, srcH);
-        const sx = Math.floor((srcW - side) / 2);
-        const sy = Math.floor((srcH - side) / 2);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = PHOTO_TARGET_SIZE;
-        canvas.height = PHOTO_TARGET_SIZE;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('브라우저 캔버스를 사용할 수 없습니다.');
-
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, PHOTO_TARGET_SIZE, PHOTO_TARGET_SIZE);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(source, sx, sy, side, side, 0, 0, PHOTO_TARGET_SIZE, PHOTO_TARGET_SIZE);
-
-        const tryEncode = (mime, quality) => {
-          try {
-            const url = canvas.toDataURL(mime, quality);
-            return url && url.startsWith('data:' + mime + ';base64,') ? url : '';
-          } catch {
-            return '';
-          }
-        };
-
-        // 1차: WebP(0.8) vs JPEG(0.75) 중 더 가벼운 포맷 선택
-        const candidates = [
-          tryEncode('image/webp', 0.8),
-          tryEncode('image/jpeg', 0.75)
-        ].filter(Boolean);
-
-        if (candidates.length === 0) {
-          throw new Error('이미지 압축에 실패했습니다.');
-        }
-
-        candidates.sort((a, b) => a.length - b.length);
-        let bestUrl = candidates[0];
-
-        // 2차: 용량이 22KB 이상이면 단계적으로 품질을 낮춰 초경량 유지
-        if (estimateBase64Bytes(bestUrl) > PHOTO_SOFT_BYTE_LIMIT) {
-          const fallbackSteps = [
-            ['image/webp', 0.65],
-            ['image/jpeg', 0.6],
-            ['image/webp', 0.5],
-            ['image/jpeg', 0.5]
-          ];
-          for (const [mime, q] of fallbackSteps) {
-            const nextUrl = tryEncode(mime, q);
-            if (nextUrl && nextUrl.length < bestUrl.length) {
-              bestUrl = nextUrl;
-            }
-            if (estimateBase64Bytes(bestUrl) <= PHOTO_SOFT_BYTE_LIMIT) break;
-          }
-        }
-
-        const sanitized = sanitizePhotoDataUrl(bestUrl);
-        if (!sanitized) {
-          throw new Error('압축된 사진 용량이 허용 한도를 초과했습니다.');
-        }
-        return {
-          dataUrl: sanitized,
-          bytes: estimateBase64Bytes(sanitized)
-        };
-      } finally {
-        if (closeBitmap) closeBitmap();
+        showToast('⚠️ ' + (err && err.message ? err.message : '프로필 사진 저장에 실패했어요.'));
       }
     }
 
@@ -4111,16 +4542,11 @@
       if (!member) return;
 
       try {
-        showToast('📷 ' + member.shortName + ' 프로필 사진을 압축하고 있어요...');
-        const { dataUrl, bytes } = await compressProfilePhotoFile(file);
-        member.photo = dataUrl;
-        stampMemberUpdate(member);
-        await save('family', member.id);
-        const kbText = (bytes / 1024).toFixed(1) + 'KB';
-        showToast('✅ ' + member.shortName + ' 프로필 사진이 저장되었어요! (' + kbText + ')');
+        const loaded = await loadImageSourceFromFile(file);
+        openPhotoCropModal(member, loaded);
       } catch (err) {
-        console.error('[profile photo upload failed]', err);
-        showToast('⚠️ ' + (err && err.message ? err.message : '프로필 사진 등록에 실패했어요.'));
+        console.error('[profile photo load failed]', err);
+        showToast('⚠️ ' + (err && err.message ? err.message : '사진을 불러오지 못했어요.'));
       } finally {
         if (inputEl) inputEl.value = '';
       }
