@@ -369,12 +369,11 @@
             <div class="text-center text-sm text-slate-400 py-10">대화를 불러오는 중...</div>
           </div>
 
-          <!-- 빠른 한 번 탭 메시지 칩 -->
-          <div class="shrink-0 px-3.5 sm:px-5 pt-2.5 pb-1.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto thin-scroll">
+          <!-- 빠른 한 번 탭 메시지 칩 (현재 사용자 · KST 시간대 맞춤 자동 제안 + localStorage 캐싱) -->
+          <div id="chat-quick-presets" class="shrink-0 px-3.5 sm:px-5 pt-2.5 pb-1.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto thin-scroll">
             <button type="button" onclick="sendQuickChat('🏡 집에 도착했어요!')" class="text-xs sm:text-sm bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">🏡 집에 도착했어요!</button>
             <button type="button" onclick="sendQuickChat('🚗 지금 출발해요!')" class="text-xs sm:text-sm bg-slate-100 hover:bg-amber-100 text-slate-700 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">🚗 지금 출발해요!</button>
             <button type="button" onclick="sendQuickChat('✅ 오늘 할 일 다 했어요!')" class="text-xs sm:text-sm bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">✅ 할 일 다 했어요!</button>
-            <button type="button" onclick="sendQuickChat('🍚 배고파요~ 저녁 뭐 먹어요?')" class="text-xs sm:text-sm bg-slate-100 hover:bg-amber-100 text-slate-700 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">🍚 배고파요~</button>
             <button type="button" onclick="sendQuickChat('❤️ 사랑해요!')" class="text-xs sm:text-sm bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">❤️ 사랑해요!</button>
           </div>
 
@@ -1412,6 +1411,7 @@
       render();
       renderCalendar();
       renderChat();
+      if (typeof ensureChatPresets === 'function') ensureChatPresets(false);
       const user = getCurrentUser();
       showToast(user.emoji + ' ' + user.fullName + ' 모드로 전환했어요');
     }
@@ -2505,6 +2505,7 @@
         if (tabKey === 'chat') {
           markChatAsSeen();
           loadChat(true);
+          ensureChatPresets(false);
         } else if (tabKey === 'calendar') {
           renderDailyBriefing();
           ensureDailyBriefing(false);
@@ -4471,6 +4472,254 @@
       } finally {
         chatState.sending = false;
         if (sendBtn) sendBtn.disabled = false;
+      }
+    }
+
+    // === 현재 사용자 · KST 시간대 맞춤 채팅 빠른 답장(프리셋) + localStorage 캐싱 ===
+    const CHAT_PRESET_CHIP_STYLES = [
+      'bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900',
+      'bg-slate-100 hover:bg-amber-100 border border-slate-200/80 text-slate-700',
+      'bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800',
+      'bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700'
+    ];
+
+    const DEFAULT_CHAT_PRESETS = {
+      dad: {
+        morning: ['☀️ 잘 잤어? 좋은 하루!', '🚗 출근길 출발해요', '💪 오늘도 화이팅!', '☕ 커피 한 잔 할까?'],
+        afternoon: ['🍚 점심 맛있게 먹었어?', '🏢 오후도 힘내자!', '⏰ 오늘 일찍 갈게', '❤️ 우리 가족 화이팅!'],
+        evening: ['🚗 지금 퇴근해요!', '🍚 저녁 뭐 먹어요?', '🏡 곧 집에 도착해요', '👍 수인·은수 최고!'],
+        night: ['🌙 오늘도 수고했어!', '😴 애들 잘 자~', '🛁 씻고 푹 쉬자', '❤️ 사랑해요!']
+      },
+      mom: {
+        morning: ['☀️ 모두 잘 잤어요?', '🎒 준비물 챙겼니?', '🚗 조심히 다녀와요!', '❤️ 오늘도 화이팅!'],
+        afternoon: ['🍚 점심 맛있게 먹었어?', '🏫 하원·하교 조심히!', '🍎 집에 간식 있어~', '🚗 데리러 갈게!'],
+        evening: ['🍲 저녁 준비 중이에요', '⏰ 몇 시쯤 도착해요?', '✅ 오늘 할 일 챙기자!', '🏡 얼른 오세요~'],
+        night: ['🌙 잘 자요 우리 가족', '🪥 양치하고 자자~', '💐 오늘도 수고했어요', '❤️ 사랑해요!']
+      },
+      suin: {
+        morning: ['☀️ 잘 잤어요!', '🎒 학교 다녀올게요!', '👟 지금 출발해요!', '💪 오늘도 화이팅!'],
+        afternoon: ['🏫 학교 끝났어요!', '📚 학원 도착했어요!', '🏃 지금 집으로 가요!', '🍪 배고파요~'],
+        evening: ['✅ 오늘 할 일 다 했어요!', '🍚 저녁 뭐 먹어요?', '🏡 집에 도착했어요!', '🎮 좀 쉬어도 돼요?'],
+        night: ['🌙 안녕히 주무세요!', '🪥 양치 다 했어요!', '😴 이제 잘게요!', '❤️ 사랑해요!']
+      },
+      eunsu: {
+        morning: ['☀️ 잘 잤어요!', '🧸 어린이집 가요!', '👋 다녀올게요!', '❤️ 사랑해요!'],
+        afternoon: ['🎨 재미있게 놀았어요!', '🏡 집에 가고 싶어요!', '🍓 간식 먹고 싶어요!', '💕 엄마아빠 보고파요!'],
+        evening: ['🍚 배고파요!', '❤️ 사랑해요!', '✅ 책 읽기 다 했어요!', '🏡 빨리 오세요!'],
+        night: ['🌙 잘 자요!', '🧸 같이 자요!', '😴 졸려요~', '❤️ 사랑해요!']
+      },
+      tablet: {
+        morning: ['☀️ 좋은 아침이에요!', '🎒 모두 잘 다녀오세요!', '🚗 지금 출발해요!', '❤️ 오늘도 화이팅!'],
+        afternoon: ['🏡 집에 도착했어요!', '🍎 간식 시간이에요!', '🏫 하원·하교 했어요!', '🚗 지금 출발해요!'],
+        evening: ['🍚 배고파요~ 저녁 뭐예요?', '✅ 오늘 할 일 다 했어요!', '🏡 집에 도착했어요!', '❤️ 사랑해요!'],
+        night: ['🌙 모두 잘 자요!', '🛁 씻고 푹 쉬어요', '😴 잘 준비 완료!', '❤️ 사랑해요!']
+      }
+    };
+
+    const chatPresetState = {
+      loadingKey: null,
+      attemptedKeys: new Set(),
+      lastRenderedKey: ''
+    };
+
+    function getKstChatTimeSlot(date = new Date()) {
+      const safeDate = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+      const kst = new Date(safeDate.getTime() + KST_OFFSET_MS);
+      const hour = kst.getUTCHours();
+      if (hour >= 6 && hour <= 10) {
+        return { key: 'morning', label: '아침 (06:00~10:59, 등교/출근)' };
+      }
+      if (hour >= 11 && hour <= 16) {
+        return { key: 'afternoon', label: '낮/오후 (11:00~16:59, 점심/하원/방과후)' };
+      }
+      if (hour >= 17 && hour <= 20) {
+        return { key: 'evening', label: '저녁 (17:00~20:59, 퇴근/식사/할 일)' };
+      }
+      return { key: 'night', label: '밤 (21:00~05:59, 취침/인사)' };
+    }
+
+    function getChatPresetCacheKey(dateKey, userId, slotKey) {
+      return 'chatPresets_' + dateKey + '_' + userId + '_' + slotKey;
+    }
+
+    function getDefaultChatPresets(userId, slotKey) {
+      const userMap = DEFAULT_CHAT_PRESETS[userId] || DEFAULT_CHAT_PRESETS.tablet;
+      const list = userMap[slotKey] || DEFAULT_CHAT_PRESETS.tablet.evening;
+      return [...list];
+    }
+
+    function sanitizeChatPresetItems(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      const seen = new Set();
+      const cleaned = [];
+      for (const item of rawList) {
+        if (typeof item !== 'string') continue;
+        const text = item
+          .replace(/[*_`#]/g, '')
+          .replace(/^[\s"'「『\-•·\d.)]+/, '')
+          .replace(/[\s"'」』]+$/, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 24);
+        if (!text || text.length < 2 || seen.has(text)) continue;
+        seen.add(text);
+        cleaned.push(text);
+        if (cleaned.length >= 4) break;
+      }
+      return cleaned;
+    }
+
+    function parseChatPresetsFromAi(rawText) {
+      const str = String(rawText || '').trim();
+      if (!str) return [];
+      // 1차: JSON 배열 추출 파싱
+      const arrayMatch = str.match(/\[[\s\S]*\]/);
+      if (arrayMatch) {
+        try {
+          const parsed = JSON.parse(arrayMatch[0]);
+          const cleaned = sanitizeChatPresetItems(parsed);
+          if (cleaned.length >= 3) return cleaned;
+        } catch {}
+      }
+      // 2차: 줄바꿈 목록 폴백 파싱
+      const lines = str
+        .split(/\r?\n/)
+        .map(line => line.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/, '').trim())
+        .filter(Boolean);
+      return sanitizeChatPresetItems(lines);
+    }
+
+    function readCachedChatPresets(cacheKey) {
+      try {
+        const raw = localStorage.getItem(cacheKey);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const items = sanitizeChatPresetItems(parsed);
+        return items.length >= 3 ? items : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function writeCachedChatPresets(cacheKey, todayKey, items) {
+      try {
+        // 이전 날짜의 오래된 프리셋 캐시는 자동 정리해 localStorage 용량 절약
+        const todayPrefix = 'chatPresets_' + todayKey + '_';
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith('chatPresets_') && !k.startsWith(todayPrefix)) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(k => {
+          try { localStorage.removeItem(k); } catch {}
+        });
+        localStorage.setItem(cacheKey, JSON.stringify(items));
+      } catch {}
+    }
+
+    function renderChatQuickPresets(itemsOverride = null) {
+      const container = document.getElementById('chat-quick-presets');
+      if (!container) return;
+
+      const todayKey = getKstDateInfo().dateKey;
+      const slot = getKstChatTimeSlot();
+      const userId = currentUserId || 'dad';
+      const cacheKey = getChatPresetCacheKey(todayKey, userId, slot.key);
+
+      let items = Array.isArray(itemsOverride) && itemsOverride.length > 0
+        ? itemsOverride
+        : readCachedChatPresets(cacheKey);
+      if (!items || items.length === 0) {
+        items = getDefaultChatPresets(userId, slot.key);
+      }
+
+      chatPresetState.lastRenderedKey = cacheKey;
+      container.innerHTML = items.slice(0, 4).map((text, idx) => {
+        const styleCls = CHAT_PRESET_CHIP_STYLES[idx % CHAT_PRESET_CHIP_STYLES.length];
+        const safeArg = escapeJsArg(text);
+        return '<button type="button" onclick="sendQuickChat(\'' + safeArg + '\')" '
+          + 'class="text-xs sm:text-sm ' + styleCls + ' px-3 py-1.5 rounded-full font-bold shrink-0 whitespace-nowrap active:scale-95 transition">'
+          + escapeHtml(text) + '</button>';
+      }).join('');
+    }
+
+    function buildChatPresetPrompt(userId, slot, todayKey) {
+      const userProfile = USER_PROFILES[userId] || USER_PROFILES.dad;
+      const member = Array.isArray(state?.family) ? state.family.find(m => m.id === userId) : null;
+      const todayYear = Number(todayKey.slice(0, 4)) || 2026;
+
+      let senderSummary = userProfile.fullName + ' (' + userProfile.desc + ')';
+      if (member) {
+        const genderKo = member.gender === 'female' ? '여성' : '남성';
+        const birthYear = member.birthday ? Number(member.birthday.slice(0, 4)) : null;
+        const approxAge = birthYear ? ('만 ' + Math.max(1, todayYear - birthYear) + '세') : '';
+        const roleMap = { dad: '아빠', mom: '엄마', suin: '아들(초등학생)', eunsu: '딸(어린이집)' };
+        const effective = typeof getEffectiveMemberState === 'function' ? getEffectiveMemberState(member) : { location: member.location };
+        senderSummary = (member.shortName || userProfile.name)
+          + ' (' + (roleMap[member.id] || userProfile.fullName) + ', ' + genderKo
+          + (birthYear ? (', ' + birthYear + '년생/' + approxAge) : '')
+          + '), 현재 위치: ' + (effective.location || member.location || '집')
+          + (member.eta ? (', 귀가 예정: ' + member.eta) : '');
+      }
+
+      const target = typeof getActiveWeatherTarget === 'function' ? getActiveWeatherTarget() : { name: '학의동', isTravel: false };
+      const weatherLine = (typeof weatherSnapshot !== 'undefined' && weatherSnapshot.loaded && weatherSnapshot.curTemp !== null)
+        ? (target.name + ' ' + weatherSnapshot.curTemp + '°C ' + (weatherSnapshot.desc || '맑음')
+            + (weatherSnapshot.rainProb !== null && weatherSnapshot.rainProb >= 40 ? (' (강수 ' + weatherSnapshot.rainProb + '%)') : ''))
+        : (target.name + ' 날씨 확인 중');
+      const travelLine = target.isTravel ? ('현재 ' + target.name + ' 가족 여행 중') : '일상(집/학교/회사)';
+
+      return buildFamilyContextText() + ' '
+        + '현재 선택된 발신자: ' + senderSummary + '. '
+        + '현재 시간대(KST): ' + slot.label + '. '
+        + '오늘 상황: ' + travelLine + ', 날씨: ' + weatherLine + '. '
+        + '위 발신자가 이 시간대에 가족 채팅방에서 한 번 눌러 바로 보낼 만한 짧고 자연스러운 한국어 빠른 답장 문구 4개를 JSON 문자열 배열로만 추천해 줘. '
+        + '규칙: 각 문구는 어울리는 이모지 1개로 시작하고 공백 포함 15자 이내로 발신자의 말투(부모님/초등 아들/어린이집 딸)에 맞게 작성하며, 설명이나 코드블록 없이 순수 JSON 배열(["...", "...", "...", "..."])만 출력해 줘.';
+    }
+
+    async function ensureChatPresets(force = false) {
+      const todayKey = getKstDateInfo().dateKey;
+      const slot = getKstChatTimeSlot();
+      const userId = currentUserId || 'dad';
+      const cacheKey = getChatPresetCacheKey(todayKey, userId, slot.key);
+
+      // 1) 즉시 캐시 또는 사용자/시간대별 기본 폴백 렌더링 (화면 비어 있음 방지)
+      const cached = !force ? readCachedChatPresets(cacheKey) : null;
+      if (cached) {
+        renderChatQuickPresets(cached);
+        return;
+      }
+      renderChatQuickPresets(getDefaultChatPresets(userId, slot.key));
+
+      // 2) 무료 한도 최적화: 채팅 탭이 열려 있을 때만, 같은 키당 1회만 Gemini 호출
+      if (activeTab !== 'chat') return;
+      if (chatPresetState.loadingKey === cacheKey) return;
+      if (!force && chatPresetState.attemptedKeys.has(cacheKey)) return;
+
+      chatPresetState.loadingKey = cacheKey;
+      chatPresetState.attemptedKeys.add(cacheKey);
+
+      try {
+        const prompt = buildChatPresetPrompt(userId, slot, todayKey);
+        const aiText = await callGeminiApi(prompt, 9000);
+        const parsed = parseChatPresetsFromAi(aiText);
+        if (parsed.length >= 3) {
+          const finalItems = parsed.slice(0, 4);
+          writeCachedChatPresets(cacheKey, todayKey, finalItems);
+          // 응답이 돌아왔을 때 아직 같은 사용자/시간대면 화면에 즉시 반영
+          const nowKey = getChatPresetCacheKey(getKstDateInfo().dateKey, currentUserId || 'dad', getKstChatTimeSlot().key);
+          if (nowKey === cacheKey) {
+            renderChatQuickPresets(finalItems);
+          }
+        }
+      } catch (err) {
+        console.warn('[chat presets gemini fallback]', err && err.message ? err.message : err);
+      } finally {
+        if (chatPresetState.loadingKey === cacheKey) {
+          chatPresetState.loadingKey = null;
+        }
       }
     }
 
@@ -7189,6 +7438,9 @@
       renderDailyBriefing();
       renderAnniversaryDdayCard();
       updateWeatherLocationHeader();
+      if (typeof renderChatQuickPresets === 'function') {
+        renderChatQuickPresets();
+      }
       if (typeof renderChat === 'function' && chatState.messages.length > 0) {
         renderChat(false);
       }
@@ -7196,6 +7448,9 @@
 
     render();
     initAppHistoryNavigation();
+    if (activeTab === 'chat') {
+      ensureChatPresets(false);
+    }
     updatePwaInstallUi();
     updateFullscreenBtn();
     updateWakeLockBtn();
@@ -7220,6 +7475,12 @@
       }
       if (!document.hidden && activeTab !== 'chat') {
         loadChat(false);
+      }
+      if (!document.hidden && activeTab === 'chat') {
+        const expectedPresetKey = getChatPresetCacheKey(getKstDateInfo().dateKey, currentUserId || 'dad', getKstChatTimeSlot().key);
+        if (chatPresetState.lastRenderedKey !== expectedPresetKey) {
+          ensureChatPresets(false);
+        }
       }
     }, 30 * 1000);
 
