@@ -438,6 +438,25 @@
           </button>
         </div>
 
+        <!-- 상단 보조(12/12): 우리 가족 D+ 기념일 (태어난 지 / 함께한 지 며칠째 + 다음 100/1,000일 카운트다운) -->
+        <div id="family-dplus-card" class="hidden tablet:col-span-12 bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-amber-100 space-y-3 min-w-0">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg sm:text-xl leading-none shrink-0">💝</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-800 truncate">우리 가족 D+ 기념일</h2>
+              <span class="text-[11px] font-bold text-slate-400 whitespace-nowrap">당일=1일째 · KST</span>
+            </div>
+            <button
+              type="button"
+              onclick="openAnniversarySettings()"
+              class="text-[11px] sm:text-xs font-bold text-slate-500 hover:text-rose-700 bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 px-2.5 py-1 rounded-full transition shrink-0 whitespace-nowrap active:scale-95"
+            >
+              ✏️ 생일·기념일 수정
+            </button>
+          </div>
+          <div id="family-dplus-grid" class="grid grid-cols-2 sm:grid-cols-3 tablet:grid-cols-5 gap-2.5 sm:gap-3"></div>
+        </div>
+
         <!-- 좌측(5/12): 학의동 현재 날씨 + 7일 주간 예보 -->
         <div class="tablet:col-span-5 tablet:sticky tablet:top-0 bg-white rounded-3xl p-4 sm:p-5 tablet:p-6 shadow-sm border border-sky-100 flex flex-col space-y-3.5 min-w-0">
           <div class="flex items-center justify-between gap-2">
@@ -2110,6 +2129,7 @@
       const upcoming = getUpcomingAnniversaries();
       if (upcoming.length === 0) {
         cardEl.classList.add('hidden');
+        renderFamilyDplusCard();
         return;
       }
 
@@ -2149,6 +2169,142 @@
         + (isSoon ? ' · 곧 다가와요!' : '')
         + '</span>'
         + secondaryHtml;
+
+      renderFamilyDplusCard();
+    }
+
+    // === 한국식 D+ 일수(당일=1일째, KST 자정 기준) & 다음 100/1,000일 마일스톤 ===
+    function computeKoreanElapsedDays(isoDate, todayKey = getKstDateInfo().dateKey) {
+      const cleanDate = sanitizeIsoDate(isoDate, '');
+      if (!cleanDate || !/^\d{4}-\d{2}-\d{2}$/.test(todayKey)) return null;
+      const [sy, sm, sd] = cleanDate.split('-').map(Number);
+      const [ty, tm, td] = todayKey.split('-').map(Number);
+      if (!sm || !sd || sm < 1 || sm > 12 || sd < 1 || sd > 31) return null;
+
+      const startMs = Date.UTC(sy, sm - 1, sd);
+      const todayMs = Date.UTC(ty, tm - 1, td);
+      const diffDays = Math.floor((todayMs - startMs) / 86400000);
+      if (diffDays < 0) return null;
+
+      const elapsedDays = diffDays + 1;
+      return {
+        elapsedDays,
+        formattedDays: elapsedDays.toLocaleString('ko-KR'),
+        milestone: computeNextDayMilestone(elapsedDays)
+      };
+    }
+
+    function computeNextDayMilestone(elapsedDays) {
+      if (!Number.isFinite(elapsedDays) || elapsedDays < 1) return null;
+      if (elapsedDays % 1000 === 0 || elapsedDays % 100 === 0) {
+        const isThousand = elapsedDays % 1000 === 0;
+        return {
+          isToday: true,
+          isThousand,
+          target: elapsedDays,
+          remaining: 0,
+          label: '🎉 오늘 딱 ' + elapsedDays.toLocaleString('ko-KR') + '일째!'
+        };
+      }
+      const next100 = (Math.floor(elapsedDays / 100) + 1) * 100;
+      const remaining = next100 - elapsedDays;
+      const isThousand = next100 % 1000 === 0;
+      return {
+        isToday: false,
+        isThousand,
+        target: next100,
+        remaining,
+        label: (isThousand ? '✨ ' : '🎯 ') + next100.toLocaleString('ko-KR') + '일까지 ' + remaining + '일'
+      };
+    }
+
+    function getWeddingAnniversaryEntry() {
+      const list = sanitizeAnniversaries(state?.anniversaries);
+      if (list.length === 0) return null;
+      return list.find(a => a.id === 'wedding')
+        || list.find(a => typeof a.title === 'string' && a.title.includes('결혼'))
+        || list[0];
+    }
+
+    function renderFamilyDplusCard() {
+      const cardEl = document.getElementById('family-dplus-card');
+      const gridEl = document.getElementById('family-dplus-grid');
+      if (!cardEl || !gridEl) return;
+
+      const todayKey = getKstDateInfo().dateKey;
+      const familyList = Array.isArray(state?.family) ? state.family : [];
+      const tiles = [];
+
+      familyList.forEach(m => {
+        if (!m || !m.birthday) return;
+        const calc = computeKoreanElapsedDays(m.birthday, todayKey);
+        if (!calc) return;
+        const avatarHtml = renderMemberAvatarHtml(m, {
+          sizeCls: 'w-9 h-9 sm:w-10 sm:h-10',
+          emojiCls: 'text-2xl sm:text-3xl leading-none'
+        });
+        const ms = calc.milestone;
+        const msBadgeCls = ms && (ms.isToday || ms.isThousand || ms.remaining <= 10)
+          ? 'bg-amber-100/90 text-amber-900 border border-amber-200'
+          : 'bg-slate-100/90 text-slate-600';
+
+        tiles.push(
+          '<div class="rounded-2xl p-3 sm:p-3.5 bg-slate-50/80 border border-slate-200/80 flex flex-col justify-between gap-2 min-w-0" style="border-top: 3px solid ' + escapeHtml(m.color || '#f59e0b') + ';">'
+          + '<div class="flex items-center gap-2 min-w-0">'
+          + avatarHtml
+          + '<div class="min-w-0">'
+          + '<p class="text-sm sm:text-base font-extrabold text-slate-800 truncate">' + escapeHtml(m.shortName || m.name) + '</p>'
+          + '<p class="text-[11px] font-bold text-slate-400 leading-tight">태어난 지</p>'
+          + '</div></div>'
+          + '<p class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight tabular-nums leading-none">'
+          + escapeHtml(calc.formattedDays) + '<span class="text-xs sm:text-sm font-bold text-slate-500 ml-0.5">일째</span></p>'
+          + (ms
+            ? ('<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold truncate max-w-full w-fit ' + msBadgeCls + '">'
+              + escapeHtml(ms.label) + '</span>')
+            : '')
+          + '</div>'
+        );
+      });
+
+      const wedding = getWeddingAnniversaryEntry();
+      const weddingCalc = wedding ? computeKoreanElapsedDays(wedding.date, todayKey) : null;
+      if (wedding && weddingCalc) {
+        const ms = weddingCalc.milestone;
+        const msBadgeCls = ms && (ms.isToday || ms.isThousand || ms.remaining <= 10)
+          ? 'bg-rose-500 text-white'
+          : 'bg-white/90 text-rose-700 border border-rose-200';
+
+        tiles.push(
+          '<div class="col-span-2 sm:col-span-1 rounded-2xl p-3 sm:p-3.5 bg-gradient-to-br from-rose-50 via-white to-amber-50 border border-rose-200/90 flex sm:flex-col items-center sm:items-stretch justify-between gap-2 min-w-0" style="border-top: 3px solid #f43f5e;">'
+          + '<div class="flex items-center gap-2 min-w-0">'
+          + '<span class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-rose-100 border border-rose-200 flex items-center justify-center text-xl sm:text-2xl shrink-0">'
+          + escapeHtml(wedding.icon || '💍') + '</span>'
+          + '<div class="min-w-0">'
+          + '<p class="text-sm sm:text-base font-extrabold text-rose-900 truncate">' + escapeHtml(wedding.title) + '</p>'
+          + '<p class="text-[11px] font-bold text-rose-500/90 leading-tight">함께한 지</p>'
+          + '</div></div>'
+          + '<div class="flex flex-col items-end sm:items-start gap-1.5 shrink-0 sm:shrink min-w-0">'
+          + '<p class="text-lg sm:text-xl font-extrabold text-rose-800 tracking-tight tabular-nums leading-none">'
+          + escapeHtml(weddingCalc.formattedDays) + '<span class="text-xs sm:text-sm font-bold text-rose-500 ml-0.5">일째</span></p>'
+          + (ms
+            ? ('<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold truncate max-w-full ' + msBadgeCls + '">'
+              + escapeHtml(ms.label) + '</span>')
+            : '')
+          + '</div></div>'
+        );
+      }
+
+      if (tiles.length === 0) {
+        cardEl.classList.add('hidden');
+        gridEl.innerHTML = '';
+        return;
+      }
+
+      gridEl.className = tiles.length === 4
+        ? 'grid grid-cols-2 tablet:grid-cols-4 gap-2.5 sm:gap-3'
+        : 'grid grid-cols-2 sm:grid-cols-3 tablet:grid-cols-5 gap-2.5 sm:gap-3';
+      gridEl.innerHTML = tiles.join('');
+      cardEl.classList.remove('hidden');
     }
 
     function openAnniversarySettings() {
@@ -2507,6 +2663,7 @@
           loadChat(true);
           ensureChatPresets(false);
         } else if (tabKey === 'calendar') {
+          renderAnniversaryDdayCard();
           renderDailyBriefing();
           ensureDailyBriefing(false);
         } else if (tabKey === 'settings') {
