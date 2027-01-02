@@ -247,6 +247,7 @@ function createDefaultKids() {
       praiseMessage: '',
       praiseDate: null,
       weeklyHistory: {},
+      dailyHistory: {},
       habits: [
         { id: 's1', title: '구몬한자 5장', done: false, days: [...ALL_ROUTINE_DAYS] },
         { id: 's2', title: '영단어 DAY 1', done: false, days: [...ALL_ROUTINE_DAYS] },
@@ -263,6 +264,7 @@ function createDefaultKids() {
       praiseMessage: '',
       praiseDate: null,
       weeklyHistory: {},
+      dailyHistory: {},
       habits: [
         { id: 'e1', title: '책 읽기', done: false, days: [...ALL_ROUTINE_DAYS] }
       ]
@@ -294,13 +296,15 @@ function sanitizeManualOverride(raw) {
   };
 }
 
+const HISTORY_RETENTION_DAYS = 100;
+
 function sanitizeWeeklyHistory(rawHistory, fallbackCompletedDate = null) {
   const clean = {};
   if (rawHistory && typeof rawHistory === 'object' && !Array.isArray(rawHistory)) {
     const validKeys = Object.keys(rawHistory)
       .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && Boolean(rawHistory[k]))
       .sort()
-      .slice(-35);
+      .slice(-HISTORY_RETENTION_DAYS);
     for (const k of validKeys) {
       clean[k] = true;
     }
@@ -308,6 +312,39 @@ function sanitizeWeeklyHistory(rawHistory, fallbackCompletedDate = null) {
   if (fallbackCompletedDate && /^\d{4}-\d{2}-\d{2}$/.test(fallbackCompletedDate) && !clean[fallbackCompletedDate]) {
     clean[fallbackCompletedDate] = true;
   }
+  return clean;
+}
+
+function sanitizeDailyHistory(rawDaily) {
+  const clean = {};
+  if (!rawDaily || typeof rawDaily !== 'object' || Array.isArray(rawDaily)) {
+    return clean;
+  }
+  const validEntries = [];
+  for (const k of Object.keys(rawDaily)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+    const val = rawDaily[k];
+    if (val === true) {
+      validEntries.push([k, true]);
+    } else if (Array.isArray(val)) {
+      const ids = Array.from(
+        new Set(
+          val
+            .filter(id => typeof id === 'string' && id.trim())
+            .map(id => id.trim().slice(0, 60))
+        )
+      ).slice(0, 30);
+      if (ids.length > 0) {
+        validEntries.push([k, ids]);
+      }
+    }
+  }
+  validEntries
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-HISTORY_RETENTION_DAYS)
+    .forEach(([k, val]) => {
+      clean[k] = val;
+    });
   return clean;
 }
 
@@ -395,6 +432,7 @@ function sanitizeKidEntry(existingKid, defKid) {
       : null;
 
   const weeklyHistory = sanitizeWeeklyHistory(existingKid.weeklyHistory, lastCompletedDate);
+  const dailyHistory = sanitizeDailyHistory(existingKid.dailyHistory);
 
   if ('stars' in existingKid || existingKid.lastCompletedDate === undefined || existingKid.prevCompletedDate === undefined) {
     mutated = true;
@@ -411,6 +449,7 @@ function sanitizeKidEntry(existingKid, defKid) {
       praiseMessage,
       praiseDate,
       weeklyHistory,
+      dailyHistory,
       habits
     }
   };
@@ -495,6 +534,16 @@ function sanitizeAndApplyDailyReset(rawState, updatedAt, todayKey, options = {})
   if (!skipDailyReset && effectiveLastDate < todayKey) {
     Object.values(state.kids).forEach(kid => {
       if (kid && Array.isArray(kid.habits)) {
+        const prevDoneIds = kid.habits
+          .filter(habit => habit && habit.done && typeof habit.id === 'string' && habit.id)
+          .map(habit => habit.id);
+        if (prevDoneIds.length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(effectiveLastDate)) {
+          if (!kid.dailyHistory || typeof kid.dailyHistory !== 'object') {
+            kid.dailyHistory = {};
+          }
+          kid.dailyHistory[effectiveLastDate] = prevDoneIds;
+          kid.dailyHistory = sanitizeDailyHistory(kid.dailyHistory);
+        }
         kid.habits.forEach(habit => {
           if (habit && habit.done) {
             habit.done = false;
